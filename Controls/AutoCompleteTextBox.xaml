@@ -1,0 +1,23 @@
+<UserControl
+    x:Class="FluentBrowser.Controls.AutoCompleteTextBox"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <UserControl.Resources>
+        <Style x:Key="InlineSuggestionTextStyle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{ThemeResource TextFillColorTertiaryBrush}" />
+        </Style>
+    </UserControl.Resources>
+
+    <AutoSuggestBox
+        x:Name="PART_AutoSuggestBox"
+        Height="{x:Bind Height, Mode=OneWay}"
+        VerticalContentAlignment="{x:Bind VerticalContentAlignment, Mode=OneWay}"
+        BorderBrush="{x:Bind BorderBrush, Mode=OneWay}"
+        BorderThickness="{x:Bind BorderThickness, Mode=OneWay}"
+        CornerRadius="{x:Bind CornerRadius, Mode=OneWay}"
+        FontSize="{x:Bind FontSize, Mode=OneWay}"
+        FontFamily="{x:Bind FontFamily, Mode=OneWay}"
+        FontWeight="{x:Bind FontWeight, Mode=OneWay}"
+        UpdateTextOnSelect="False" />
+</UserControl>

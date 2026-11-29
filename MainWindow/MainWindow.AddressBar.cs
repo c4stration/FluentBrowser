@@ -1,4 +1,5 @@
 using CommunityToolkit.WinUI;
+using FluentBrowser.Controls;
 using FluentBrowser.Pages;
 using FluentBrowser.Shared;
 using Microsoft.UI.Composition;
@@ -7,6 +8,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.Web.WebView2.Core;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -103,12 +105,33 @@ public sealed partial class MainWindow
 
         if (deleteButton?.Parent is Grid parent)
             parent.Children.Remove(deleteButton);
+
+        _ = LoadFrequentlyVisitedAddressSuggestionsAsync();
+    }
+
+    private async Task LoadFrequentlyVisitedAddressSuggestionsAsync()
+    {
+        try
+        {
+            CoreWebView2Profile profile = await GetBrowserProfileAsync();
+
+            IReadOnlyList<string> sites =
+                await _historySuggestionProvider.GetFrequentlyVisitedSitesAsync(
+                    profile,
+                    12,
+                    CancellationToken.None);
+
+            AddressBar.SuggestionsSource = sites;
+        }
+        catch { }
     }
 
     private async void AddressBar_TextChanged(
-        AutoSuggestBox sender,
+        AutoCompleteTextBox control,
         AutoSuggestBoxTextChangedEventArgs args)
     {
+        AutoSuggestBox sender = control.InnerAutoSuggestBox;
+
         if (args.Reason != AutoSuggestionBoxTextChangeReason.UserInput ||
             _addressBarSubmitting)
         {
@@ -169,14 +192,7 @@ public sealed partial class MainWindow
             }
 
             Task<IReadOnlyList<HistorySuggestion>> historyTask =
-                SelectedWebView?.CoreWebView2 is { } historyCore
-                    ? _historySuggestionProvider.GetSuggestionsAsync(
-                        historyCore,
-                        query,
-                        12,
-                        cancellation.Token)
-                    : Task.FromResult<IReadOnlyList<HistorySuggestion>>(
-                        Array.Empty<HistorySuggestion>());
+                GetHistorySuggestionsAsync(query, cancellation.Token);
 
             Task<IReadOnlyList<string>> searchTask =
                 _searchSuggestionProvider.GetSuggestionsAsync(
@@ -276,12 +292,37 @@ public sealed partial class MainWindow
         }
     }
 
+    private async Task<IReadOnlyList<HistorySuggestion>> GetHistorySuggestionsAsync(
+        string query,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            CoreWebView2Profile profile = await GetBrowserProfileAsync()
+                .WaitAsync(cancellationToken);
+
+            return await _historySuggestionProvider.GetSuggestionsAsync(
+                profile,
+                query,
+                12,
+                cancellationToken);
+        }
+        catch
+        {
+            return Array.Empty<HistorySuggestion>();
+        }
+    }
+
     private void InitializeSuggestionPopup()
     {
         if (_addressSuggestionPopup is not null)
             return;
 
-        if (VisualTreeHelper.GetChild(AddressBar, 0) is not Grid templateRoot ||
+        AutoSuggestBox inner = AddressBar.InnerAutoSuggestBox;
+        inner.ApplyTemplate();
+
+        if (VisualTreeHelper.GetChildrenCount(inner) == 0 ||
+            VisualTreeHelper.GetChild(inner, 0) is not Grid templateRoot ||
             templateRoot.Children.OfType<Popup>().FirstOrDefault() is not { } popup)
         {
             return;
@@ -309,7 +350,7 @@ public sealed partial class MainWindow
             if (focusVersion != _addressBarSubmissionFocusVersion)
                 return;
 
-            ClearSuggestionResults(AddressBar);
+            ClearSuggestionResults(AddressBar.InnerAutoSuggestBox);
 
             if (ReferenceEquals(SelectedWebView, webView))
             {
@@ -338,8 +379,6 @@ public sealed partial class MainWindow
             .Select(t => t!.WebView!.Source!)
             .ToList();
 
-        // ML.NET can do one-time initialization on its first prediction. Keep it
-        // off the UI queue so opening the first suggestion list cannot stall input.
         IReadOnlyList<SuggestionRanker.RankedSuggestion> ranked = await Task.Run(
             () => _suggestionRanker.Rank(candidates, query, openUris));
 
@@ -521,7 +560,7 @@ public sealed partial class MainWindow
         ?? "Google";
 
     private void AddressBar_SuggestionChosen(
-        AutoSuggestBox sender,
+        AutoCompleteTextBox control,
         AutoSuggestBoxSuggestionChosenEventArgs args)
     {
         if (args.SelectedItem is not AddressBarSuggestion suggestion)
@@ -534,9 +573,11 @@ public sealed partial class MainWindow
     }
 
     private void AddressBar_QuerySubmitted(
-        AutoSuggestBox sender,
+        AutoCompleteTextBox control,
         AutoSuggestBoxQuerySubmittedEventArgs args)
     {
+        AutoSuggestBox sender = control.InnerAutoSuggestBox;
+
         AddressBarSuggestion? chosenSuggestion =
             args.ChosenSuggestion as AddressBarSuggestion;
 
@@ -642,7 +683,7 @@ public sealed partial class MainWindow
         _pendingAddressBarFocusWebView =
             waitForSuggestionPopupClose ? webViewToFocus : null;
 
-        ClearSuggestionResults(AddressBar);
+        ClearSuggestionResults(AddressBar.InnerAutoSuggestBox);
 
         if (SelectedTab is not BrowserTab tab)
         {
@@ -728,6 +769,8 @@ public sealed partial class MainWindow
     {
         if (_addressBarSubmitting)
             return;
+
+        _ = LoadFrequentlyVisitedAddressSuggestionsAsync();
 
         ++_addressBarFocusVersion;
 
@@ -826,7 +869,7 @@ public sealed partial class MainWindow
                 !ReferenceEquals(focusTab, _addressBarFocusTab) ||
                 _addressBarContextFlyoutOpen ||
                 IsAddressBarTextBoxFocused() ||
-                (!_addressBarSubmitting && AddressBar.IsSuggestionListOpen))
+                (!_addressBarSubmitting && AddressBar.InnerAutoSuggestBox.IsSuggestionListOpen))
             {
                 return;
             }
@@ -841,7 +884,7 @@ public sealed partial class MainWindow
             _addressBarUserEditing = false;
 
             CancelSuggestionRequest();
-            ClearSuggestions(AddressBar);
+            ClearSuggestions(AddressBar.InnerAutoSuggestBox);
 
             if (focusTab.Content is StartPage)
             {
@@ -1300,7 +1343,7 @@ public sealed partial class MainWindow
         {
             e.Handled = true;
 
-            ClearSuggestionResults(AddressBar);
+            ClearSuggestionResults(AddressBar.InnerAutoSuggestBox);
             _selectedSuggestionTarget = null;
             _suggestionWasChosen = false;
 
@@ -1360,7 +1403,7 @@ public sealed partial class MainWindow
         _suggestionWasChosen = false;
         _selectedSuggestionTarget = null;
 
-        ClearSuggestionResults(AddressBar);
+        ClearSuggestionResults(AddressBar.InnerAutoSuggestBox);
         tab.AddressBarDraft = null;
         tab.AddressBarFocused = false;
         tab.AddressBarSelectionStart = 0;
@@ -1679,7 +1722,7 @@ public sealed partial class MainWindow
 
         int length = maxLength;
 
-        // Don't cut a surrogate pair in half.
+        // let's not cut a surrogate pair in half...
         if (char.IsHighSurrogate(text[length - 1]))
             length--;
 

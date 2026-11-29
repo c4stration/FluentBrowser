@@ -403,7 +403,7 @@
                     </Button>
                 </StackPanel>
 
-                <AutoSuggestBox
+                <my:AutoCompleteTextBox
                     x:Name="AddressBar"
                     Grid.Column="1"
                     Height="32"
@@ -421,11 +421,10 @@
                     LostFocus="AddressBar_LostFocus"
                     QuerySubmitted="AddressBar_QuerySubmitted"
                     SuggestionChosen="AddressBar_SuggestionChosen"
-                    TextChanged="AddressBar_TextChanged"
-                    UpdateTextOnSelect="False">
+                    TextChanged="AddressBar_TextChanged">
 
-                    <AutoSuggestBox.TextBoxStyle>
-                        <Style TargetType="TextBox">
+                    <my:AutoCompleteTextBox.TextBoxStyle>
+                        <Style BasedOn="{StaticResource AutoSuggestBoxTextBoxStyle}" TargetType="TextBox">
                             <Setter Property="IsSpellCheckEnabled" Value="False" />
                             <Setter Property="Background" Value="{ThemeResource TextControlBackground}" />
                             <Setter Property="BorderBrush" Value="Transparent" />
@@ -435,14 +434,13 @@
                             <Setter Property="FontWeight" Value="Medium" />
                             <Setter Property="CharacterSpacing" Value="1" />
                             <Setter Property="TextAlignment" Value="Center" />
-                            <Setter Property="VerticalAlignment" Value="Center" />
                             <Setter Property="VerticalContentAlignment" Value="Center" />
                             <Setter Property="MinHeight" Value="0" />
-                            <Setter Property="Padding" Value="12,6,36,4" />
+                            <Setter Property="Padding" Value="12,5,36,5" />
                         </Style>
-                    </AutoSuggestBox.TextBoxStyle>
+                    </my:AutoCompleteTextBox.TextBoxStyle>
 
-                    <AutoSuggestBox.ItemTemplate>
+                    <my:AutoCompleteTextBox.ItemTemplate>
                         <DataTemplate>
                             <Grid MinWidth="280" Padding="10,6">
                                 <Grid.ColumnDefinitions>
@@ -464,8 +462,8 @@
                                     Text="{Binding Display}" />
                             </Grid>
                         </DataTemplate>
-                    </AutoSuggestBox.ItemTemplate>
-                </AutoSuggestBox>
+                    </my:AutoCompleteTextBox.ItemTemplate>
+                </my:AutoCompleteTextBox>
 
                 <StackPanel
                     Grid.Column="1"

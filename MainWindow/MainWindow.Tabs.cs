@@ -998,7 +998,7 @@ public sealed partial class MainWindow
             if (!AreSearchSuggestionsEnabled())
             {
                 CancelSuggestionRequest();
-                ClearSuggestions(AddressBar);
+                ClearSuggestions(AddressBar.InnerAutoSuggestBox);
                 _suggestionTargets.Clear();
                 _suggestionTrainingIds.Clear();
                 _selectedSuggestionTarget = null;
@@ -1014,7 +1014,7 @@ public sealed partial class MainWindow
         settingsPage.SearchEngineChanged += (_, _) =>
         {
             CancelSuggestionRequest();
-            ClearSuggestions(AddressBar);
+            ClearSuggestions(AddressBar.InnerAutoSuggestBox);
             _suggestionTargets.Clear();
             _suggestionTrainingIds.Clear();
             _selectedSuggestionTarget = null;

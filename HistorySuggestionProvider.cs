@@ -4,6 +4,7 @@ using Microsoft.Web.WebView2.Core;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -70,7 +71,7 @@ internal sealed class HistorySuggestionProvider
     }
 
     public async Task<IReadOnlyList<HistorySuggestion>> GetSuggestionsAsync(
-        CoreWebView2 core,
+        CoreWebView2Profile profile,
         string query,
         int maxResults,
         CancellationToken cancellationToken)
@@ -79,7 +80,7 @@ internal sealed class HistorySuggestionProvider
             return Array.Empty<HistorySuggestion>();
 
         string historyPath = Path.Combine(
-            core.Profile.ProfilePath,
+            profile.ProfilePath,
             "History");
 
         if (!File.Exists(historyPath))
@@ -121,9 +122,6 @@ internal sealed class HistorySuggestionProvider
             if (cancellationToken.IsCancellationRequested)
                 return Array.Empty<HistorySuggestion>();
 
-            // Ranking walks the complete cached history. Keep that CPU work off
-            // the input/UI thread for every query, not only while refreshing the
-            // history snapshot.
             return await Task.Run(
                 () => RankCandidates(
                     _cachedCandidates,
@@ -135,6 +133,71 @@ internal sealed class HistorySuggestionProvider
         catch (OperationCanceledException)
         {
             return Array.Empty<HistorySuggestion>();
+        }
+        finally
+        {
+            if (entered)
+                _queryGate.Release();
+        }
+    }
+
+    public async Task<IReadOnlyList<string>> GetFrequentlyVisitedSitesAsync(
+        CoreWebView2Profile profile,
+        int maxResults,
+        CancellationToken cancellationToken)
+    {
+        string historyPath = Path.Combine(
+            profile.ProfilePath,
+            "History");
+
+        if (!File.Exists(historyPath))
+            return Array.Empty<string>();
+
+        bool entered = false;
+
+        try
+        {
+            await _queryGate.WaitAsync(cancellationToken);
+            entered = true;
+
+            if (cancellationToken.IsCancellationRequested)
+                return Array.Empty<string>();
+
+            HistoryFileStamp? historyStamp = GetHistoryFileStamp(historyPath);
+
+            if (!string.Equals(
+                    _cachedHistoryPath,
+                    historyPath,
+                    StringComparison.OrdinalIgnoreCase) ||
+                historyStamp is null ||
+                _cachedHistoryStamp != historyStamp ||
+                DateTimeOffset.UtcNow >= _cacheExpiresAt)
+            {
+                HistorySuggestionCandidate[] candidates = await Task.Run(
+                    () => QueryHistorySnapshotWithRetry(
+                        historyPath,
+                        CancellationToken.None),
+                    CancellationToken.None);
+
+                _cachedHistoryPath = historyPath;
+                _cachedHistoryStamp = historyStamp;
+                _cachedCandidates = candidates;
+                _cacheExpiresAt = DateTimeOffset.UtcNow + CacheDuration;
+            }
+
+            if (cancellationToken.IsCancellationRequested)
+                return Array.Empty<string>();
+
+            return await Task.Run(
+                () => RankFrequentlyVisitedSites(
+                    _cachedCandidates,
+                    maxResults,
+                    cancellationToken),
+                cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            return Array.Empty<string>();
         }
         finally
         {
@@ -556,6 +619,99 @@ internal sealed class HistorySuggestionProvider
         return results;
     }
 
+    private static IReadOnlyList<string> RankFrequentlyVisitedSites(
+        HistorySuggestionCandidate[] candidates,
+        int maxResults,
+        CancellationToken cancellationToken)
+    {
+        var sites = new Dictionary<string, FrequentSite>(
+            StringComparer.OrdinalIgnoreCase);
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+
+        foreach (HistorySuggestionCandidate candidate in candidates)
+        {
+            if (cancellationToken.IsCancellationRequested)
+                return Array.Empty<string>();
+
+            string host = candidate.TargetUri.Host;
+
+            if (!sites.TryGetValue(host, out FrequentSite? site))
+            {
+                UriBuilder root = new(candidate.TargetUri.Scheme, host)
+                {
+                    Port = candidate.TargetUri.IsDefaultPort
+                        ? -1
+                        : candidate.TargetUri.Port
+                };
+
+                site = new FrequentSite(
+                    FormatForAddressBar(root.Uri),
+                    candidate.TargetUri,
+                    candidate.LastVisit);
+                sites.Add(host, site);
+            }
+
+            double ageDays = Math.Max(
+                0,
+                (now - candidate.LastVisit).TotalDays);
+
+            double candidateScore = candidate.Frecency * 45;
+            candidateScore += candidate.TypedFrecency * 140;
+            candidateScore += Math.Min(candidate.VisitCount, 500) * 0.5;
+            candidateScore += Math.Min(candidate.TypedCount, 100) * 4;
+            candidateScore += Math.Max(0, 300 - ageDays * 5);
+
+            site.Score += candidateScore;
+
+            if (candidateScore > site.BestPageScore)
+            {
+                site.BestPageScore = candidateScore;
+                site.BestPageUri = candidate.TargetUri;
+            }
+
+            if (candidate.LastVisit > site.LastVisit)
+                site.LastVisit = candidate.LastVisit;
+        }
+
+        FrequentSite[] rankedSites = sites.Values
+            .OrderByDescending(site => site.Score)
+            .ThenByDescending(site => site.LastVisit)
+            .ThenBy(site => site.Display, StringComparer.OrdinalIgnoreCase)
+            .Take(Math.Max(1, maxResults))
+            .ToArray();
+
+        var results = new List<string>(rankedSites.Length * 3);
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (FrequentSite site in rankedSites)
+        {
+            AddSuggestion(results, seen, site.Display);
+
+            if (site.BestPageUri.PathAndQuery != "/")
+            {
+                AddSuggestion(
+                    results,
+                    seen,
+                    FormatForAddressBar(site.BestPageUri));
+                AddSuggestion(
+                    results,
+                    seen,
+                    site.BestPageUri.AbsoluteUri);
+            }
+        }
+
+        return results;
+    }
+
+    private static void AddSuggestion(
+        List<string> results,
+        HashSet<string> seen,
+        string suggestion)
+    {
+        if (seen.Add(suggestion))
+            results.Add(suggestion);
+    }
+
     private static double ScoreCandidate(
         string query,
         HistorySuggestionCandidate candidate,
@@ -698,6 +854,25 @@ internal sealed class HistorySuggestionProvider
         string NormalizedHost,
         string NormalizedTitle,
         string NormalizedSearch);
+
+    private sealed class FrequentSite
+    {
+        public FrequentSite(
+            string display,
+            Uri bestPageUri,
+            DateTimeOffset lastVisit)
+        {
+            Display = display;
+            BestPageUri = bestPageUri;
+            LastVisit = lastVisit;
+        }
+
+        public string Display { get; }
+        public Uri BestPageUri { get; set; }
+        public double BestPageScore { get; set; }
+        public DateTimeOffset LastVisit { get; set; }
+        public double Score { get; set; }
+    }
 
     private readonly record struct ScoredHistorySuggestion(
         HistorySuggestionCandidate Candidate,
