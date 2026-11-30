@@ -118,7 +118,7 @@ public sealed partial class MainWindow
             IReadOnlyList<string> sites =
                 await _historySuggestionProvider.GetFrequentlyVisitedSitesAsync(
                     profile,
-                    12,
+                    32, // max number of suggestions to show
                     CancellationToken.None);
 
             AddressBar.SuggestionsSource = sites;

@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
@@ -10,6 +11,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.Diagnostics;
+using System.Linq;
 using System.Threading;
 using Windows.Foundation;
 using Windows.System;
@@ -112,6 +114,7 @@ public sealed partial class AutoCompleteTextBox : UserControl
     private string _shownRest = string.Empty;
 
     private bool _isTextEditPending;
+    private bool _isNavigatingSuggestions;
 
     private readonly Microsoft.UI.Dispatching.DispatcherQueueHandler _runInlineUpdate;
     private readonly Microsoft.UI.Dispatching.DispatcherQueueHandler _flushRefresh;
@@ -336,6 +339,8 @@ public sealed partial class AutoCompleteTextBox : UserControl
         if (control._isUpdatingText)
             return;
 
+        control._isNavigatingSuggestions = false;
+
         string text = (string?)args.NewValue ?? string.Empty;
 
         if (!string.Equals(
@@ -405,21 +410,29 @@ public sealed partial class AutoCompleteTextBox : UserControl
         AutoSuggestBox sender,
         AutoSuggestBoxTextChangedEventArgs args)
     {
-        if (!_isUpdatingText &&
-            args.Reason == AutoSuggestionBoxTextChangeReason.UserInput)
+        if (!_isUpdatingText)
         {
-            _isUpdatingText = true;
+            bool isUserInput = args.Reason == AutoSuggestionBoxTextChangeReason.UserInput;
 
-            try
+            if (isUserInput)
+                _isNavigatingSuggestions = false;
+
+            if (!string.Equals(Text, sender.Text, StringComparison.Ordinal))
             {
-                SetValue(TextProperty, sender.Text);
-            }
-            finally
-            {
-                _isUpdatingText = false;
+                _isUpdatingText = true;
+
+                try
+                {
+                    SetValue(TextProperty, sender.Text);
+                }
+                finally
+                {
+                    _isUpdatingText = false;
+                }
             }
 
-            RefreshSuggestionsCore(updateInlineSuggestion: false);
+            if (isUserInput)
+                RefreshSuggestionsCore(updateInlineSuggestion: false);
         }
 
         TextChanged?.Invoke(this, args);
@@ -432,8 +445,6 @@ public sealed partial class AutoCompleteTextBox : UserControl
         if (args.SelectedItem is string suggestion)
             SetTextFromSuggestion(suggestion);
 
-        ClearSuggestions();
-        UpdateInlineSuggestion();
         SuggestionChosen?.Invoke(this, args);
     }
 
@@ -443,6 +454,8 @@ public sealed partial class AutoCompleteTextBox : UserControl
     {
         if (args.ChosenSuggestion is string suggestion)
             SetTextFromSuggestion(suggestion);
+
+        _isNavigatingSuggestions = false;
 
         ClearSuggestions();
         UpdateInlineSuggestion();
@@ -456,7 +469,9 @@ public sealed partial class AutoCompleteTextBox : UserControl
         try
         {
             SetValue(TextProperty, suggestion);
-            PART_AutoSuggestBox.Text = suggestion;
+
+            if (!string.Equals(PART_AutoSuggestBox.Text, suggestion, StringComparison.Ordinal))
+                PART_AutoSuggestBox.Text = suggestion;
         }
         finally
         {
@@ -539,8 +554,10 @@ public sealed partial class AutoCompleteTextBox : UserControl
         _suggestionText.IsHitTestVisible = false;
         _suggestionText.TextWrapping = TextWrapping.NoWrap;
         _suggestionText.TextTrimming = TextTrimming.None;
-        _suggestionText.CharacterSpacing = 21; // weirdly, this is the same character spacing that the TextBox uses internally
+        _suggestionText.CharacterSpacing =
+        textBox.FontWeight == Microsoft.UI.Text.FontWeights.Medium ? 18 : 10; // HACK
         _suggestionText.FontFamily = new FontFamily("Segoe UI Variable Text");
+        _suggestionText.FontSize = textBox.FontSize * (262d / 256d);
         _suggestionText.VerticalAlignment = VerticalAlignment.Bottom;
         _suggestionText.Visibility = Visibility.Collapsed;
 
@@ -611,6 +628,7 @@ public sealed partial class AutoCompleteTextBox : UserControl
     private void InnerTextBox_LostFocus(object sender, RoutedEventArgs e)
     {
         _isTextEditPending = false;
+        _isNavigatingSuggestions = false;
         DismissInlineSuggestion();
     }
 
@@ -633,6 +651,17 @@ public sealed partial class AutoCompleteTextBox : UserControl
 
     private void InnerTextBox_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
     {
+        if (e.Key is VirtualKey.Up or VirtualKey.Down)
+        {
+            if (PART_AutoSuggestBox.IsSuggestionListOpen)
+            {
+                _isNavigatingSuggestions = true;
+                DismissInlineSuggestion();
+            }
+
+            return;
+        }
+
         if (_currentSuggestion.Length > 0 &&
             (e.Key is VirtualKey.Right || e.Key is VirtualKey.Tab))
         {
@@ -669,6 +698,12 @@ public sealed partial class AutoCompleteTextBox : UserControl
     {
         if (_innerTextBox is null || _isTextEditPending)
             return;
+
+        if (_isNavigatingSuggestions)
+        {
+            DismissInlineSuggestion();
+            return;
+        }
 
         string text = _innerTextBox.Text ?? string.Empty;
 
