@@ -52,6 +52,13 @@ public sealed partial class AutoCompleteTextBox : UserControl
             typeof(AutoCompleteTextBox),
             new PropertyMetadata(8, OnFilteringPropertyChanged));
 
+    public static readonly DependencyProperty ShowSourceSuggestionsInDropdownProperty =
+        DependencyProperty.Register(
+            nameof(ShowSourceSuggestionsInDropdown),
+            typeof(bool),
+            typeof(AutoCompleteTextBox),
+            new PropertyMetadata(true, OnSourceDropdownBehaviorChanged));
+
     public static readonly DependencyProperty PlaceholderTextProperty =
         DependencyProperty.Register(
             nameof(PlaceholderText),
@@ -173,6 +180,17 @@ public sealed partial class AutoCompleteTextBox : UserControl
         set => SetValue(MaxSuggestionCountProperty, value);
     }
 
+    /// <summary>
+    /// Gets or sets whether <see cref="SuggestionsSource"/> supplies dropdown
+    /// items as well as inline completions. Set this to <see langword="false"/>
+    /// when the host supplies its own asynchronous dropdown results.
+    /// </summary>
+    public bool ShowSourceSuggestionsInDropdown
+    {
+        get => (bool)GetValue(ShowSourceSuggestionsInDropdownProperty);
+        set => SetValue(ShowSourceSuggestionsInDropdownProperty, value);
+    }
+
     public string PlaceholderText
     {
         get => (string)GetValue(PlaceholderTextProperty);
@@ -233,7 +251,7 @@ public sealed partial class AutoCompleteTextBox : UserControl
     {
         string query = Text ?? string.Empty;
 
-        if (SuggestionsSource is null)
+        if (SuggestionsSource is null || !ShowSourceSuggestionsInDropdown)
         {
             if (_shownMatches is not null)
                 ClearSuggestions();
@@ -394,6 +412,18 @@ public sealed partial class AutoCompleteTextBox : UserControl
     {
         var control = (AutoCompleteTextBox)sender;
         control.InvalidateCache();
+        control.RefreshSuggestionsCore(updateInlineSuggestion: true);
+    }
+
+    private static void OnSourceDropdownBehaviorChanged(
+        DependencyObject sender,
+        DependencyPropertyChangedEventArgs args)
+    {
+        var control = (AutoCompleteTextBox)sender;
+
+        if (!(bool)args.NewValue && control._shownMatches is not null)
+            control.ClearSuggestions();
+
         control.RefreshSuggestionsCore(updateInlineSuggestion: true);
     }
 

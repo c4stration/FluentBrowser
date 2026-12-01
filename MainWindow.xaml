@@ -420,6 +420,7 @@
                     Loaded="AddressBar_Loaded"
                     LostFocus="AddressBar_LostFocus"
                     QuerySubmitted="AddressBar_QuerySubmitted"
+                    ShowSourceSuggestionsInDropdown="False"
                     SuggestionChosen="AddressBar_SuggestionChosen"
                     TextChanged="AddressBar_TextChanged">
 

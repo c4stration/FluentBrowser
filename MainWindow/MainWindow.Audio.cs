@@ -42,6 +42,7 @@ public sealed partial class MainWindow
 
             core.IsMuted = !core.IsMuted;
             UpdateTabAudioButton(audioButton, core);
+            UpdateAudioButton();
         };
     }
 
@@ -412,13 +413,9 @@ public sealed partial class MainWindow
             UpdateTabAudioButton(
                 audioButton,
                 core);
-
-            if (ReferenceEquals(
-                    SelectedWebView,
-                    webView))
-            {
-                UpdateAudioButton();
-            }
+            // The address-bar toggle represents the aggregate audio state, so
+            // a background tab changing mute state can change its icon too.
+            UpdateAudioButton();
         };
 
         core.ContainsFullScreenElementChanged += (_, _) =>
