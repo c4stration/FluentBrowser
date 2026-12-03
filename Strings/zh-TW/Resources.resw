@@ -483,8 +483,8 @@
   <data name="SearchBox.PlaceholderText" xml:space="preserve">
     <value>搜尋</value>
   </data>
-  <data name="CustomizeToolbar.Text" xml:space="preserve">
-    <value>自訂工具列...</value>
+  <data name="CustomizeChrome.Text" xml:space="preserve">
+    <value>自訂瀏覽器介面...</value>
   </data>
   <data name="DragToolbarItemsText.Text" xml:space="preserve">
     <value>將你喜歡的項目拖曳至工具列...</value>
@@ -710,6 +710,9 @@
   </data>
   <data name="DownloadStatusFormat" xml:space="preserve">
     <value>已下載 {0}，共 {1}（{2}/秒）– {3}</value>
+  </data>
+  <data name="DownloadStatusNoTotalFormat" xml:space="preserve">
+    <value>已下載 {0}（{1}/秒）</value>
   </data>
   <data name="SecondsLeftFormat" xml:space="preserve">
     <value>{count, plural, other {還剩 # 秒}}</value>

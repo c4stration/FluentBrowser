@@ -6,6 +6,7 @@
     xmlns:a="using:Microsoft.UI.Xaml.Controls.AnimatedVisuals"
     xmlns:controls="using:CommunityToolkit.WinUI.Controls"
     xmlns:l="using:WinUI3Localizer"
+    xmlns:m="using:FluentBrowser"
     xmlns:my="using:FluentBrowser.Controls">
 
     <Window.SystemBackdrop>
@@ -311,10 +312,15 @@
 
                 <Grid.ContextFlyout>
                     <MenuFlyout>
+                        <!--  Why is Google Chrome's name, Chrome?  -->
                         <MenuFlyoutItem
                             MinWidth="178"
-                            l:Uids.Uid="CustomizeToolbar"
-                            Click="CustomizeToolbar_Click" />
+                            l:Uids.Uid="CustomizeChrome"
+                            Click="CustomizeChrome_Click">
+                            <MenuFlyoutItem.Icon>
+                                <FontIcon Glyph="&#xE771;" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
                     </MenuFlyout>
                 </Grid.ContextFlyout>
 
@@ -634,6 +640,7 @@
 
                 <Grid
                     Grid.Column="2"
+                    MinHeight="40"
                     Margin="16,2,0,0"
                     HorizontalAlignment="Stretch"
                     VerticalAlignment="Stretch">
@@ -663,7 +670,7 @@
                         <Button
                             x:Name="AddToolbarItemButton"
                             Grid.Column="0"
-                            Margin="5,0,0,0"
+                            Margin="5,5,0,5"
                             Padding="12,8"
                             CornerRadius="{ThemeResource ControlCornerRadius}"
                             Style="{ThemeResource AppBarButtonStyle}"
@@ -789,15 +796,6 @@
                                     <Setter Property="VerticalContentAlignment" Value="Center" />
                                 </Style>
                             </my:ScrollableListView.ItemContainerStyle>
-
-                            <my:ScrollableListView.ContextFlyout>
-                                <MenuFlyout>
-                                    <MenuFlyoutItem
-                                        MinWidth="178"
-                                        l:Uids.Uid="CustomizeToolbar"
-                                        Click="CustomizeToolbar_Click" />
-                                </MenuFlyout>
-                            </my:ScrollableListView.ContextFlyout>
 
                             <ListViewItem>
                                 <Button
@@ -1271,79 +1269,119 @@
                     </Grid>
                 </Grid>
 
-                <my:ScrollableItemsControl
+                <my:ScrollableListView
                     x:Name="FavoritesListView"
                     Grid.Row="1"
                     Grid.ColumnSpan="3"
-                    ItemsSource="{x:Bind Favorites}">
+                    AllowDrop="True"
+                    CanDragItems="False"
+                    CanReorderItems="False"
+                    ItemsSource="{x:Bind Favorites}"
+                    SelectionMode="None"
+                    Tag="{x:Bind AreFavoritesEnabled, Mode=OneTime}">
 
-                    <my:ScrollableItemsControl.ItemContainerTransitions>
+                    <my:ScrollableListView.ItemContainerTransitions>
                         <TransitionCollection>
                             <AddDeleteThemeTransition />
                             <ContentThemeTransition />
                             <ReorderThemeTransition />
                             <EntranceThemeTransition IsStaggeringEnabled="False" />
                         </TransitionCollection>
-                    </my:ScrollableItemsControl.ItemContainerTransitions>
+                    </my:ScrollableListView.ItemContainerTransitions>
 
-                    <my:ScrollableItemsControl.ItemsPanel>
+                    <my:ScrollableListView.ItemsPanel>
                         <ItemsPanelTemplate>
                             <StackPanel
                                 HorizontalAlignment="Center"
                                 Orientation="Horizontal"
                                 Spacing="4" />
                         </ItemsPanelTemplate>
-                    </my:ScrollableItemsControl.ItemsPanel>
+                    </my:ScrollableListView.ItemsPanel>
 
-                    <my:ScrollableItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <Button
-                                Padding="8,3"
-                                HorizontalContentAlignment="Center"
-                                Click="FavoritedWebsite_Click"
-                                CornerRadius="{ThemeResource ControlCornerRadius}"
-                                Style="{StaticResource AppBarButtonStyle}"
-                                ToolTipService.Placement="Top"
-                                ToolTipService.ToolTip="{Binding Url}">
+                    <my:ScrollableListView.ItemContainerStyle>
+                        <Style TargetType="ListViewItem">
+                            <Setter Property="Margin" Value="0" />
+                            <Setter Property="Padding" Value="0" />
+                            <Setter Property="MinWidth" Value="0" />
+                            <Setter Property="MinHeight" Value="0" />
+                            <Setter Property="Width" Value="Auto" />
+                            <Setter Property="HorizontalAlignment" Value="Center" />
+                            <Setter Property="HorizontalContentAlignment" Value="Center" />
+                            <Setter Property="VerticalContentAlignment" Value="Center" />
+                        </Style>
+                    </my:ScrollableListView.ItemContainerStyle>
 
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <Grid>
-                                        <Image
-                                            Width="12"
-                                            Height="12"
-                                            Source="{Binding Favicon}"
-                                            Visibility="{Binding Favicon, Converter={StaticResource ValueToVisibilityConverter}}" />
+                    <my:ScrollableListView.ItemTemplate>
+                        <DataTemplate x:DataType="m:FavoriteWebsite">
+                            <Grid>
+                                <Button
+                                    x:Name="FavoriteItem"
+                                    Padding="8,3"
+                                    HorizontalContentAlignment="Center"
+                                    x:Load="{x:Bind IsWebsite, Mode=OneWay}"
+                                    Click="FavoritedWebsite_Click"
+                                    CornerRadius="{ThemeResource ControlCornerRadius}"
+                                    IsEnabled="{Binding Tag, ElementName=FavoritesListView}"
+                                    Style="{StaticResource AppBarButtonStyle}"
+                                    ToolTipService.Placement="Top"
+                                    ToolTipService.ToolTip="{Binding Url}">
 
-                                        <FontIcon
-                                            FontSize="12"
-                                            Glyph="&#xE774;"
-                                            Visibility="{Binding Favicon, Converter={StaticResource ValueToVisibilityConverter}, ConverterParameter=Invert}" />
-                                    </Grid>
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <Grid>
+                                            <Image
+                                                Width="12"
+                                                Height="12"
+                                                Source="{Binding Favicon}"
+                                                Visibility="{Binding Favicon, Converter={StaticResource ValueToVisibilityConverter}}" />
 
-                                    <TextBlock Style="{ThemeResource CaptionTextBlockStyle}" Text="{Binding Name}" />
-                                </StackPanel>
+                                            <FontIcon
+                                                FontSize="12"
+                                                Glyph="&#xE774;"
+                                                Visibility="{Binding Favicon, Converter={StaticResource ValueToVisibilityConverter}, ConverterParameter=Invert}" />
+                                        </Grid>
 
-                                <Button.ContextFlyout>
-                                    <MenuFlyout>
-                                        <MenuFlyout.Items>
-                                            <MenuFlyoutItem l:Uids.Uid="Edit" Click="EditFavorite_Click">
-                                                <MenuFlyoutItem.Icon>
-                                                    <FontIcon Glyph="&#xE70F;" />
-                                                </MenuFlyoutItem.Icon>
-                                            </MenuFlyoutItem>
+                                        <TextBlock Style="{ThemeResource CaptionTextBlockStyle}" Text="{Binding Name}" />
+                                    </StackPanel>
 
-                                            <MenuFlyoutItem l:Uids.Uid="RemoveFavorite" Click="RemoveFavorite_Click">
-                                                <MenuFlyoutItem.Icon>
-                                                    <FontIcon Glyph="&#xE74D;" />
-                                                </MenuFlyoutItem.Icon>
-                                            </MenuFlyoutItem>
-                                        </MenuFlyout.Items>
-                                    </MenuFlyout>
-                                </Button.ContextFlyout>
-                            </Button>
+                                    <Button.ContextFlyout>
+                                        <MenuFlyout>
+                                            <MenuFlyout.Items>
+                                                <MenuFlyoutItem l:Uids.Uid="Edit" Click="EditFavorite_Click">
+                                                    <MenuFlyoutItem.Icon>
+                                                        <FontIcon Glyph="&#xE70F;" />
+                                                    </MenuFlyoutItem.Icon>
+                                                </MenuFlyoutItem>
+
+                                                <MenuFlyoutItem l:Uids.Uid="RemoveFavorite" Click="RemoveFavorite_Click">
+                                                    <MenuFlyoutItem.Icon>
+                                                        <FontIcon Glyph="&#xE74D;" />
+                                                    </MenuFlyoutItem.Icon>
+                                                </MenuFlyoutItem>
+                                            </MenuFlyout.Items>
+                                        </MenuFlyout>
+                                    </Button.ContextFlyout>
+                                </Button>
+
+                                <DropDownButton
+                                    x:Name="FavoriteFolder"
+                                    x:Load="{x:Bind IsFolder, Mode=OneWay}"
+                                    Style="{StaticResource AppBarButtonStyle}">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <FontIcon FontSize="12" Glyph="&#xE8B7;" />
+
+                                        <TextBlock Style="{ThemeResource CaptionTextBlockStyle}" Text="{Binding Name}" />
+                                    </StackPanel>
+
+                                    <DropDownButton.Flyout>
+                                        <MenuFlyout Placement="Bottom">
+                                            <MenuFlyoutItem Text="test" />
+                                        </MenuFlyout>
+                                    </DropDownButton.Flyout>
+                                </DropDownButton>
+                            </Grid>
                         </DataTemplate>
-                    </my:ScrollableItemsControl.ItemTemplate>
-                </my:ScrollableItemsControl>
+                    </my:ScrollableListView.ItemTemplate>
+                </my:ScrollableListView>
             </Grid>
 
             <!--  smart, right?  -->

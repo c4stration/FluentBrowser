@@ -501,8 +501,9 @@
   <data name="SearchBox.PlaceholderText" xml:space="preserve">
     <value>Search</value>
   </data>
-  <data name="CustomizeToolbar.Text" xml:space="preserve">
-    <value>Customize toolbar...</value>
+  <data name="CustomizeChrome.Text" xml:space="preserve">
+    <value>Customize browser interface...</value>
+    <comment>Why is Google Chrome named, Chrome? Can't use the term "chrome" smh</comment>
   </data>
   <data name="DragToolbarItemsText.Text" xml:space="preserve">
     <value>Drag your favorite items into the toolbar...</value>
@@ -734,6 +735,11 @@
 {1}: total, with unit
 {2}: numeric speed, no unit
 {3}: numeric remaining time, no unit</comment>
+  </data>
+  <data name="DownloadStatusNoTotalFormat" xml:space="preserve">
+    <value>{0} ({1}/s)</value>
+    <comment>{0}: downloaded, with unit
+{1}: numeric speed, no unit</comment>
   </data>
   <data name="SecondsLeftFormat" xml:space="preserve">
     <value>{count, plural, one {# second left} other {# seconds left}}</value>

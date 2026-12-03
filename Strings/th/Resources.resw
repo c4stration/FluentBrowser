@@ -497,8 +497,8 @@
   <data name="SearchBox.PlaceholderText" xml:space="preserve">
     <value>ค้นหา</value>
   </data>
-  <data name="CustomizeToolbar.Text" xml:space="preserve">
-    <value>ปรับแต่งแถบเครื่องมือ...</value>
+  <data name="CustomizeChrome.Text" xml:space="preserve">
+    <value>ปรับแต่งส่วนติดต่อเบราว์เซอร์...</value>
   </data>
   <data name="DragToolbarItemsText.Text" xml:space="preserve">
     <value>ลากรายการโปรดของคุณไปยังแถบเครื่องมือ...</value>
@@ -724,6 +724,9 @@
   </data>
   <data name="DownloadStatusFormat" xml:space="preserve">
     <value>{0} จาก {1} ({2}/วิ) – {3}</value>
+  </data>
+  <data name="DownloadStatusNoTotalFormat" xml:space="preserve">
+    <value>{0} ({1}/วิ)</value>
   </data>
   <data name="SecondsLeftFormat" xml:space="preserve">
     <value>{count, plural, other {เหลืออีก # วินาที}}</value>

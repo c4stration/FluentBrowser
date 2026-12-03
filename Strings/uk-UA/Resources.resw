@@ -496,8 +496,8 @@
   <data name="SearchBox.PlaceholderText" xml:space="preserve">
     <value>Пошук</value>
   </data>
-  <data name="CustomizeToolbar.Text" xml:space="preserve">
-    <value>Налаштувати панель інструментів...</value>
+  <data name="CustomizeChrome.Text" xml:space="preserve">
+    <value>Налаштувати інтерфейс браузера...</value>
   </data>
   <data name="DragToolbarItemsText.Text" xml:space="preserve">
     <value>Перетягніть потрібні елементи на панель...</value>
@@ -725,6 +725,9 @@
   </data>
   <data name="DownloadStatusFormat" xml:space="preserve">
     <value>{0} із {1} ({2}/с) – {3}</value>
+  </data>
+  <data name="DownloadStatusNoTotalFormat" xml:space="preserve">
+    <value>{0} ({1}/с)</value>
   </data>
   <data name="SecondsLeftFormat" xml:space="preserve">
     <value>{count, plural, one {# секунда залишилася} few {# секунди залишилися} many {# секунд залишилося} other {# секунди залишилося}}</value>

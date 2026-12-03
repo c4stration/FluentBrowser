@@ -497,8 +497,8 @@
   <data name="SearchBox.PlaceholderText" xml:space="preserve">
     <value>חיפוש</value>
   </data>
-  <data name="CustomizeToolbar.Text" xml:space="preserve">
-    <value>התאמה אישית של סרגל הכלים...</value>
+  <data name="CustomizeChrome.Text" xml:space="preserve">
+    <value>התאמה אישית של ממשק הדפדפן...</value>
   </data>
   <data name="DragToolbarItemsText.Text" xml:space="preserve">
     <value>גרור את הפריטים המועדפים עליך אל סרגל הכלים...</value>
@@ -724,6 +724,9 @@
   </data>
   <data name="DownloadStatusFormat" xml:space="preserve">
     <value>{0} מתוך {1} ({2}/שנ׳) – {3}</value>
+  </data>
+  <data name="DownloadStatusNoTotalFormat" xml:space="preserve">
+    <value>{0} ({1}/שנ׳)</value>
   </data>
   <data name="SecondsLeftFormat" xml:space="preserve">
     <value>{count, plural, one {# שנייה נותרה} two {# שניות נותרו} other {# שניות נותרו}}</value>

@@ -487,8 +487,8 @@
   <data name="SearchBox.PlaceholderText" xml:space="preserve">
     <value>検索</value>
   </data>
-  <data name="CustomizeToolbar.Text" xml:space="preserve">
-    <value>ツールバーをカスタマイズ...</value>
+  <data name="CustomizeChrome.Text" xml:space="preserve">
+    <value>ブラウザーの外観をカスタマイズ...</value>
   </data>
   <data name="DragToolbarItemsText.Text" xml:space="preserve">
     <value>お気に入りの項目をツールバーにドラッグ...</value>
@@ -714,6 +714,9 @@
   </data>
   <data name="DownloadStatusFormat" xml:space="preserve">
     <value>{0}/{1}（{2}/秒）–  {3}</value>
+  </data>
+  <data name="DownloadStatusNoTotalFormat" xml:space="preserve">
+    <value>{0}（{1}/秒）</value>
   </data>
   <data name="SecondsLeftFormat" xml:space="preserve">
     <value>{count, plural, other {あと # 秒}}</value>

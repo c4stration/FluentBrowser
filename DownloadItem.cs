@@ -22,6 +22,7 @@ public sealed class DownloadItem : INotifyPropertyChanged
     private const string InterruptedStatusKey = "DownloadStatusInterrupted";
     private const string CanceledStatusKey = "DownloadStatusCanceled";
     private const string LegacyDownloadingStatusKey = "DownloadStatusDownloading";
+    private const string DownloadingNoTotalStatusKey = "DownloadStatusNoTotalFormat";
 
     private const double SpeedSampleSeconds = 0.5;
     private const double StallSeconds = 3;
@@ -356,8 +357,26 @@ public sealed class DownloadItem : INotifyPropertyChanged
 
         long total = TotalBytesToReceive;
 
-        if (total <= 0 || _bytesPerSecond <= 0 || !double.IsFinite(_bytesPerSecond))
+        if (_bytesPerSecond <= 0 || !double.IsFinite(_bytesPerSecond))
             return false;
+
+        long displaySpeed = _bytesPerSecond >= long.MaxValue
+            ? long.MaxValue
+            : Math.Max(1, (long)Math.Round(
+                _bytesPerSecond,
+                MidpointRounding.AwayFromZero));
+
+        if (total <= 0)
+        {
+            text = string.Format(
+                CultureInfo.CurrentCulture,
+                LocalizerExtensions.GetLocalizedString(
+                    DownloadingNoTotalStatusKey),
+                Helpers.FormatFileSize(BytesReceived),
+                Helpers.FormatFileSize(displaySpeed));
+
+            return true;
+        }
 
         long received = Math.Clamp(BytesReceived, 0, total);
         long remainingBytes = total - received;
@@ -396,12 +415,6 @@ public sealed class DownloadItem : INotifyPropertyChanged
         }
 
         string timeRemaining = Helpers.FormatTimeRemaining(count, unit);
-
-        long displaySpeed = _bytesPerSecond >= long.MaxValue
-            ? long.MaxValue
-            : Math.Max(1, (long)Math.Round(
-                _bytesPerSecond,
-                MidpointRounding.AwayFromZero));
 
         text = string.Format(
             CultureInfo.CurrentCulture,

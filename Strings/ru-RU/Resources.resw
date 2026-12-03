@@ -496,8 +496,8 @@
   <data name="SearchBox.PlaceholderText" xml:space="preserve">
     <value>Поиск</value>
   </data>
-  <data name="CustomizeToolbar.Text" xml:space="preserve">
-    <value>Настроить панель инструментов...</value>
+  <data name="CustomizeChrome.Text" xml:space="preserve">
+    <value>Настроить интерфейс браузера...</value>
   </data>
   <data name="DragToolbarItemsText.Text" xml:space="preserve">
     <value>Перетащите нужные элементы на панель...</value>
@@ -627,7 +627,6 @@
   </data>
   <data name="CustomizeStartPageHeader.Text" xml:space="preserve">
     <value>Настроить стартовую страницу</value>
-    <comment>Don't know if "start" should be capitalized because Start is the name of the page</comment>
   </data>
   <data name="ImageBackgroundOption.Content" xml:space="preserve">
     <value>Изображение</value>
@@ -725,6 +724,9 @@
   </data>
   <data name="DownloadStatusFormat" xml:space="preserve">
     <value>{0} из {1} ({2}/с) – {3}</value>
+  </data>
+  <data name="DownloadStatusNoTotalFormat" xml:space="preserve">
+    <value>{0} ({1}/с)</value>
   </data>
   <data name="SecondsLeftFormat" xml:space="preserve">
     <value>{count, plural, one {# секунда осталась} few {# секунды остались} many {# секунд осталось} other {# секунды осталось}}</value>

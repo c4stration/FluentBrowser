@@ -98,9 +98,7 @@ public sealed partial class MainWindow
             }
 
             UpdateTabAudioButton(audioButton, core);
-
-            if (ReferenceEquals(SelectedWebView, webView))
-                UpdateAudioButton();
+            UpdateAudioButton();
         }
         catch (OperationCanceledException)
         {
@@ -117,8 +115,7 @@ public sealed partial class MainWindow
             return;
         }
 
-        if (SelectedWebView?.CoreWebView2 is not { } currentCore)
-            return;
+        CoreWebView2? currentCore = SelectedWebView?.CoreWebView2;
 
         bool altPressed =
             (InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Menu) &
@@ -126,12 +123,17 @@ public sealed partial class MainWindow
 
         if (altPressed)
         {
-            MuteOtherPlayingTabs(currentCore);
+            if (currentCore is not null)
+                MuteOtherPlayingTabs(currentCore);
+            else
+                MuteAllPlayingTabs();
+
             UpdateAudioButton();
             return;
         }
 
-        if (IsTabPlayingAudio(currentCore) || currentCore.IsMuted)
+        if (currentCore is not null &&
+            (IsTabPlayingAudio(currentCore) || currentCore.IsMuted))
             currentCore.IsMuted = !currentCore.IsMuted;
         else
             ToggleOtherTabAudio();
@@ -175,8 +177,7 @@ public sealed partial class MainWindow
     {
         await Task.Delay(500);
 
-        if (version != _audioButtonPressVersion ||
-            SelectedWebView?.CoreWebView2 is null)
+        if (version != _audioButtonPressVersion)
         {
             return;
         }
@@ -187,11 +188,11 @@ public sealed partial class MainWindow
 
     private void ShowAudioMenu()
     {
-        if (SelectedWebView?.CoreWebView2 is not { } currentCore)
-            return;
+        CoreWebView2? currentCore = SelectedWebView?.CoreWebView2;
 
         var menu = new MenuFlyout();
-        bool currentPlaying = IsTabPlayingAudio(currentCore);
+        bool currentPlaying = currentCore is not null &&
+            IsTabPlayingAudio(currentCore);
 
         var playingTabs = MainTabView.TabItems
             .OfType<TabViewItem>()
@@ -229,7 +230,7 @@ public sealed partial class MainWindow
         if (playingTabs.Count > 0)
             menu.Items.Add(new MenuFlyoutSeparator());
 
-        if (currentPlaying)
+        if (currentCore is not null && currentPlaying)
         {
             menu.Items.Add(
                 Helpers.CreateContextMenuItem(
@@ -334,24 +335,20 @@ public sealed partial class MainWindow
 
     private void UpdateAudioButton()
     {
-        if (SelectedWebView?.CoreWebView2 is not { } currentCore)
-        {
-            SetAddressBarTrailingButtonVisible(AudioToggleButton, visible: false);
-            return;
-        }
+        CoreWebView2? currentCore = SelectedWebView?.CoreWebView2;
 
         var audioTabs = GetTabCores()
             .Where(x => IsTabPlayingAudio(x.Core) || x.Core.IsMuted)
             .ToList();
 
-        bool currentTabPlaying = IsTabPlayingAudio(currentCore);
-        bool allOtherAudioMuted =
+        bool allAudioMuted =
             audioTabs.Count > 0 &&
             audioTabs.All(x => x.Core.IsMuted);
 
-        bool muted = currentCore.IsMuted ||
-            (!currentTabPlaying && allOtherAudioMuted);
-        bool show = audioTabs.Count > 0 || currentCore.IsMuted;
+        bool muted = currentCore?.IsMuted == true ||
+            (currentCore is null || !IsTabPlayingAudio(currentCore)) &&
+            allAudioMuted;
+        bool show = audioTabs.Count > 0 || currentCore?.IsMuted == true;
 
         SetAddressBarTrailingButtonVisible(AudioToggleButton, show);
 

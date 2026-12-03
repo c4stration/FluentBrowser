@@ -496,8 +496,8 @@
   <data name="SearchBox.PlaceholderText" xml:space="preserve">
     <value>Search</value>
   </data>
-  <data name="CustomizeToolbar.Text" xml:space="preserve">
-    <value>Customise toolbar...</value>
+  <data name="CustomizeChrome.Text" xml:space="preserve">
+    <value>Customise browser interface...</value>
   </data>
   <data name="DragToolbarItemsText.Text" xml:space="preserve">
     <value>Drag your favourite items into the toolbar...</value>
@@ -723,6 +723,9 @@
   </data>
   <data name="DownloadStatusFormat" xml:space="preserve">
     <value>{0} of {1} ({2}/s) – {3}</value>
+  </data>
+  <data name="DownloadStatusNoTotalFormat" xml:space="preserve">
+    <value>{0} ({1}/s)</value>
   </data>
   <data name="SecondsLeftFormat" xml:space="preserve">
     <value>{count, plural, one {# second left} other {# seconds left}}</value>

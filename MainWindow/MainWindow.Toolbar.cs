@@ -29,6 +29,7 @@ public sealed partial class MainWindow
     private readonly List<string> _activeToolbarIds = [];
     private readonly Dictionary<Control, bool> _toolbarItemEnabledStates = [];
     private List<string> _toolbarLayoutBeforeCustomization = [];
+    private List<FavoriteWebsite> _favoritesBeforeCustomization = [];
     private bool _isCustomizingToolbar;
     private string? _draggedToolbarItemId;
     private bool _isToolbarLanguageChangedSubscribed;
@@ -288,12 +289,15 @@ public sealed partial class MainWindow
         listView.Items.Clear();
     }
 
-    private void CustomizeToolbar_Click(object sender, RoutedEventArgs e) =>
+    // this should be in another file tbh
+    private void CustomizeChrome_Click(object sender, RoutedEventArgs e) =>
         EnterToolbarCustomizeMode();
 
+    // rename?
     private void EnterToolbarCustomizeMode()
     {
         _toolbarLayoutBeforeCustomization = _activeToolbarIds.ToList();
+        _favoritesBeforeCustomization = Favorites.ToList();
         _isCustomizingToolbar = true;
         _draggedToolbarItemId = null;
 
@@ -312,6 +316,12 @@ public sealed partial class MainWindow
 
             control.IsEnabled = false;
         }
+
+        // favorites
+        AreFavoritesEnabled = false;
+        FavoritesListView.Tag = AreFavoritesEnabled;
+        FavoritesListView.CanDragItems = true;
+        FavoritesListView.CanReorderItems = true;
 
         RebuildToolbarLists();
         ToolbarFlyout.IsOpen = true;
@@ -345,12 +355,21 @@ public sealed partial class MainWindow
         {
             _activeToolbarIds.Clear();
             _activeToolbarIds.AddRange(_toolbarLayoutBeforeCustomization);
+
+            Favorites.Clear();
+            foreach (FavoriteWebsite favorite in _favoritesBeforeCustomization)
+                Favorites.Add(favorite);
         }
 
         _isCustomizingToolbar = false;
         AddToolbarItemButton.Visibility = Visibility.Collapsed;
         _draggedToolbarItemId = null;
         ToolbarFlyout.IsOpen = false;
+
+        AreFavoritesEnabled = true;
+        FavoritesListView.Tag = AreFavoritesEnabled;
+        FavoritesListView.CanDragItems = false;
+        FavoritesListView.CanReorderItems = false;
 
         ToolbarBackground.Visibility = Visibility.Collapsed;
         ToolbarStroke.BorderThickness = new Thickness(0);
@@ -359,13 +378,17 @@ public sealed partial class MainWindow
         ClearListView(AvailableToolbarListView);
 
         if (saveChanges)
+        {
             SaveToolbarLayout();
+            SaveFavorites();
+        }
 
         foreach (var (element, wasEnabled) in _toolbarItemEnabledStates)
             element.IsEnabled = wasEnabled;
 
         _toolbarItemEnabledStates.Clear();
         _toolbarLayoutBeforeCustomization.Clear();
+        _favoritesBeforeCustomization.Clear();
 
         RebuildActiveToolbar();
     }
@@ -375,34 +398,6 @@ public sealed partial class MainWindow
 
     private void DiscardToolbarCustomize_Click(object sender, RoutedEventArgs e) =>
         ExitToolbarCustomizeMode(saveChanges: false);
-
-    private void FinishToolbarCustomize_Click(object sender, RoutedEventArgs e) =>
-        ExitToolbarCustomizeMode(saveChanges: true);
-
-    private void CustomizeToolbarTeachingTip_Closed(
-        TeachingTip sender,
-        TeachingTipClosedEventArgs args)
-    {
-        if (_isCustomizingToolbar)
-            ExitToolbarCustomizeMode(saveChanges: false);
-    }
-
-    private void ToolbarItem_DragStarting(
-        UIElement sender,
-        DragStartingEventArgs e)
-    {
-        if (sender is not FrameworkElement element ||
-            element.Tag is not string id ||
-            FindToolbarItem(id) is null)
-        {
-            e.Cancel = true;
-            return;
-        }
-
-        _draggedToolbarItemId = id;
-        e.Data.SetText(id);
-        e.Data.RequestedOperation = DataPackageOperation.Move;
-    }
 
     private void Toolbar_DragItemsStarting(
         object sender,

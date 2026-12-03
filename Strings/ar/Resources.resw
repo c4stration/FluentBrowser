@@ -495,8 +495,8 @@
   <data name="SearchBox.PlaceholderText" xml:space="preserve">
     <value>بحث</value>
   </data>
-  <data name="CustomizeToolbar.Text" xml:space="preserve">
-    <value>تخصيص شريط الأدوات...</value>
+  <data name="CustomizeChrome.Text" xml:space="preserve">
+    <value>تخصيص واجهة المتصفح...</value>
   </data>
   <data name="DragToolbarItemsText.Text" xml:space="preserve">
     <value>اسحب العناصر المفضلة لديك إلى شريط الأدوات...</value>
@@ -722,6 +722,9 @@
   </data>
   <data name="DownloadStatusFormat" xml:space="preserve">
     <value>{0} من أصل {1} ({2}/ث) – {3}</value>
+  </data>
+  <data name="DownloadStatusNoTotalFormat" xml:space="preserve">
+    <value>{0} ({1}/ث)</value>
   </data>
   <data name="SecondsLeftFormat" xml:space="preserve">
     <value>{count, plural, zero {لا توجد ثوانٍ متبقية} one {# ثانية متبقية} two {ثانيتان متبقيتان} few {# ثوانٍ متبقية} many {# ثانية متبقية} other {# ثانية متبقية}}</value>

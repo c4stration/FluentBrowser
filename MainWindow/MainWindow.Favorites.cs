@@ -1,6 +1,7 @@
 ﻿using MessagePack;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using System;
@@ -23,6 +24,7 @@ public sealed class FavoriteWebsite : INotifyPropertyChanged
     private string _url = string.Empty;
     private ImageSource? _favicon;
     private ImageSource? _favicon32;
+    private bool _isFolder;
 
     [Key(0)]
     public string Name
@@ -55,6 +57,31 @@ public sealed class FavoriteWebsite : INotifyPropertyChanged
                 new PropertyChangedEventArgs(nameof(Url)));
         }
     }
+
+    [Key(2)]
+    public bool IsFolder
+    {
+        get => _isFolder;
+        set
+        {
+            if (_isFolder == value)
+                return;
+
+            _isFolder = value;
+            PropertyChanged?.Invoke(
+                this,
+                new PropertyChangedEventArgs(nameof(IsFolder)));
+
+            PropertyChanged?.Invoke(
+                this,
+                new PropertyChangedEventArgs(nameof(IsWebsite)));
+        }
+    }
+
+    // i hate winui
+    [IgnoreMember]
+    [JsonIgnore]
+    public bool IsWebsite => !IsFolder;
 
     [JsonIgnore]
     [IgnoreMember]
@@ -98,6 +125,8 @@ public sealed partial class MainWindow
     private const string FavoritesSettingKey = "Favorites";
     private string FavoritesFile =>
         AppDataPaths.DataFile("Favorites.msgpack");
+
+    public bool AreFavoritesEnabled { get; set; } = true;
 
     public ObservableCollection<FavoriteWebsite> Favorites { get; } = [];
 
@@ -207,6 +236,14 @@ public sealed partial class MainWindow
         }
 
         Navigate(tab, uri);
+    }
+
+    private void FavoritesListView_DragItemsStarting(
+        ListViewBase sender,
+        DragItemsStartingEventArgs args)
+    {
+        if (!_isCustomizingToolbar)
+            args.Cancel = true;
     }
 
     private void RemoveFavorite_Click(object sender, RoutedEventArgs e)
@@ -358,5 +395,4 @@ public sealed partial class MainWindow
                 $"Failed to load favorite favicons: {ex}");
         }
     }
-
 }

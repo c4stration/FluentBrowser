@@ -286,7 +286,7 @@ public sealed partial class MainWindow
         }
 
         LoadingProgressBar.Visibility = Visibility.Collapsed;
-        SetAddressBarTrailingButtonVisible(AudioToggleButton, false);
+        UpdateAudioButton();
         UpdateNavigationButtons();
         UpdateZoomControls(100);
         RestoreDefaultToolbarBackground();

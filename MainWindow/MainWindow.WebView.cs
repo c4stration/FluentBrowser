@@ -846,9 +846,7 @@ public sealed partial class MainWindow
                 {
                     CancelTabAudio(webView);
                     UpdateTabAudioButton(tab.AudioButton, core);
-
-                    if (ReferenceEquals(SelectedWebView, webView))
-                        UpdateAudioButton();
+                    UpdateAudioButton();
                 }
                 else
                 {

@@ -483,8 +483,8 @@
   <data name="SearchBox.PlaceholderText" xml:space="preserve">
     <value>Căutare</value>
   </data>
-  <data name="CustomizeToolbar.Text" xml:space="preserve">
-    <value>Particularizare bară de instrumente...</value>
+  <data name="CustomizeChrome.Text" xml:space="preserve">
+    <value>Personalizați interfața browserului...</value>
   </data>
   <data name="DragToolbarItemsText.Text" xml:space="preserve">
     <value>Trageți elementele preferate în bara de instrumente...</value>
@@ -710,6 +710,9 @@
   </data>
   <data name="DownloadStatusFormat" xml:space="preserve">
     <value>{0} din {1} ({2}/s) – {3}</value>
+  </data>
+  <data name="DownloadStatusNoTotalFormat" xml:space="preserve">
+    <value>{0} ({1}/s)</value>
   </data>
   <data name="SecondsLeftFormat" xml:space="preserve">
     <value>{count, plural, one {# secundă rămasă} few {# secunde rămase} other {# de secunde rămase}}</value>
