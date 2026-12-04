@@ -795,4 +795,10 @@
   <data name="PasteAndSearch" xml:space="preserve">
     <value>الصق وابحث عن «{0}»</value>
   </data>
+  <data name="LoadingImage.Text" xml:space="preserve">
+    <value>جارٍ تحميل الصورة...</value>
+  </data>
+  <data name="CreateFavoriteFolder.Text" xml:space="preserve">
+    <value>إنشاء مجلد</value>
+  </data>
 </root>

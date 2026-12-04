@@ -787,4 +787,10 @@
   <data name="PasteAndSearch" xml:space="preserve">
     <value>「{0}」を貼り付けて検索</value>
   </data>
+  <data name="LoadingImage.Text" xml:space="preserve">
+    <value>画像を読み込み中...</value>
+  </data>
+  <data name="CreateFavoriteFolder.Text" xml:space="preserve">
+    <value>フォルダーを作成</value>
+  </data>
 </root>

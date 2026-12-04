@@ -1274,11 +1274,40 @@
                     Grid.Row="1"
                     Grid.ColumnSpan="3"
                     AllowDrop="True"
-                    CanDragItems="False"
+                    CanDragItems="True"
                     CanReorderItems="False"
+                    DragItemsCompleted="FavoritesListView_DragItemsCompleted"
+                    DragItemsStarting="FavoritesListView_DragItemsStarting"
                     ItemsSource="{x:Bind Favorites}"
                     SelectionMode="None"
                     Tag="{x:Bind AreFavoritesEnabled, Mode=OneTime}">
+
+                    <my:ScrollableListView.ContextFlyout>
+                        <MenuFlyout Opening="MoreMenuFlyout_Opening">
+                            <MenuFlyoutItem
+                                MinWidth="178"
+                                l:Uids.Uid="CustomizeChrome"
+                                Click="CustomizeChrome_Click">
+                                <MenuFlyoutItem.Icon>
+                                    <FontIcon Glyph="&#xE771;" />
+                                </MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+
+                            <MenuFlyoutSeparator />
+
+                            <MenuFlyoutItem x:Name="FavoriteWebsiteItem_Bar" Click="FavoriteWebsiteItem_Click">
+                                <MenuFlyoutItem.Icon>
+                                    <FontIcon x:Name="FavoriteWebsiteItemIcon_Bar" Glyph="&#xE734;" />
+                                </MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+
+                            <MenuFlyoutItem l:Uids.Uid="CreateFavoriteFolder" Click="CreateFavoriteFolder_Click">
+                                <MenuFlyoutItem.Icon>
+                                    <FontIcon Glyph="&#xE8F4;" />
+                                </MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                        </MenuFlyout>
+                    </my:ScrollableListView.ContextFlyout>
 
                     <my:ScrollableListView.ItemContainerTransitions>
                         <TransitionCollection>
@@ -1294,7 +1323,13 @@
                             <StackPanel
                                 HorizontalAlignment="Center"
                                 Orientation="Horizontal"
-                                Spacing="4" />
+                                Spacing="4">
+                                <StackPanel.ChildrenTransitions>
+                                    <TransitionCollection>
+                                        <ReorderThemeTransition />
+                                    </TransitionCollection>
+                                </StackPanel.ChildrenTransitions>
+                            </StackPanel>
                         </ItemsPanelTemplate>
                     </my:ScrollableListView.ItemsPanel>
 
@@ -1313,7 +1348,13 @@
 
                     <my:ScrollableListView.ItemTemplate>
                         <DataTemplate x:DataType="m:FavoriteWebsite">
-                            <Grid>
+                            <Grid
+                                AllowDrop="True"
+                                Background="Transparent"
+                                DragEnter="FavoriteItem_DragEnter"
+                                DragLeave="FavoriteItem_DragLeave"
+                                DragOver="FavoriteItem_DragOver"
+                                Drop="FavoriteItem_Drop">
                                 <Button
                                     x:Name="FavoriteItem"
                                     Padding="8,3"
@@ -1365,7 +1406,8 @@
                                 <DropDownButton
                                     x:Name="FavoriteFolder"
                                     x:Load="{x:Bind IsFolder, Mode=OneWay}"
-                                    Style="{StaticResource AppBarButtonStyle}">
+                                    IsEnabled="{Binding Tag, ElementName=FavoritesListView}"
+                                    Style="{StaticResource AppBarDropDownButtonStyle}">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <FontIcon FontSize="12" Glyph="&#xE8B7;" />
 
@@ -1373,11 +1415,17 @@
                                     </StackPanel>
 
                                     <DropDownButton.Flyout>
-                                        <MenuFlyout Placement="Bottom">
-                                            <MenuFlyoutItem Text="test" />
-                                        </MenuFlyout>
+                                        <MenuFlyout x:Name="FavoriteFolderFlyout" Opening="FavoriteFolderFlyout_Opening" Placement="Bottom" />
                                     </DropDownButton.Flyout>
                                 </DropDownButton>
+
+                                <Border
+                                    Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                                    BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
+                                    BorderThickness="2"
+                                    CornerRadius="{ThemeResource ControlCornerRadius}"
+                                    IsHitTestVisible="False"
+                                    Visibility="{x:Bind DropTargetVisibility, Mode=OneWay}" />
                             </Grid>
                         </DataTemplate>
                     </my:ScrollableListView.ItemTemplate>

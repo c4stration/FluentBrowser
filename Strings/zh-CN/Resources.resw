@@ -787,4 +787,10 @@
   <data name="PasteAndSearch" xml:space="preserve">
     <value>粘贴并搜索“{0}”</value>
   </data>
+  <data name="LoadingImage.Text" xml:space="preserve">
+    <value>正在加载图像...</value>
+  </data>
+  <data name="CreateFavoriteFolder.Text" xml:space="preserve">
+    <value>新建文件夹</value>
+  </data>
 </root>

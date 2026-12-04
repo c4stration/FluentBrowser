@@ -798,4 +798,10 @@
   <data name="PasteAndSearch" xml:space="preserve">
     <value>Вставити й шукати «{0}»</value>
   </data>
+  <data name="LoadingImage.Text" xml:space="preserve">
+    <value>Завантаження зображення...</value>
+  </data>
+  <data name="CreateFavoriteFolder.Text" xml:space="preserve">
+    <value>Створити папку</value>
+  </data>
 </root>

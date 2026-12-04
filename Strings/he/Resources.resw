@@ -797,4 +797,10 @@
   <data name="PasteAndSearch" xml:space="preserve">
     <value>הדבק וחפש את ״{0}״</value>
   </data>
+  <data name="LoadingImage.Text" xml:space="preserve">
+    <value>טוען תמונה...</value>
+  </data>
+  <data name="CreateFavoriteFolder.Text" xml:space="preserve">
+    <value>יצירת תיקייה</value>
+  </data>
 </root>

@@ -251,6 +251,21 @@
             </Button.Flyout>
         </Button>
 
+        <StackPanel
+            x:Name="LoadingRandomImage"
+            Margin="12,0,0,12"
+            HorizontalAlignment="Left"
+            VerticalAlignment="Bottom"
+            Orientation="Horizontal"
+            Visibility="Collapsed"
+            Spacing="8">
+            <ProgressRing
+                Width="12"
+                Height="12"
+                IsIndeterminate="True" />
+            <TextBlock VerticalAlignment="Center" l:Uids.Uid="LoadingImage" />
+        </StackPanel>
+
         <Button
             x:Name="InfoButton"
             Width="32"

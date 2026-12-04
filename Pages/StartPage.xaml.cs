@@ -767,9 +767,9 @@ public sealed partial class StartPage : Page
         var requestId = ++_randomBackgroundRequestId;
         SetIconToThemeForeground();
         SetImageMetadata(null, null, null);
-        InfoButton.Visibility = _settings.Mode == RandomMode
-            ? Visibility.Visible
-            : Visibility.Collapsed;
+        LoadingRandomImage.Visibility = Visibility.Collapsed;
+        InfoButton.Visibility = Visibility.Collapsed;
+        BackgroundImage.Visibility = Visibility.Visible;
         AuroraBackground.Visibility = _settings.Mode == AuroraMode
             ? Visibility.Visible
             : Visibility.Collapsed;
@@ -785,6 +785,9 @@ public sealed partial class StartPage : Page
 
         if (_settings.Mode == RandomMode)
         {
+            SetRandomBackgroundLoadingState(true);
+            BackgroundImage.Source = null;
+
             var cancellation = new CancellationTokenSource();
             _randomBackgroundLoadCancellation = cancellation;
             _ = ApplyRandomBackgroundAsync(requestId, cancellation);
@@ -816,6 +819,7 @@ public sealed partial class StartPage : Page
             if (entry is null)
             {
                 Debug.WriteLine("No cached Wikimedia Commons background is available yet.");
+                CompleteRandomBackgroundLoading(requestId, cancellation);
                 return;
             }
 
@@ -844,6 +848,7 @@ public sealed partial class StartPage : Page
             entry.LastShownUtcTicks = DateTimeOffset.UtcNow.Ticks;
 
             BackgroundImage.Source = preparedImage.Value.Image;
+            CompleteRandomBackgroundLoading(requestId, cancellation);
 
             SetImageMetadata(
                 entry.Artist,
@@ -864,8 +869,34 @@ public sealed partial class StartPage : Page
         catch (Exception ex)
         {
             if (requestId == _randomBackgroundRequestId && _settings.Mode == RandomMode)
+            {
                 Debug.WriteLine($"Failed to load a random background: {ex}");
+                CompleteRandomBackgroundLoading(requestId, cancellation);
+            }
         }
+    }
+
+    private void SetRandomBackgroundLoadingState(bool isLoading)
+    {
+        LoadingRandomImage.Visibility = isLoading
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        InfoButton.Visibility = isLoading ? Visibility.Collapsed : Visibility.Visible;
+        BackgroundImage.Visibility = isLoading ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void CompleteRandomBackgroundLoading(
+        int requestId,
+        CancellationTokenSource cancellation)
+    {
+        if (requestId != _randomBackgroundRequestId ||
+            _settings.Mode != RandomMode ||
+            cancellation.IsCancellationRequested)
+        {
+            return;
+        }
+
+        SetRandomBackgroundLoadingState(false);
     }
 
     private static HttpClient CreateRandomBackgroundHttpClient()
@@ -1763,10 +1794,22 @@ public sealed partial class StartPage : Page
 
     private void SetIconToThemeForeground()
     {
+        ClearButtonForegrounds(RootGrid);
         SettingsIcon.ClearValue(IconElement.ForegroundProperty);
         InfoIcon.ClearValue(IconElement.ForegroundProperty);
         FavoritesTitle.ClearValue(TextBlock.ForegroundProperty);
         SetFavoriteNamesForeground(null);
+    }
+
+    private static void ClearButtonForegrounds(DependencyObject element)
+    {
+        if (element is Button button)
+            button.ClearValue(Control.ForegroundProperty);
+
+        int childCount = VisualTreeHelper.GetChildrenCount(element);
+
+        for (int index = 0; index < childCount; index++)
+            ClearButtonForegrounds(VisualTreeHelper.GetChild(element, index));
     }
 
     private void LoadBackgroundSettings()

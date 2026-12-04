@@ -105,6 +105,9 @@ public sealed partial class MainWindow
 
         FavoriteWebsiteItem.Text = LocalizerExtensions.GetLocalizedString(
             isFavorited ? "RemoveFavorite" : "Favorite");
+        FavoriteWebsiteItem_Bar.Text = LocalizerExtensions.GetLocalizedString(
+            isFavorited ? "RemoveFavorite" : "Favorite");
         FavoriteWebsiteItemIcon.Glyph = isFavorited ? "\uE8D9" : "\uE734";
+        FavoriteWebsiteItemIcon_Bar.Glyph = isFavorited ? "\uE8D9" : "\uE734";
     }
 }

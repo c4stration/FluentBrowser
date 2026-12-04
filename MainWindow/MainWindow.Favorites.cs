@@ -1,7 +1,6 @@
 ﻿using MessagePack;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using System;
@@ -13,7 +12,12 @@ using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading.Tasks;
+using Windows.ApplicationModel.DataTransfer;
 using WinUI3Localizer;
+
+// TODO: fix the live reorder preview snapping the items instead of animating them
+// what i know: it only animates the reorder after dropping it before it snaps
+// i hate winui 3 and its listview and its drag and drop and its animation system and its xaml and its c# and everything about it
 
 namespace FluentBrowser;
 
@@ -25,6 +29,7 @@ public sealed class FavoriteWebsite : INotifyPropertyChanged
     private ImageSource? _favicon;
     private ImageSource? _favicon32;
     private bool _isFolder;
+    private Visibility _dropTargetVisibility = Visibility.Collapsed;
 
     [Key(0)]
     public string Name
@@ -75,6 +80,26 @@ public sealed class FavoriteWebsite : INotifyPropertyChanged
             PropertyChanged?.Invoke(
                 this,
                 new PropertyChangedEventArgs(nameof(IsWebsite)));
+        }
+    }
+
+    [Key(3)]
+    public ObservableCollection<FavoriteWebsite> ContainedFavorites { get; set; } = [];
+
+    [IgnoreMember]
+    [JsonIgnore]
+    public Visibility DropTargetVisibility
+    {
+        get => _dropTargetVisibility;
+        set
+        {
+            if (_dropTargetVisibility == value)
+                return;
+
+            _dropTargetVisibility = value;
+            PropertyChanged?.Invoke(
+                this,
+                new PropertyChangedEventArgs(nameof(DropTargetVisibility)));
         }
     }
 
@@ -129,6 +154,21 @@ public sealed partial class MainWindow
     public bool AreFavoritesEnabled { get; set; } = true;
 
     public ObservableCollection<FavoriteWebsite> Favorites { get; } = [];
+
+    private const string FavoriteDragFormat = "FluentBrowser/Favorite";
+
+    private FavoriteWebsite? _draggedFavorite;
+    private FavoriteWebsite? _dropTargetFolder;
+    private bool _draggedFavoriteFromListView;
+    private bool _favoritesWereReorderedDuringDrag;
+
+    private enum FavoriteDropPosition
+    {
+        None,
+        Before,
+        After,
+        Into
+    }
 
     private void LoadFavorites()
     {
@@ -186,15 +226,70 @@ public sealed partial class MainWindow
     {
         foreach (FavoriteWebsite? favorite in favorites)
         {
-            if (favorite is not null &&
-                !string.IsNullOrWhiteSpace(favorite.Name) &&
-                TryCreateAddressUri(favorite.Url, out Uri? uri) &&
-                uri is not null)
-            {
-                favorite.Url = uri.AbsoluteUri;
+            if (favorite is not null && NormalizeFavorite(favorite))
                 Favorites.Add(favorite);
-            }
         }
+    }
+
+    private static bool NormalizeFavorite(FavoriteWebsite favorite)
+    {
+        if (string.IsNullOrWhiteSpace(favorite.Name))
+            return false;
+
+        favorite.ContainedFavorites ??= [];
+
+        if (favorite.IsFolder)
+        {
+            for (int index = favorite.ContainedFavorites.Count - 1; index >= 0; index--)
+            {
+                FavoriteWebsite? child = favorite.ContainedFavorites[index];
+
+                if (child is null || !child.IsWebsite || !NormalizeFavorite(child))
+                    favorite.ContainedFavorites.RemoveAt(index);
+            }
+
+            return true;
+        }
+
+        if (!TryCreateAddressUri(favorite.Url, out Uri? uri) || uri is null)
+            return false;
+
+        favorite.Url = uri.AbsoluteUri;
+        return true;
+    }
+
+    private async void CreateFavoriteFolder_Click(
+        object sender,
+        RoutedEventArgs e)
+    {
+        var nameTextBox = new TextBox
+        {
+            Header = LocalizerExtensions.GetLocalizedString("Name")
+        };
+
+        var dialog = new ContentDialog
+        {
+            Title = LocalizerExtensions.GetLocalizedString("CreateFavoriteFolder"),
+            Content = nameTextBox,
+            PrimaryButtonText = LocalizerExtensions.GetLocalizedString("Add"),
+            CloseButtonText = LocalizerExtensions.GetLocalizedString("Cancel"),
+            DefaultButton = ContentDialogButton.Primary,
+            XamlRoot = FavoritesListView.XamlRoot,
+            Style = (Style)Application.Current.Resources["FixedContentDialogStyle"]
+        };
+
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary ||
+            string.IsNullOrWhiteSpace(nameTextBox.Text))
+        {
+            return;
+        }
+
+        Favorites.Add(new FavoriteWebsite
+        {
+            Name = nameTextBox.Text.Trim(),
+            IsFolder = true
+        });
+        SaveFavorites();
     }
 
     private void SaveFavorites()
@@ -224,8 +319,10 @@ public sealed partial class MainWindow
         object sender,
         RoutedEventArgs e)
     {
-        if (sender is not Button button ||
-            button.DataContext is not FavoriteWebsite favorite ||
+        if (sender is not FrameworkElement
+            {
+                DataContext: FavoriteWebsite favorite
+            } ||
             SelectedTab is not BrowserTab tab ||
             !Uri.TryCreate(
                 favorite.Url,
@@ -238,21 +335,443 @@ public sealed partial class MainWindow
         Navigate(tab, uri);
     }
 
+    private void FavoriteFolderFlyout_Opening(object sender, object e)
+    {
+        if (sender is not MenuFlyout flyout ||
+            flyout.Target is not FrameworkElement
+            {
+                DataContext: FavoriteWebsite folder
+            })
+        {
+            return;
+        }
+
+        flyout.Items.Clear();
+
+        foreach (FavoriteWebsite favorite in folder.ContainedFavorites)
+        {
+            IconElement icon = favorite.Favicon is not null
+                ? new ImageIcon
+                {
+                    Source = favorite.Favicon,
+                    Width = 12,
+                    Height = 12
+                }
+                : new FontIcon
+                {
+                    Glyph = "\uE774",
+                    FontSize = 12
+                };
+
+            var item = new MenuFlyoutItem
+            {
+                Text = favorite.Name,
+                Icon = icon,
+                MinWidth = 180,
+                DataContext = favorite,
+                CanDrag = true,
+                AllowDrop = true,
+                ContextFlyout = CreateFavoriteContextFlyout(favorite, flyout)
+            };
+
+            PropertyChangedEventHandler faviconChanged = (_, args) =>
+            {
+                if (args.PropertyName == nameof(FavoriteWebsite.Favicon))
+                {
+                    item.Icon = favorite.Favicon is not null
+                        ? new ImageIcon
+                        {
+                            Source = favorite.Favicon,
+                            Width = 12,
+                            Height = 12
+                        }
+                        : new FontIcon
+                        {
+                            Glyph = "\uE774",
+                            FontSize = 12
+                        };
+                }
+            };
+
+            favorite.PropertyChanged += faviconChanged;
+
+            item.Unloaded += (_, _) =>
+                favorite.PropertyChanged -= faviconChanged;
+
+            ToolTipService.SetToolTip(item, favorite.Url);
+
+            item.Click += FavoritedWebsite_Click;
+
+            item.DragStarting += FavoriteMenuFlyoutItem_DragStarting;
+            item.DropCompleted += FavoriteMenuFlyoutItem_DropCompleted;
+
+            item.DragEnter += FavoriteItem_DragEnter;
+            item.DragLeave += FavoriteItem_DragLeave;
+            item.DragOver += FavoriteItem_DragOver;
+            item.Drop += FavoriteItem_Drop;
+
+            flyout.Items.Add(item);
+        }
+    }
+
+    private MenuFlyout CreateFavoriteContextFlyout(
+        FavoriteWebsite favorite,
+        MenuFlyout parentFlyout)
+    {
+        var flyout = new MenuFlyout();
+
+        var editItem = new MenuFlyoutItem
+        {
+            Text = LocalizerExtensions.GetLocalizedString("Edit"),
+            DataContext = favorite,
+            Icon = new FontIcon { Glyph = "\uE70F" }
+        };
+
+        editItem.Click += (sender, e) =>
+        {
+            parentFlyout.Hide();
+            EditFavorite_Click(sender, e);
+        };
+
+        var removeItem = new MenuFlyoutItem
+        {
+            Text = LocalizerExtensions.GetLocalizedString("RemoveFavorite"),
+            DataContext = favorite,
+            Icon = new FontIcon { Glyph = "\uE74D" }
+        };
+
+        removeItem.Click += (sender, e) =>
+        {
+            parentFlyout.Hide();
+            RemoveFavorite_Click(sender, e);
+        };
+
+        flyout.Items.Add(editItem);
+        flyout.Items.Add(removeItem);
+
+        return flyout;
+    }
+
+    private void FavoriteMenuFlyoutItem_DragStarting(
+        UIElement sender,
+        DragStartingEventArgs args)
+    {
+        if (!_isCustomizingToolbar ||
+            sender is not FrameworkElement
+            {
+                DataContext: FavoriteWebsite favorite
+            })
+        {
+            args.Cancel = true;
+            return;
+        }
+
+        _draggedFavorite = favorite;
+        _draggedFavoriteFromListView = false;
+        args.Data.RequestedOperation = DataPackageOperation.Move;
+        args.Data.SetData(FavoriteDragFormat, favorite.Name);
+    }
+
+    private void FavoriteMenuFlyoutItem_DropCompleted(
+        UIElement sender,
+        DropCompletedEventArgs args)
+    {
+        CompleteFavoriteDrag();
+    }
+
     private void FavoritesListView_DragItemsStarting(
-        ListViewBase sender,
+        object sender,
         DragItemsStartingEventArgs args)
     {
-        if (!_isCustomizingToolbar)
+        if (!_isCustomizingToolbar ||
+            args.Items.Count != 1 ||
+            args.Items[0] is not FavoriteWebsite favorite)
+        {
             args.Cancel = true;
+            return;
+        }
+
+        _draggedFavorite = favorite;
+        _draggedFavoriteFromListView = true;
+        args.Data.RequestedOperation = DataPackageOperation.Move;
+        args.Data.SetData(FavoriteDragFormat, favorite.Name);
+    }
+
+    private void FavoritesListView_DragItemsCompleted(
+        ListViewBase sender,
+        DragItemsCompletedEventArgs args)
+    {
+        CompleteFavoriteDrag();
+    }
+
+    private void CompleteFavoriteDrag()
+    {
+        ClearFavoriteDropTarget();
+
+        if (_favoritesWereReorderedDuringDrag)
+            SaveFavorites();
+
+        _favoritesWereReorderedDuringDrag = false;
+        _draggedFavorite = null;
+        _draggedFavoriteFromListView = false;
+    }
+
+    private void FavoriteItem_DragEnter(object sender, DragEventArgs e) =>
+        UpdateFavoriteDrop(sender, e);
+
+    private void FavoriteItem_DragOver(object sender, DragEventArgs e) =>
+        UpdateFavoriteDrop(sender, e);
+
+    private void FavoriteItem_DragLeave(object sender, DragEventArgs e)
+    {
+        if (!e.DataView.Contains(FavoriteDragFormat))
+            return;
+
+        ClearFavoriteDropTarget();
+    }
+
+    private void UpdateFavoriteDrop(object sender, DragEventArgs e)
+    {
+        if (!e.DataView.Contains(FavoriteDragFormat))
+            return;
+
+        if (sender is not FrameworkElement { DataContext: FavoriteWebsite target } element)
+        {
+            return;
+        }
+
+        FavoriteDropPosition position =
+            GetFavoriteDropPosition(element, target, e);
+
+        if (position == FavoriteDropPosition.None)
+        {
+            ClearFavoriteDropTarget();
+            return;
+        }
+
+        if (position == FavoriteDropPosition.Into)
+        {
+            e.Handled = true;
+            e.AcceptedOperation = DataPackageOperation.Move;
+            e.DragUIOverride.IsCaptionVisible = false;
+            SetFavoriteDropTarget(target);
+        }
+        else
+        {
+            ClearFavoriteDropTarget();
+
+            bool targetIsOnBar =
+                ReferenceEquals(FindContainingCollection(Favorites, target), Favorites);
+
+            if (_draggedFavoriteFromListView && targetIsOnBar)
+                return;
+
+            if (_draggedFavorite is { } dragged &&
+                MoveFavorite(dragged, target, position))
+            {
+                _favoritesWereReorderedDuringDrag = true;
+            }
+
+            e.Handled = true;
+            e.AcceptedOperation = DataPackageOperation.Move;
+            e.DragUIOverride.IsCaptionVisible = false;
+        }
+    }
+
+    private void FavoriteItem_Drop(object sender, DragEventArgs e)
+    {
+        if (!e.DataView.Contains(FavoriteDragFormat))
+            return;
+
+        FavoriteWebsite? dragged = _draggedFavorite;
+        FavoriteDropPosition position = FavoriteDropPosition.None;
+        FavoriteWebsite? target = null;
+
+        if (sender is FrameworkElement { DataContext: FavoriteWebsite item } element)
+        {
+            target = item;
+            position = GetFavoriteDropPosition(element, item, e);
+        }
+
+        if (dragged is null || target is null || position == FavoriteDropPosition.None)
+            return;
+
+        if (position is FavoriteDropPosition.Before or FavoriteDropPosition.After)
+            return;
+
+        e.Handled = true;
+        ClearFavoriteDropTarget();
+
+        e.AcceptedOperation = DataPackageOperation.Move;
+
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (MoveFavorite(dragged, target, position))
+                SaveFavorites();
+
+            if (ReferenceEquals(_draggedFavorite, dragged))
+                _draggedFavorite = null;
+        });
+    }
+
+    private FavoriteDropPosition GetFavoriteDropPosition(
+        FrameworkElement element,
+        FavoriteWebsite target,
+        DragEventArgs e)
+    {
+        if (_draggedFavorite is not { } dragged ||
+            ReferenceEquals(dragged, target) ||
+            FindContainingCollection(Favorites, target) is not { } targetCollection)
+        {
+            return FavoriteDropPosition.None;
+        }
+
+        bool targetIsOnBar = ReferenceEquals(targetCollection, Favorites);
+
+        if (dragged.IsFolder && !targetIsOnBar)
+            return FavoriteDropPosition.None;
+
+        Windows.Foundation.Point point = e.GetPosition(element);
+        double ratio = targetIsOnBar
+            ? (element.ActualWidth > 0 ? point.X / element.ActualWidth : 0.5)
+            : (element.ActualHeight > 0 ? point.Y / element.ActualHeight : 0.5);
+
+        if (target.IsFolder && dragged.IsWebsite && ratio is >= 0.25 and <= 0.75)
+        {
+            return target.ContainedFavorites.Contains(dragged)
+                ? FavoriteDropPosition.None
+                : FavoriteDropPosition.Into;
+        }
+
+        return ratio < 0.5
+            ? FavoriteDropPosition.Before
+            : FavoriteDropPosition.After;
+    }
+
+    private bool MoveFavorite(
+        FavoriteWebsite dragged,
+        FavoriteWebsite target,
+        FavoriteDropPosition position)
+    {
+        if (ReferenceEquals(dragged, target) ||
+            FindContainingCollection(Favorites, dragged) is not { } source)
+        {
+            return false;
+        }
+
+        if (position == FavoriteDropPosition.Into)
+        {
+            if (!target.IsFolder ||
+                !dragged.IsWebsite ||
+                target.ContainedFavorites.Contains(dragged))
+            {
+                return false;
+            }
+
+            source.Remove(dragged);
+            target.ContainedFavorites.Add(dragged);
+            return true;
+        }
+
+        if (FindContainingCollection(Favorites, target) is not { } destination ||
+            (dragged.IsFolder && !ReferenceEquals(destination, Favorites)))
+        {
+            return false;
+        }
+
+        int sourceIndex = source.IndexOf(dragged);
+        int targetIndex = destination.IndexOf(target);
+
+        if (sourceIndex < 0 || targetIndex < 0)
+            return false;
+
+        if (ReferenceEquals(source, destination))
+        {
+            int insertIndex = position == FavoriteDropPosition.After
+                ? targetIndex + 1
+                : targetIndex;
+
+            if (sourceIndex < insertIndex)
+                insertIndex--;
+
+            if (insertIndex == sourceIndex)
+                return false;
+
+            source.Move(sourceIndex, insertIndex);
+            return true;
+        }
+
+        source.RemoveAt(sourceIndex);
+
+        targetIndex = destination.IndexOf(target);
+        destination.Insert(
+            position == FavoriteDropPosition.After ? targetIndex + 1 : targetIndex,
+            dragged);
+
+        return true;
+    }
+
+    private void SetFavoriteDropTarget(FavoriteWebsite folder)
+    {
+        if (ReferenceEquals(_dropTargetFolder, folder))
+            return;
+
+        ClearFavoriteDropTarget();
+        _dropTargetFolder = folder;
+        folder.DropTargetVisibility = Visibility.Visible;
+    }
+
+    private void ClearFavoriteDropTarget()
+    {
+        if (_dropTargetFolder is null)
+            return;
+
+        _dropTargetFolder.DropTargetVisibility = Visibility.Collapsed;
+        _dropTargetFolder = null;
+    }
+
+    private static ObservableCollection<FavoriteWebsite>? FindContainingCollection(
+        ObservableCollection<FavoriteWebsite> collection,
+        FavoriteWebsite favorite)
+    {
+        if (collection.Contains(favorite))
+            return collection;
+
+        foreach (FavoriteWebsite folder in collection)
+        {
+            if (!folder.IsFolder)
+                continue;
+
+            if (FindContainingCollection(folder.ContainedFavorites, favorite) is { } found)
+                return found;
+        }
+
+        return null;
     }
 
     private void RemoveFavorite_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is MenuFlyoutItem { DataContext: FavoriteWebsite favorite })
+        if (sender is MenuFlyoutItem { DataContext: FavoriteWebsite favorite } &&
+            RemoveFavorite(Favorites, favorite))
         {
-            Favorites.Remove(favorite);
             SaveFavorites();
         }
+    }
+
+    private static bool RemoveFavorite(
+        ICollection<FavoriteWebsite> favorites,
+        FavoriteWebsite favorite)
+    {
+        if (favorites.Remove(favorite))
+            return true;
+
+        foreach (FavoriteWebsite folder in favorites.Where(item => item.IsFolder))
+        {
+            if (RemoveFavorite(folder.ContainedFavorites, favorite))
+                return true;
+        }
+
+        return false;
     }
 
     private async void EditFavorite_Click(
@@ -286,12 +805,11 @@ public sealed partial class MainWindow
         var content = new StackPanel
         {
             Spacing = 12,
-            Children =
-        {
-            nameTextBox,
-            urlTextBox
-        }
+            Children = { nameTextBox }
         };
+
+        if (favorite.IsWebsite)
+            content.Children.Add(urlTextBox);
 
         var dialog = new ContentDialog
         {
@@ -312,26 +830,29 @@ public sealed partial class MainWindow
             ? favorite.Name
             : nameTextBox.Text.Trim();
 
-        string url = urlTextBox.Text.Trim();
+        if (favorite.IsWebsite)
+        {
+            string url = urlTextBox.Text.Trim();
 
-        if (!TryCreateAddressUri(url, out Uri? uri) || uri is null)
-            return;
+            if (!TryCreateAddressUri(url, out Uri? uri) || uri is null)
+                return;
 
-        bool urlChanged = !string.Equals(
-            favorite.Url,
-            uri.AbsoluteUri,
-            StringComparison.Ordinal);
+            bool urlChanged = !string.Equals(
+                favorite.Url,
+                uri.AbsoluteUri,
+                StringComparison.Ordinal);
+
+            if (urlChanged)
+            {
+                favorite.Url = uri.AbsoluteUri;
+                favorite.Favicon = null;
+                favorite.Favicon32 = null;
+
+                _ = LoadFavoriteFaviconAsync(favorite);
+            }
+        }
 
         favorite.Name = name;
-
-        if (urlChanged)
-        {
-            favorite.Url = uri.AbsoluteUri;
-            favorite.Favicon = null;
-            favorite.Favicon32 = null;
-
-            _ = LoadFavoriteFaviconAsync(favorite);
-        }
 
         SaveFavorites();
     }
@@ -345,12 +866,23 @@ public sealed partial class MainWindow
 
         foreach (var item in e.NewItems)
         {
-            if (item is FavoriteWebsite favorite &&
-                (favorite.Favicon is null || favorite.Favicon32 is null))
-            {
-                _ = LoadFavoriteFaviconAsync(favorite);
-            }
+            if (item is FavoriteWebsite favorite)
+                LoadFavoriteFavicons(favorite);
         }
+    }
+
+    private void LoadFavoriteFavicons(FavoriteWebsite favorite)
+    {
+        if (favorite.IsFolder)
+        {
+            foreach (FavoriteWebsite child in favorite.ContainedFavorites)
+                LoadFavoriteFavicons(child);
+
+            return;
+        }
+
+        if (favorite.Favicon is null || favorite.Favicon32 is null)
+            _ = LoadFavoriteFaviconAsync(favorite);
     }
 
     private async Task LoadFavoriteFaviconAsync(FavoriteWebsite favorite)
@@ -372,7 +904,7 @@ public sealed partial class MainWindow
 
             await Task.WhenAll(favicon16Task, favicon32Task);
 
-            if (!Favorites.Contains(favorite) ||
+            if (!ContainsFavorite(Favorites, favorite) ||
                 !string.Equals(
                     favorite.Url,
                     favoriteUrl,
@@ -395,4 +927,11 @@ public sealed partial class MainWindow
                 $"Failed to load favorite favicons: {ex}");
         }
     }
+
+    private static bool ContainsFavorite(
+        IEnumerable<FavoriteWebsite> favorites,
+        FavoriteWebsite favorite) =>
+        favorites.Any(item =>
+            ReferenceEquals(item, favorite) ||
+            (item.IsFolder && ContainsFavorite(item.ContainedFavorites, favorite)));
 }
