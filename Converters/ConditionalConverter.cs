@@ -5,6 +5,8 @@ namespace FluentBrowser.Converters;
 
 public sealed class ConditionalConverter : IValueConverter
 {
+    private readonly ObjectToValueConverter _converter = new();
+
     public object Convert(
         object value,
         Type targetType,
@@ -19,9 +21,13 @@ public sealed class ConditionalConverter : IValueConverter
         if (options.Length != 2)
             return string.Empty;
 
-        return (value is bool boolean && boolean
-            ? options[0]
-            : options[1]).Trim();
+        bool result = (bool)_converter.Convert(
+            value,
+            typeof(bool),
+            string.Empty,
+            language);
+
+        return (result ? options[0] : options[1]).Trim();
     }
 
     public object ConvertBack(

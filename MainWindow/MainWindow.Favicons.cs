@@ -420,25 +420,96 @@ public sealed partial class MainWindow
 
     private async Task<BitmapImage?> GetSuggestionFaviconAsync(Uri target)
     {
-        await EnsureFaviconIndexLoadedAsync();
-
-        if (!_faviconUrisByHost.TryGetValue(
-                GetFaviconHost(target),
-                out string? faviconUri))
-            return null;
-
-        if (TryGetCachedFavicon(faviconUri, out var cached) &&
-            cached is not null)
+        if (target.Scheme != Uri.UriSchemeHttp &&
+            target.Scheme != Uri.UriSchemeHttps)
         {
-            return cached;
+            return null;
         }
 
-        BitmapImage? diskFavicon = await LoadFaviconFromDiskAsync(faviconUri);
+        await EnsureFaviconIndexLoadedAsync();
 
-        if (diskFavicon is not null)
-            CacheFavicon(faviconUri, diskFavicon);
+        string host = GetFaviconHost(target);
 
-        return diskFavicon;
+        if (_faviconUrisByHost.TryGetValue(host, out string? faviconUri))
+        {
+            if (TryGetCachedFavicon(faviconUri, out var cached) &&
+                cached is not null)
+            {
+                return cached;
+            }
+
+            BitmapImage? diskFavicon = await LoadFaviconFromDiskAsync(faviconUri);
+
+            if (diskFavicon is not null)
+            {
+                CacheFavicon(faviconUri, diskFavicon);
+                return diskFavicon;
+            }
+
+            BitmapImage? favicon = await DownloadFaviconAsync(faviconUri);
+
+            if (favicon is not null)
+                return favicon;
+        }
+
+        string defaultFaviconUri = new Uri(
+            target.GetLeftPart(UriPartial.Authority) + "/favicon.ico")
+            .AbsoluteUri;
+
+        BitmapImage? downloadedFavicon = await DownloadFaviconAsync(
+            defaultFaviconUri);
+
+        if (downloadedFavicon is not null)
+            await RememberFaviconForHostAsync(target, defaultFaviconUri);
+
+        return downloadedFavicon;
+    }
+
+    private async Task<BitmapImage?> DownloadFaviconAsync(string faviconUri)
+    {
+        try
+        {
+            using var cancellation = new CancellationTokenSource(
+                TimeSpan.FromSeconds(5));
+            using var request = new HttpRequestMessage(HttpMethod.Get, faviconUri);
+
+            request.Headers.TryAddWithoutValidation(
+                "User-Agent",
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) " +
+                "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154 Safari/537.36");
+
+            using HttpResponseMessage response = await _httpClient.SendAsync(
+                request,
+                HttpCompletionOption.ResponseHeadersRead,
+                cancellation.Token);
+
+            if (!response.IsSuccessStatusCode ||
+                response.Content.Headers.ContentLength > 1024 * 1024)
+            {
+                return null;
+            }
+
+            byte[] bytes = await response.Content.ReadAsByteArrayAsync(
+                cancellation.Token);
+
+            if (bytes.Length == 0 || bytes.Length > 1024 * 1024)
+                return null;
+
+            var bitmap = new BitmapImage();
+            using var stream = new MemoryStream(bytes);
+
+            await bitmap.SetSourceAsync(stream.AsRandomAccessStream());
+
+            CacheFavicon(faviconUri, bitmap);
+            await SaveFaviconToDiskAsync(faviconUri, bytes);
+            FaviconCacheChanged?.Invoke(this, EventArgs.Empty);
+
+            return bitmap;
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     private void TrimFaviconDiskCache()

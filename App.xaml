@@ -1416,6 +1416,7 @@
             <!--  Converters  -->
             <c:ValueToVisibilityConverter x:Key="ValueToVisibilityConverter" />
             <c:ConditionalConverter x:Key="ConditionalConverter" />
+            <c:ObjectToValueConverter x:Key="ObjectToValueConverter" />
         </ResourceDictionary>
     </Application.Resources>
 </Application>

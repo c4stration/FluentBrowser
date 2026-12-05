@@ -1,28 +1,24 @@
 ﻿using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Data;
 using System;
-using System.Collections;
 
 namespace FluentBrowser.Converters;
 
 public sealed class ValueToVisibilityConverter : IValueConverter
 {
+    private readonly ObjectToValueConverter _converter = new();
+
     public object Convert(
         object value,
         Type targetType,
         object parameter,
         string language)
     {
-        bool visible;
-
-        if (value is bool boolean)
-            visible = boolean;
-        else if (value is string text)
-            visible = !string.IsNullOrEmpty(text);
-        else if (value is ICollection collection)
-            visible = collection.Count > 0;
-        else
-            visible = value is not null;
+        bool visible = (bool)_converter.Convert(
+            value,
+            typeof(bool),
+            string.Empty,
+            language);
 
         if (parameter?.ToString() == "Invert")
             visible = !visible;

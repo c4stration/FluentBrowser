@@ -8,9 +8,11 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.Web.WebView2.Core;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq;
 using System.Net.Http;
 using System.Numerics;
@@ -62,10 +64,13 @@ public sealed partial class MainWindow
     private CancellationTokenSource? _suggestionCancellation;
     private bool _suggestionWasChosen;
 
-    private sealed class AddressBarSuggestion
+    private sealed class AddressBarSuggestion : INotifyPropertyChanged
     {
+        private BitmapImage? _favicon;
+
         public AddressBarSuggestion(
             string display,
+            string query,
             Uri target,
             string iconGlyph,
             bool isHistory)
@@ -74,12 +79,48 @@ public sealed partial class MainWindow
             Target = target;
             IconGlyph = iconGlyph;
             IsHistory = isHistory;
+
+            int matchIndex = string.IsNullOrEmpty(query)
+                ? -1
+                : display.IndexOf(query, StringComparison.OrdinalIgnoreCase);
+
+            if (matchIndex < 0)
+            {
+                Prefix = display;
+                Match = string.Empty;
+                Suffix = string.Empty;
+                return;
+            }
+
+            Prefix = display[..matchIndex];
+            Match = display.Substring(matchIndex, query.Length);
+            Suffix = display[(matchIndex + query.Length)..];
         }
 
         public string Display { get; }
+        public string Prefix { get; }
+        public string Match { get; }
+        public string Suffix { get; }
         public Uri Target { get; }
         public string IconGlyph { get; }
         public bool IsHistory { get; }
+
+        public BitmapImage? Favicon
+        {
+            get => _favicon;
+            set
+            {
+                if (ReferenceEquals(_favicon, value))
+                    return;
+
+                _favicon = value;
+                PropertyChanged?.Invoke(
+                    this,
+                    new PropertyChangedEventArgs(nameof(Favicon)));
+            }
+        }
+
+        public event PropertyChangedEventHandler? PropertyChanged;
     }
 
     private bool AreSearchSuggestionsEnabled() =>
@@ -459,6 +500,7 @@ public sealed partial class MainWindow
         AddressBarSuggestion[] items = ranked
             .Select(r => new AddressBarSuggestion(
                 r.Display,
+                query,
                 r.Target,
                 LooksLikeWebsiteSuggestion(r.Display)
                     ? "\uE774"
@@ -475,6 +517,8 @@ public sealed partial class MainWindow
 
         sender.IsSuggestionListOpen = items.Length > 0;
 
+        _ = LoadAddressBarSuggestionFaviconsAsync(items);
+
         RestoreAddressBarSelectionAfterSuggestionUpdate(
             sender,
             textAtUpdate,
@@ -482,6 +526,28 @@ public sealed partial class MainWindow
             query,
             requestVersion,
             cancellation);
+    }
+
+    private async Task LoadAddressBarSuggestionFaviconsAsync(
+        IEnumerable<AddressBarSuggestion> suggestions)
+    {
+        AddressBarSuggestion[] websiteSuggestions = suggestions
+            .Where(s => s.IsHistory || LooksLikeWebsiteSuggestion(s.Display))
+            .Where(s => IsHttpUri(s.Target))
+            .ToArray();
+
+        try
+        {
+            await Task.WhenAll(websiteSuggestions.Select(async suggestion =>
+            {
+                suggestion.Favicon = await GetFavoriteFavicon32Async(
+                    suggestion.Target);
+            }));
+        }
+        catch
+        {
+            // A missing favicon should not affect the suggestion list.
+        }
     }
 
     private static bool LooksLikeWebsiteSuggestion(string display) =>

@@ -318,7 +318,7 @@
                             l:Uids.Uid="CustomizeChrome"
                             Click="CustomizeChrome_Click">
                             <MenuFlyoutItem.Icon>
-                                <FontIcon Glyph="&#xE771;" />
+                                <FontIcon Glyph="&#xE90F;" />
                             </MenuFlyoutItem.Icon>
                         </MenuFlyoutItem>
                     </MenuFlyout>
@@ -449,25 +449,37 @@
 
                     <my:AutoCompleteTextBox.ItemTemplate>
                         <DataTemplate>
-                            <Grid MinWidth="280" Padding="10,6">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="24" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
+                            <StackPanel
+                                MinWidth="280"
+                                Padding="6,9"
+                                Orientation="Horizontal"
+                                Spacing="12">
+                                <Border
+                                    Width="32"
+                                    Height="32"
+                                    Margin="-10,0,0,0"
+                                    Background="{Binding Favicon, Converter={StaticResource ConditionalConverter}, ConverterParameter='Transparent:White'}"
+                                    CornerRadius="{StaticResource ControlCornerRadius}">
+                                    <Grid>
+                                        <FontIcon
+                                            VerticalAlignment="Center"
+                                            FontSize="16"
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                            Glyph="{Binding IconGlyph}"
+                                            Visibility="{Binding Favicon, Converter={StaticResource ValueToVisibilityConverter}, ConverterParameter=Invert}" />
 
-                                <FontIcon
-                                    Width="20"
-                                    Height="20"
-                                    Margin="-16,0,0,0"
-                                    VerticalAlignment="Center"
-                                    FontSize="16"
-                                    Glyph="{Binding IconGlyph}" />
+                                        <Image
+                                            HorizontalAlignment="Stretch"
+                                            VerticalAlignment="Stretch"
+                                            Source="{Binding Favicon}"
+                                            Visibility="{Binding Favicon, Converter={StaticResource ValueToVisibilityConverter}}" />
+                                    </Grid>
+                                </Border>
 
-                                <TextBlock
-                                    Grid.Column="1"
-                                    VerticalAlignment="Center"
-                                    Text="{Binding Display}" />
-                            </Grid>
+                                <TextBlock VerticalAlignment="Center">
+                                    <Run Text="{Binding Prefix}" /><Run FontWeight="SemiBold" Text="{Binding Match}" /><Run Text="{Binding Suffix}" />
+                                </TextBlock>
+                            </StackPanel>
                         </DataTemplate>
                     </my:AutoCompleteTextBox.ItemTemplate>
                 </my:AutoCompleteTextBox>
@@ -1289,7 +1301,7 @@
                                 l:Uids.Uid="CustomizeChrome"
                                 Click="CustomizeChrome_Click">
                                 <MenuFlyoutItem.Icon>
-                                    <FontIcon Glyph="&#xE771;" />
+                                    <FontIcon Glyph="&#xE90F;" />
                                 </MenuFlyoutItem.Icon>
                             </MenuFlyoutItem>
 
@@ -1409,7 +1421,10 @@
                                     </StackPanel>
 
                                     <DropDownButton.Flyout>
-                                        <MenuFlyout x:Name="FavoriteFolderFlyout" Opening="FavoriteFolderFlyout_Opening" Placement="Bottom" />
+                                        <MenuFlyout
+                                            x:Name="FavoriteFolderFlyout"
+                                            Opening="FavoriteFolderFlyout_Opening"
+                                            Placement="Bottom" />
                                     </DropDownButton.Flyout>
 
                                     <DropDownButton.ContextFlyout>
