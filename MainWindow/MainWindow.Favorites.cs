@@ -15,10 +15,6 @@ using System.Threading.Tasks;
 using Windows.ApplicationModel.DataTransfer;
 using WinUI3Localizer;
 
-// TODO: fix the live reorder preview snapping the items instead of animating them
-// what i know: it only animates the reorder after dropping it before it snaps
-// i hate winui 3 and its listview and its drag and drop and its animation system and its xaml and its c# and everything about it
-
 namespace FluentBrowser;
 
 [MessagePackObject]

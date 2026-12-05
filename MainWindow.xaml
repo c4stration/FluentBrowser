@@ -1323,13 +1323,7 @@
                             <StackPanel
                                 HorizontalAlignment="Center"
                                 Orientation="Horizontal"
-                                Spacing="4">
-                                <StackPanel.ChildrenTransitions>
-                                    <TransitionCollection>
-                                        <ReorderThemeTransition />
-                                    </TransitionCollection>
-                                </StackPanel.ChildrenTransitions>
-                            </StackPanel>
+                                Spacing="4" />
                         </ItemsPanelTemplate>
                     </my:ScrollableListView.ItemsPanel>
 
