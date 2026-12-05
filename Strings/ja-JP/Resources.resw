@@ -793,4 +793,7 @@
   <data name="CreateFavoriteFolder.Text" xml:space="preserve">
     <value>フォルダーを作成</value>
   </data>
+  <data name="MoveOutFolder.Text" xml:space="preserve">
+    <value>フォルダーの外に移動</value>
+  </data>
 </root>

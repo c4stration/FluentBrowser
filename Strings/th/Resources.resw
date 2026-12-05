@@ -803,4 +803,7 @@
   <data name="CreateFavoriteFolder.Text" xml:space="preserve">
     <value>สร้างโฟลเดอร์</value>
   </data>
+  <data name="MoveOutFolder.Text" xml:space="preserve">
+    <value>ย้ายออกจากโฟลเดอร์</value>
+  </data>
 </root>

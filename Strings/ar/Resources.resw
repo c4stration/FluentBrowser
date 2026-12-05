@@ -801,4 +801,7 @@
   <data name="CreateFavoriteFolder.Text" xml:space="preserve">
     <value>إنشاء مجلد</value>
   </data>
+  <data name="MoveOutFolder.Text" xml:space="preserve">
+    <value>نقل خارج المجلد</value>
+  </data>
 </root>

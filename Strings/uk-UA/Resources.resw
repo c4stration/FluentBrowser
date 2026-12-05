@@ -804,4 +804,7 @@
   <data name="CreateFavoriteFolder.Text" xml:space="preserve">
     <value>Створити папку</value>
   </data>
+  <data name="MoveOutFolder.Text" xml:space="preserve">
+    <value>Перемістити з папки</value>
+  </data>
 </root>

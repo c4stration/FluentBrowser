@@ -804,4 +804,7 @@
   <data name="CreateFavoriteFolder.Text" xml:space="preserve">
     <value>Ordner erstellen</value>
   </data>
+  <data name="MoveOutFolder.Text" xml:space="preserve">
+    <value>Aus Ordner verschieben</value>
+  </data>
 </root>

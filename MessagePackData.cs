@@ -6,6 +6,10 @@ namespace FluentBrowser;
 internal static class MessagePackData
 {
     internal static readonly MessagePackSerializerOptions Options =
-        StandardResolver.Options.WithSecurity(
+        StandardResolver.Options.WithResolver(
+            CompositeResolver.Create(
+                [new FavoriteWebsiteMessagePackFormatter()],
+                [StandardResolver.Instance]))
+        .WithSecurity(
             MessagePackSecurity.UntrustedData);
 }

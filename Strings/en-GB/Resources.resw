@@ -802,4 +802,7 @@
   <data name="CreateFavoriteFolder.Text" xml:space="preserve">
     <value>Create folder</value>
   </data>
+  <data name="MoveOutFolder.Text" xml:space="preserve">
+    <value>Move out of folder</value>
+  </data>
 </root>

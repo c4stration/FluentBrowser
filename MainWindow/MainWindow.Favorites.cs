@@ -442,8 +442,24 @@ public sealed partial class MainWindow
             RemoveFavorite_Click(sender, e);
         };
 
+        var moveOutItem = new MenuFlyoutItem
+        {
+            Text = LocalizerExtensions.GetLocalizedString("MoveOutFolder"),
+            DataContext = favorite,
+            Icon = new FontIcon { Glyph = "\uE8A7" }
+        };
+
+        moveOutItem.Click += (sender, e) =>
+        {
+            parentFlyout.Hide();
+            MoveFavoriteOutOfFolder_Click(sender, e);
+        };
+
         flyout.Items.Add(editItem);
         flyout.Items.Add(removeItem);
+        flyout.Items.Add(new MenuFlyoutSeparator());
+        flyout.Items.Add(moveOutItem);
+
 
         return flyout;
     }
@@ -740,6 +756,45 @@ public sealed partial class MainWindow
 
             if (FindContainingCollection(folder.ContainedFavorites, favorite) is { } found)
                 return found;
+        }
+
+        return null;
+    }
+
+    private void MoveFavoriteOutOfFolder_Click(
+        object sender,
+        RoutedEventArgs e)
+    {
+        if (sender is not MenuFlyoutItem { DataContext: FavoriteWebsite favorite } ||
+            FindParentFolder(Favorites, favorite) is not FavoriteWebsite folder ||
+            !folder.ContainedFavorites.Remove(favorite))
+        {
+            return;
+        }
+
+        int folderIndex = Favorites.IndexOf(folder);
+
+        if (folderIndex < 0)
+            return;
+
+        Favorites.Insert(folderIndex + 1, favorite);
+        SaveFavorites();
+    }
+
+    private static FavoriteWebsite? FindParentFolder(
+        IEnumerable<FavoriteWebsite> favorites,
+        FavoriteWebsite child)
+    {
+        foreach (FavoriteWebsite favorite in favorites)
+        {
+            if (!favorite.IsFolder)
+                continue;
+
+            if (favorite.ContainedFavorites.Contains(child))
+                return favorite;
+
+            if (FindParentFolder(favorite.ContainedFavorites, child) is { } parent)
+                return parent;
         }
 
         return null;

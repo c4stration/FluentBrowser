@@ -789,4 +789,7 @@
   <data name="CreateFavoriteFolder.Text" xml:space="preserve">
     <value>폴더 만들기</value>
   </data>
+  <data name="MoveOutFolder.Text" xml:space="preserve">
+    <value>폴더 밖으로 이동</value>
+  </data>
 </root>

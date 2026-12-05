@@ -1411,6 +1411,24 @@
                                     <DropDownButton.Flyout>
                                         <MenuFlyout x:Name="FavoriteFolderFlyout" Opening="FavoriteFolderFlyout_Opening" Placement="Bottom" />
                                     </DropDownButton.Flyout>
+
+                                    <DropDownButton.ContextFlyout>
+                                        <MenuFlyout>
+                                            <MenuFlyout.Items>
+                                                <MenuFlyoutItem l:Uids.Uid="Edit" Click="EditFavorite_Click">
+                                                    <MenuFlyoutItem.Icon>
+                                                        <FontIcon Glyph="&#xE70F;" />
+                                                    </MenuFlyoutItem.Icon>
+                                                </MenuFlyoutItem>
+
+                                                <MenuFlyoutItem l:Uids.Uid="RemoveFavorite" Click="RemoveFavorite_Click">
+                                                    <MenuFlyoutItem.Icon>
+                                                        <FontIcon Glyph="&#xE74D;" />
+                                                    </MenuFlyoutItem.Icon>
+                                                </MenuFlyoutItem>
+                                            </MenuFlyout.Items>
+                                        </MenuFlyout>
+                                    </DropDownButton.ContextFlyout>
                                 </DropDownButton>
 
                                 <Border

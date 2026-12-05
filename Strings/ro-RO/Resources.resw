@@ -789,4 +789,7 @@
   <data name="CreateFavoriteFolder.Text" xml:space="preserve">
     <value>Creează dosar</value>
   </data>
+  <data name="MoveOutFolder.Text" xml:space="preserve">
+    <value>Mută în afara folderului</value>
+  </data>
 </root>
