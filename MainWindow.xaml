@@ -467,7 +467,7 @@
                                     <Grid
                                         Width="32"
                                         Height="32"
-                                        Margin="-10,0,0,0">
+                                        Margin="-6,0,0,0">
                                         <Border
                                             HorizontalAlignment="Stretch"
                                             VerticalAlignment="Stretch"
