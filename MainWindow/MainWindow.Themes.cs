@@ -8,6 +8,8 @@ using System.Linq;
 using System.Threading.Tasks;
 using Windows.Storage;
 
+using FluentBrowser.Shared;
+
 namespace FluentBrowser;
 
 public sealed partial class MainWindow
@@ -94,21 +96,8 @@ public sealed partial class MainWindow
                 return;
             }
 
-            var json =
-                await core.ExecuteScriptAsync("""
-                (() => {
-                    const meta = [
-                        ...document.querySelectorAll(
-                            'meta[name="theme-color"]'
-                        )
-                    ].find(
-                        m => !m.media ||
-                        matchMedia(m.media).matches
-                    );
-
-                    return meta?.content ?? null;
-                })()
-                """);
+            var json = await core.ExecuteScriptAsync(
+                BrowserScriptLoader.Load("Scripts.Browser.page-theme-color.js"));
 
             if (!IsCurrentPage())
                 return;

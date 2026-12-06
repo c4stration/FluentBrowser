@@ -64,7 +64,55 @@ public sealed partial class MainWindow
     private CancellationTokenSource? _suggestionCancellation;
     private bool _suggestionWasChosen;
 
-    private sealed class AddressBarSuggestion : INotifyPropertyChanged
+    private enum AddressSuggestionSection
+    {
+        TopHit,
+        SearchSuggestions,
+        History
+    }
+
+    private abstract class AddressSuggestionItem
+    {
+        public abstract bool IsSelectable { get; }
+        public virtual string HeaderText => string.Empty;
+
+        public Visibility HeaderVisibility =>
+            IsSelectable ? Visibility.Collapsed : Visibility.Visible;
+
+        public Visibility SuggestionVisibility =>
+            IsSelectable ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private sealed class AddressSuggestionHeader : AddressSuggestionItem
+    {
+        public AddressSuggestionHeader(string title)
+        {
+            Title = title;
+        }
+
+        public string Title { get; }
+        public override bool IsSelectable => false;
+        public override string HeaderText => Title;
+    }
+
+    private sealed class AddressSuggestionItemContainerStyleSelector : StyleSelector
+    {
+        private static readonly Style DisabledHeaderStyle = CreateDisabledHeaderStyle();
+
+        protected override Style SelectStyleCore(object item, DependencyObject container) =>
+            item is AddressSuggestionHeader
+                ? DisabledHeaderStyle
+                : null!;
+
+        private static Style CreateDisabledHeaderStyle()
+        {
+            var style = new Style(typeof(ListViewItem));
+            style.Setters.Add(new Setter(Control.IsEnabledProperty, false));
+            return style;
+        }
+    }
+
+    private sealed class AddressBarSuggestion : AddressSuggestionItem, INotifyPropertyChanged
     {
         private BitmapImage? _favicon;
 
@@ -73,12 +121,14 @@ public sealed partial class MainWindow
             string query,
             Uri target,
             string iconGlyph,
-            bool isHistory)
+            bool isHistory,
+            bool isBookmark)
         {
             Display = display;
             Target = target;
             IconGlyph = iconGlyph;
             IsHistory = isHistory;
+            IsBookmark = isBookmark;
 
             int matchIndex = string.IsNullOrEmpty(query)
                 ? -1
@@ -104,6 +154,8 @@ public sealed partial class MainWindow
         public Uri Target { get; }
         public string IconGlyph { get; }
         public bool IsHistory { get; }
+        public override bool IsSelectable => true;
+        public bool IsBookmark { get; }
 
         public BitmapImage? Favicon
         {
@@ -207,6 +259,7 @@ public sealed partial class MainWindow
         string query = sender.Text.Trim();
 
         CancelSuggestionRequest();
+        AddressBar.SuggestionsSource = Array.Empty<string>();
 
         int requestVersion = _suggestionRequestVersion;
 
@@ -247,7 +300,8 @@ public sealed partial class MainWindow
                 searchTask
             };
 
-            var candidates = new List<SuggestionCandidate>();
+            var historyCandidates = new List<SuggestionCandidate>();
+            var searchCandidates = new List<SuggestionCandidate>();
 
             while (pendingTasks.Count > 0)
             {
@@ -269,7 +323,7 @@ public sealed partial class MainWindow
                     {
                         foreach (HistorySuggestion item in await historyTask)
                         {
-                            candidates.Add(
+                            historyCandidates.Add(
                                 new SuggestionCandidate(
                                     item.DisplayText,
                                     item.TargetUri,
@@ -304,7 +358,7 @@ public sealed partial class MainWindow
                                         suggestion,
                                         GetSearchEngine());
 
-                            candidates.Add(
+                            searchCandidates.Add(
                                 new SuggestionCandidate(
                                     suggestion,
                                     target,
@@ -316,10 +370,11 @@ public sealed partial class MainWindow
                 }
             }
 
-            await ApplyRankedSuggestionsAsync(
+            await ApplySafariSuggestionsAsync(
                 sender,
                 query,
-                candidates,
+                historyCandidates,
+                searchCandidates,
                 requestVersion,
                 cancellation);
         }
@@ -369,6 +424,13 @@ public sealed partial class MainWindow
             return;
         }
 
+        if (popup.Child is Border suggestionContainer &&
+            suggestionContainer.FindDescendant<ListView>() is { } suggestionsList)
+        {
+            suggestionsList.ItemContainerStyleSelector =
+                new AddressSuggestionItemContainerStyleSelector();
+        }
+
         _addressSuggestionPopup = popup;
         popup.Closed += AddressSuggestionPopup_Closed;
     }
@@ -403,10 +465,11 @@ public sealed partial class MainWindow
         });
     }
 
-    private async Task ApplyRankedSuggestionsAsync(
+    private async Task ApplySafariSuggestionsAsync(
         AutoSuggestBox sender,
         string query,
-        List<SuggestionCandidate> candidates,
+        List<SuggestionCandidate> historyCandidates,
+        List<SuggestionCandidate> searchCandidates,
         int requestVersion,
         CancellationTokenSource cancellation)
     {
@@ -420,15 +483,19 @@ public sealed partial class MainWindow
             .Select(t => t!.WebView!.Source!)
             .ToList();
 
-        IReadOnlyList<SuggestionRanker.RankedSuggestion> ranked = await Task.Run(
-            () => _suggestionRanker.Rank(candidates, query, openUris));
+        var localCandidates = new List<SuggestionCandidate>(historyCandidates);
+        localCandidates.AddRange(GetFavoriteSuggestionCandidates(query));
+
+        IReadOnlyList<SuggestionRanker.RankedSuggestion> rankedLocal = await Task.Run(
+            () => _suggestionRanker.Rank(localCandidates, query, openUris));
 
         if (!IsCurrentSuggestionRequest(sender, query, requestVersion, cancellation))
             return;
 
-        if (ranked.Count == 1 &&
+        if (rankedLocal.Count == 1 &&
+            searchCandidates.Count == 0 &&
             SelectedWebView?.Source is Uri currentUri &&
-            Uri.Compare(ranked[0].Target, currentUri,
+            Uri.Compare(rankedLocal[0].Target, currentUri,
                 UriComponents.AbsoluteUri, UriFormat.Unescaped,
                 StringComparison.OrdinalIgnoreCase) == 0)
         {
@@ -439,22 +506,154 @@ public sealed partial class MainWindow
         _suggestionTargets.Clear();
         _suggestionTrainingIds.Clear();
 
-        string groupId = Guid.NewGuid().ToString("N");
+        SuggestionRanker.RankedSuggestion? topHit = rankedLocal.FirstOrDefault();
+        var displayed = new List<(SuggestionCandidate Candidate, bool IsOpenTab, AddressSuggestionSection Section)>();
+        var items = new List<AddressSuggestionItem>();
 
-        for (int i = 0; i < ranked.Count; i++)
+        if (topHit is not null)
         {
-            var item = ranked[i];
+            SuggestionCandidate topHitCandidate = localCandidates
+                .Where(candidate =>
+                    string.Equals(candidate.Display, topHit.Display, StringComparison.OrdinalIgnoreCase) &&
+                    Uri.Compare(candidate.Target, topHit.Target,
+                        UriComponents.AbsoluteUri, UriFormat.Unescaped,
+                        StringComparison.OrdinalIgnoreCase) == 0)
+                .OrderByDescending(candidate => candidate.Score)
+                .First();
 
-            _suggestionTargets[item.Display] = item.Target;
+            displayed.Add((topHitCandidate, topHit.IsOpenTab, AddressSuggestionSection.TopHit));
+            items.Add(CreateAddressBarSuggestion(topHitCandidate, query));
+        }
 
-            SuggestionCandidate candidate =
-                candidates.First(c =>
-                    string.Equals(
-                        c.Display,
-                        item.Display,
-                        StringComparison.OrdinalIgnoreCase));
+        if (searchCandidates.Count > 0)
+        {
+            items.Add(new AddressSuggestionHeader("Search Suggestions"));
+            displayed.AddRange(searchCandidates.Select(candidate =>
+                (candidate, false, AddressSuggestionSection.SearchSuggestions)));
+            items.AddRange(searchCandidates.Select(candidate =>
+                CreateAddressBarSuggestion(candidate, query)));
+        }
 
-            bool isOpenTab = item.IsOpenTab;
+        SuggestionCandidate[] remainingHistoryCandidates = historyCandidates
+            .Where(candidate => topHit is null ||
+                !string.Equals(candidate.Display, topHit.Display, StringComparison.OrdinalIgnoreCase) ||
+                Uri.Compare(candidate.Target, topHit.Target,
+                    UriComponents.AbsoluteUri, UriFormat.Unescaped,
+                    StringComparison.OrdinalIgnoreCase) != 0)
+            .ToArray();
+
+        if (remainingHistoryCandidates.Length > 0)
+        {
+            items.Add(new AddressSuggestionHeader("History"));
+            displayed.AddRange(remainingHistoryCandidates.Select(candidate =>
+                (candidate, false, AddressSuggestionSection.History)));
+            items.AddRange(remainingHistoryCandidates.Select(candidate =>
+                CreateAddressBarSuggestion(candidate, query)));
+        }
+
+        RegisterDisplayedSuggestions(displayed, query);
+
+        AddressBar.SuggestionsSource = topHit is null
+            ? Array.Empty<string>()
+            : [topHit.Display];
+
+        string textAtUpdate = sender.Text;
+        (int Start, int Length)? selection = CaptureAddressBarSelection();
+
+        sender.ItemsSource = items;
+
+        sender.IsSuggestionListOpen = items.Count > 0;
+
+        _ = LoadAddressBarSuggestionFaviconsAsync(
+            items.OfType<AddressBarSuggestion>());
+
+        RestoreAddressBarSelectionAfterSuggestionUpdate(
+            sender,
+            textAtUpdate,
+            selection,
+            query,
+            requestVersion,
+            cancellation);
+    }
+
+    private static AddressBarSuggestion CreateAddressBarSuggestion(
+        SuggestionCandidate candidate,
+        string query) =>
+        new(
+            candidate.Display,
+            query,
+            candidate.Target,
+            LooksLikeWebsiteSuggestion(candidate.Display)
+                ? "\uE774"
+                : candidate.IsHistory
+                    ? "\uE81C"
+                    : "\uE721",
+            candidate.IsHistory,
+            candidate.IsBookmark);
+
+    private List<SuggestionCandidate> GetFavoriteSuggestionCandidates(string query)
+    {
+        var candidates = new List<SuggestionCandidate>();
+
+        foreach (FavoriteWebsite favorite in EnumerateFavorites(Favorites))
+        {
+            if (favorite.IsFolder ||
+                !Uri.TryCreate(favorite.Url, UriKind.Absolute, out Uri? target) ||
+                !IsHttpUri(target))
+            {
+                continue;
+            }
+
+            string display = string.IsNullOrWhiteSpace(favorite.Name)
+                ? favorite.Url
+                : favorite.Name;
+
+            if (!display.Contains(query, StringComparison.OrdinalIgnoreCase) &&
+                !favorite.Url.Contains(query, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            candidates.Add(new SuggestionCandidate(
+                display,
+                target,
+                5000,
+                false,
+                favorite.Name,
+                IsBookmark: true));
+        }
+
+        return candidates;
+    }
+
+    private static IEnumerable<FavoriteWebsite> EnumerateFavorites(
+        IEnumerable<FavoriteWebsite> favorites)
+    {
+        foreach (FavoriteWebsite favorite in favorites)
+        {
+            yield return favorite;
+
+            if (favorite.IsFolder)
+            {
+                foreach (FavoriteWebsite child in EnumerateFavorites(
+                    favorite.ContainedFavorites))
+                {
+                    yield return child;
+                }
+            }
+        }
+    }
+
+    private void RegisterDisplayedSuggestions(
+        IEnumerable<(SuggestionCandidate Candidate, bool IsOpenTab, AddressSuggestionSection Section)> displayed,
+        string query)
+    {
+        string groupId = Guid.NewGuid().ToString("N");
+        int position = 0;
+
+        foreach ((SuggestionCandidate candidate, bool isOpenTab, _) in displayed)
+        {
+            _suggestionTargets[candidate.Display] = candidate.Target;
 
             string q = query.Trim().ToLowerInvariant();
             string display = candidate.Display.ToLowerInvariant();
@@ -462,7 +661,7 @@ public sealed partial class MainWindow
             string title = (candidate.Title ?? string.Empty).ToLowerInvariant();
             string candidateId = Guid.NewGuid().ToString("N");
 
-            _suggestionTrainingIds[item.Display] = (groupId, candidateId);
+            _suggestionTrainingIds[candidate.Display] = (groupId, candidateId);
 
             _ = SuggestionTrainingLogger.LogImpressionAsync(
                 new SuggestionImpression
@@ -478,54 +677,15 @@ public sealed partial class MainWindow
                     DisplayLength = candidate.Display.Length,
                     QueryLength = q.Length,
                     ExactMatch = display == q ? 1f : 0f,
-                    PrefixMatch =
-                        display.StartsWith(q, StringComparison.Ordinal)
-                            ? 1f
-                            : 0f,
-                    HostPrefix =
-                        !string.IsNullOrEmpty(q) &&
-                        host.StartsWith(q, StringComparison.Ordinal)
-                            ? 1f
-                            : 0f,
-                    TitleContains =
-                        !string.IsNullOrEmpty(q) &&
-                        title.Contains(q, StringComparison.Ordinal)
-                            ? 1f
-                            : 0f,
-                    Position = i,
+                    PrefixMatch = display.StartsWith(q, StringComparison.Ordinal) ? 1f : 0f,
+                    HostPrefix = !string.IsNullOrEmpty(q) &&
+                        host.StartsWith(q, StringComparison.Ordinal) ? 1f : 0f,
+                    TitleContains = !string.IsNullOrEmpty(q) &&
+                        title.Contains(q, StringComparison.Ordinal) ? 1f : 0f,
+                    Position = position++,
                     Timestamp = DateTimeOffset.UtcNow
                 });
         }
-
-        AddressBarSuggestion[] items = ranked
-            .Select(r => new AddressBarSuggestion(
-                r.Display,
-                query,
-                r.Target,
-                LooksLikeWebsiteSuggestion(r.Display)
-                    ? "\uE774"
-                    : r.IsHistory
-                        ? "\uE81C"
-                        : "\uE721",
-                r.IsHistory))
-            .ToArray();
-
-        string textAtUpdate = sender.Text;
-        (int Start, int Length)? selection = CaptureAddressBarSelection();
-
-        sender.ItemsSource = items;
-
-        sender.IsSuggestionListOpen = items.Length > 0;
-
-        _ = LoadAddressBarSuggestionFaviconsAsync(items);
-
-        RestoreAddressBarSelectionAfterSuggestionUpdate(
-            sender,
-            textAtUpdate,
-            selection,
-            query,
-            requestVersion,
-            cancellation);
     }
 
     private async Task LoadAddressBarSuggestionFaviconsAsync(
@@ -566,6 +726,7 @@ public sealed partial class MainWindow
     {
         CancelSuggestionRequest();
         ClearSuggestions(sender);
+        AddressBar.SuggestionsSource = Array.Empty<string>();
         _suggestionTargets.Clear();
         _suggestionTrainingIds.Clear();
     }
@@ -643,6 +804,12 @@ public sealed partial class MainWindow
         AutoSuggestBoxQuerySubmittedEventArgs args)
     {
         AutoSuggestBox sender = control.InnerAutoSuggestBox;
+
+        if (args.ChosenSuggestion is AddressSuggestionHeader)
+        {
+            ClearSuggestions(sender);
+            return;
+        }
 
         AddressBarSuggestion? chosenSuggestion =
             args.ChosenSuggestion as AddressBarSuggestion;

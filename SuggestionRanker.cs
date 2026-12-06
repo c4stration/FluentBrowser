@@ -13,7 +13,8 @@ internal sealed record SuggestionCandidate(
     Uri Target,
     double Score,
     bool IsHistory,
-    string? Title = null);
+    string? Title = null,
+    bool IsBookmark = false);
 
 internal sealed class SuggestionRanker
 {
@@ -117,7 +118,7 @@ internal sealed class SuggestionRanker
                 title.Contains(q, StringComparison.Ordinal)
                     ? 1f
                     : 0f,
-                    };
+        };
     }
 
     private static double HeuristicScore(

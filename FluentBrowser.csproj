@@ -53,7 +53,6 @@
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.2705" />
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.4.0" />
     <PackageReference Include="Rh.MessageFormat" Version="1.2.0" />
-    <PackageReference Include="System.IO.Hashing" Version="11.0.0" />
     <ProjectReference Include="..\..\WinUI3Localizer\WinUI3Localizer\WinUI3Localizer.csproj" />
     <PackageReference Include="Microsoft.ML" Version="6.0.0" />
     <PackageReference Include="Microsoft.ML.LightGbm" Version="6.0.0" />
@@ -63,6 +62,10 @@
     <Content Include="Strings\**\*.resw">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Scripts\**\*.js" />
   </ItemGroup>
 
   <!--

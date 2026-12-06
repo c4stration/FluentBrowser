@@ -894,192 +894,24 @@ public sealed partial class MainWindow
     }
 
     private static string BuildAudioMonitorScript() =>
-        $$"""
-        (() => {
-            if (window.top !== window.self)
-                return;
-
-            const media = new Set();
-            let previousState = null;
-
-            const isPlaying = element =>
-                !element.paused &&
-                !element.ended &&
-                !element.muted &&
-                element.volume > 0;
-
-            const update = () => {
-                const playing = [...media].some(isPlaying);
-
-                if (playing === previousState)
-                    return;
-
-                previousState = playing;
-                window.chrome.webview.postMessage(
-                    "{{AudioPlaybackMessagePrefix}}" + playing);
-            };
-
-            const register = element => {
-                if (!(element instanceof HTMLMediaElement) ||
-                    media.has(element)) {
-                    return;
-                }
-
-                media.add(element);
-
-                for (const event of [
-                    "play",
-                    "playing",
-                    "pause",
-                    "ended",
-                    "emptied",
-                    "volumechange"
-                ]) {
-                    element.addEventListener(event, update);
-                }
-
-                update();
-            };
-
-            const scan = root => {
-                if (root instanceof HTMLMediaElement)
-                    register(root);
-
-                root.querySelectorAll?.("audio, video")
-                    .forEach(register);
-            };
-
-            const observer = new MutationObserver(records => {
-                for (const record of records) {
-                    for (const node of record.addedNodes)
-                        scan(node);
-                }
-            });
-
-            scan(document);
-            observer.observe(document, {
-                childList: true,
-                subtree: true
-            });
-
-            document.addEventListener(
-                "DOMContentLoaded",
-                () => scan(document),
-                { once: true }
-            );
-        })();
-        """;
+        BrowserScriptLoader.Load("Scripts.Browser.audio-monitor.js")
+            .Replace(
+                "__AUDIO_PLAYBACK_MESSAGE_PREFIX__",
+                JsonSerializer.Serialize(AudioPlaybackMessagePrefix),
+                StringComparison.Ordinal);
 
     private static string BuildSelectionColorScript(
         Windows.UI.Color accentColor)
-    {
-        string background =
-            $"rgba({accentColor.R}, {accentColor.G}, {accentColor.B}, 1)";
+        {
+            string background =
+                $"rgba({accentColor.R}, {accentColor.G}, {accentColor.B}, 1)";
 
-        return $$"""
-        (() => {
-            const styleId = "__fluentbrowser_selection_fallback";
-            const background = "{{background}}";
-
-            function hasSelectionBackground(rules) {
-                for (const rule of rules) {
-                    if (rule.selectorText &&
-                        /::(?:-moz-)?selection/i.test(rule.selectorText) &&
-                        (rule.style?.getPropertyValue("background") ||
-                         rule.style?.getPropertyValue("background-color"))) {
-                        return true;
-                    }
-
-                    if (rule.cssRules) {
-                        try {
-                            if (hasSelectionBackground(rule.cssRules))
-                                return true;
-                        } catch {}
-                    }
-                }
-
-                return false;
-            }
-
-            function siteHasSelectionBackground() {
-                for (const sheet of document.styleSheets) {
-                    if (sheet.ownerNode?.id === styleId)
-                        continue;
-
-                    try {
-                        if (hasSelectionBackground(sheet.cssRules))
-                            return true;
-                    } catch {}
-                }
-
-                return false;
-            }
-
-            function apply() {
-                const root =
-                    document.head || document.documentElement;
-
-                if (!root)
-                    return;
-
-                const existing =
-                    document.getElementById(styleId);
-
-                if (siteHasSelectionBackground()) {
-                    existing?.remove();
-                    return;
-                }
-
-                const style =
-                    existing || document.createElement("style");
-
-                style.id = styleId;
-
-                const css = `
-                    ::selection {
-                        background-color: ${background} !important;
-                        color: #fff !important;
-                    }
-                `;
-
-                if (style.textContent !== css)
-                    style.textContent = css;
-
-                if (!existing)
-                    root.appendChild(style);
-            }
-
-            function start() {
-                apply();
-
-                if (!document.documentElement)
-                    return;
-
-                const observer = new MutationObserver(apply);
-
-                observer.observe(document.documentElement, {
-                    childList: true,
-                    subtree: true,
-                    characterData: true,
-                    attributes: true,
-                    attributeFilter: ["href", "media", "disabled"]
-                });
-
-                document.addEventListener("load", apply, true);
-            }
-
-            if (document.readyState === "loading") {
-                document.addEventListener(
-                    "DOMContentLoaded",
-                    start,
-                    { once: true }
-                );
-            } else {
-                start();
-            }
-        })();
-        """;
-    }
+            return BrowserScriptLoader.Load("Scripts.Browser.selection-color.js")
+                .Replace(
+                    "__SELECTION_BACKGROUND__",
+                    JsonSerializer.Serialize(background),
+                    StringComparison.Ordinal);
+        }
 
     private bool TryHandleWebViewShortcut(string shortcut)
     {
@@ -1154,80 +986,19 @@ public sealed partial class MainWindow
 
     private string BuildWebViewShortcutBridgeScript(string token)
     {
-        string newTab = BuildJsMatchCondition(Enums.BrowserShortcut.NewTab);
-        string closeTab = BuildJsMatchCondition(Enums.BrowserShortcut.CloseTab);
-        string reopenTab = BuildJsMatchCondition(Enums.BrowserShortcut.ReopenTab);
-        string focusAddress = BuildJsMatchCondition(Enums.BrowserShortcut.FocusAddressBar);
-        string reload = BuildJsMatchCondition(Enums.BrowserShortcut.Reload);
-        string nextTab = BuildJsMatchCondition(Enums.BrowserShortcut.NextTab);
-        string previousTab = BuildJsMatchCondition(Enums.BrowserShortcut.PreviousTab);
-        string findOnPage = BuildJsMatchCondition(Enums.BrowserShortcut.FindOnPage);
+        string script =
+            BrowserScriptLoader.Load("Scripts.Browser.shortcut-bridge.js");
 
-        return $$"""
-        (() => {
-            const token = "{{token}}";
-            const postMessage = chrome.webview.postMessage.bind(chrome.webview);
-            const handlerFlag = "__fluentBrowserShortcutHandler";
-
-            if (window[handlerFlag]) {
-                window.removeEventListener("keydown", window[handlerFlag], true);
-                document.removeEventListener("keydown", window[handlerFlag], true);
-            }
-
-            const handler = event => {
-                const { altKey: alt, code, ctrlKey: ctrl, shiftKey: shift, metaKey: meta } = event;
-                let shortcut = null;
-
-                if ({{newTab}}) {
-                    shortcut = "new-tab";
-                } else if ({{closeTab}}) {
-                    shortcut = "close-tab";
-                } else if ({{reopenTab}}) {
-                    shortcut = "reopen-tab";
-                } else if ({{focusAddress}}) {
-                    shortcut = "focus-address";
-                } else if ({{reload}}) {
-                    shortcut = "reload";
-                } else if ({{nextTab}}) {
-                    shortcut = "next-tab";
-                } else if ({{previousTab}}) {
-                    shortcut = "previous-tab";
-                } else if ({{findOnPage}}) {
-                    shortcut = "find-on-page";
-                } else if (!ctrl && !shift && !alt) {
-                    shortcut = code === "F5" ? "reload-f5"
-                        : code === "F11" ? "fullscreen"
-                        : code === "F12" ? "dev-tools"
-                        : null;
-                } else if (alt && !ctrl && !shift) {
-                    shortcut = code === "ArrowLeft" ? "back"
-                        : code === "ArrowRight" ? "forward"
-                        : null;
-                } else if (ctrl && !alt) {
-                    shortcut = code === "KeyR" && shift ? "hard-reload"
-                        : (code === "Equal" || code === "NumpadAdd") ? "zoom-in"
-                        : (code === "Minus" || code === "NumpadSubtract") && !shift ? "zoom-out"
-                        : code === "Digit0" && !shift ? "zoom-reset"
-                        : code === "KeyD" && shift ? "duplicate-tab"
-                        : code === "KeyI" && shift ? "dev-tools-inspect"
-                        : code === "KeyU" && !shift ? "view-source"
-                        : code === "KeyP" && !shift ? "print"
-                        : code === "KeyE" && !shift ? "focus-address"
-                        : null;
-                }
-
-                if (shortcut === null)
-                    return;
-
-                event.preventDefault();
-                event.stopImmediatePropagation();
-                postMessage(`fluentbrowser-shortcut:${token}:${shortcut}`);
-            };
-
-            window[handlerFlag] = handler;
-            window.addEventListener("keydown", handler, true);
-        })();
-        """;
+        return script
+            .Replace("__TOKEN__", JsonSerializer.Serialize(token), StringComparison.Ordinal)
+            .Replace("__NEW_TAB_CONDITION__", BuildJsMatchCondition(Enums.BrowserShortcut.NewTab), StringComparison.Ordinal)
+            .Replace("__CLOSE_TAB_CONDITION__", BuildJsMatchCondition(Enums.BrowserShortcut.CloseTab), StringComparison.Ordinal)
+            .Replace("__REOPEN_TAB_CONDITION__", BuildJsMatchCondition(Enums.BrowserShortcut.ReopenTab), StringComparison.Ordinal)
+            .Replace("__FOCUS_ADDRESS_CONDITION__", BuildJsMatchCondition(Enums.BrowserShortcut.FocusAddressBar), StringComparison.Ordinal)
+            .Replace("__RELOAD_CONDITION__", BuildJsMatchCondition(Enums.BrowserShortcut.Reload), StringComparison.Ordinal)
+            .Replace("__NEXT_TAB_CONDITION__", BuildJsMatchCondition(Enums.BrowserShortcut.NextTab), StringComparison.Ordinal)
+            .Replace("__PREVIOUS_TAB_CONDITION__", BuildJsMatchCondition(Enums.BrowserShortcut.PreviousTab), StringComparison.Ordinal)
+            .Replace("__FIND_ON_PAGE_CONDITION__", BuildJsMatchCondition(Enums.BrowserShortcut.FindOnPage), StringComparison.Ordinal);
     }
 
     private string BuildJsMatchCondition(Enums.BrowserShortcut action)
