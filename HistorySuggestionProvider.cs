@@ -104,7 +104,6 @@ internal sealed class HistorySuggestionProvider
                     historyPath,
                     StringComparison.OrdinalIgnoreCase) ||
                 historyStamp is null ||
-                _cachedHistoryStamp != historyStamp ||
                 DateTimeOffset.UtcNow >= _cacheExpiresAt)
             {
                 HistorySuggestionCandidate[] candidates = await Task.Run(
@@ -170,7 +169,6 @@ internal sealed class HistorySuggestionProvider
                     historyPath,
                     StringComparison.OrdinalIgnoreCase) ||
                 historyStamp is null ||
-                _cachedHistoryStamp != historyStamp ||
                 DateTimeOffset.UtcNow >= _cacheExpiresAt)
             {
                 HistorySuggestionCandidate[] candidates = await Task.Run(

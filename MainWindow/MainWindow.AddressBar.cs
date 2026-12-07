@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Hosting;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.Web.WebView2.Core;
@@ -45,6 +46,7 @@ public sealed partial class MainWindow
     private bool _addressBarContextFlyoutOpen;
     private CancellationTokenSource? _addressBarBlurCancellation;
     private Popup? _addressSuggestionPopup;
+    private ListView? _addressSuggestionsList;
     private Uri? _pendingAddressBarUri;
     private bool _addressBarSuppressLostFocus;
     private int _addressBarProgrammaticTextUpdates;
@@ -385,8 +387,10 @@ public sealed partial class MainWindow
             TraceAutocompleteTiming(query, "history provider", providerTimer.ElapsedMilliseconds);
             return results;
         }
-        catch
+        catch (Exception exception)
         {
+            Debug.WriteLine(
+                $"[Autocomplete] history provider failed ({query}): {exception}");
             return Array.Empty<HistorySuggestion>();
         }
     }
@@ -423,10 +427,41 @@ public sealed partial class MainWindow
         {
             suggestionsList.ItemContainerStyleSelector =
                 new AddressSuggestionItemContainerStyleSelector();
+            _addressSuggestionsList = suggestionsList;
+
+            inner.PreviewKeyDown -= AddressSuggestionPreviewKeyDown;
+            inner.PreviewKeyDown += AddressSuggestionPreviewKeyDown;
         }
 
         _addressSuggestionPopup = popup;
         popup.Closed += AddressSuggestionPopup_Closed;
+    }
+
+    private void AddressSuggestionPreviewKeyDown(
+        object sender,
+        KeyRoutedEventArgs e)
+    {
+        if (e.Key is not (VirtualKey.Up or VirtualKey.Down) ||
+            _addressSuggestionsList is not { } list ||
+            !AddressBar.InnerAutoSuggestBox.IsSuggestionListOpen)
+        {
+            return;
+        }
+
+        int direction = e.Key == VirtualKey.Down ? 1 : -1;
+        int index = list.SelectedIndex;
+
+        for (int next = index + direction;
+             next >= 0 && next < list.Items.Count;
+             next += direction)
+        {
+            if (list.Items[next] is AddressSuggestionItem { IsSelectable: true })
+            {
+                list.SelectedIndex = next;
+                e.Handled = true;
+                return;
+            }
+        }
     }
 
     private void AddressSuggestionPopup_Closed(object? sender, object e)
