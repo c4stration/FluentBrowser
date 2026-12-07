@@ -38,6 +38,14 @@ public sealed partial class AutoCompleteTextBox : UserControl
             typeof(AutoCompleteTextBox),
             new PropertyMetadata(null, OnSuggestionsSourceChanged));
 
+    public static readonly DependencyProperty InlineSuggestionProperty =
+        DependencyProperty.Register(
+            nameof(InlineSuggestion),
+            typeof(string),
+            typeof(AutoCompleteTextBox),
+            new PropertyMetadata(string.Empty, (d, _) =>
+                ((AutoCompleteTextBox)d).UpdateInlineSuggestion()));
+
     public static readonly DependencyProperty IsSuggestionCaseSensitiveProperty =
         DependencyProperty.Register(
             nameof(IsSuggestionCaseSensitive),
@@ -166,6 +174,16 @@ public sealed partial class AutoCompleteTextBox : UserControl
     {
         get => (IEnumerable<string>?)GetValue(SuggestionsSourceProperty);
         set => SetValue(SuggestionsSourceProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the host-selected inline completion. When source suggestions
+    /// are not shown in the dropdown, this is the sole source of ghost text.
+    /// </summary>
+    public string InlineSuggestion
+    {
+        get => (string)GetValue(InlineSuggestionProperty);
+        set => SetValue(InlineSuggestionProperty, value);
     }
 
     public bool IsSuggestionCaseSensitive
@@ -737,7 +755,8 @@ public sealed partial class AutoCompleteTextBox : UserControl
 
         string text = _innerTextBox.Text ?? string.Empty;
 
-        if (_innerTextBox.FocusState != FocusState.Unfocused &&
+        if (!string.IsNullOrEmpty(text) &&
+            _innerTextBox.FocusState != FocusState.Unfocused &&
             _innerTextBox.SelectionLength == 0 &&
             _innerTextBox.SelectionStart == text.Length &&
             (_innerContentElement?.ScrollableWidth ?? 0) <= 0)
@@ -752,8 +771,23 @@ public sealed partial class AutoCompleteTextBox : UserControl
 
     private void ShowInlineSuggestionFor(string text)
     {
-        List<string> matches = GetMatches(text);
-        _currentSuggestion = matches.Count > 0 ? matches[0] : string.Empty;
+        string inlineSuggestion = InlineSuggestion;
+
+        if (string.IsNullOrEmpty(inlineSuggestion) &&
+            ShowSourceSuggestionsInDropdown)
+        {
+            List<string> matches = GetMatches(text);
+            inlineSuggestion = matches.Count > 0 ? matches[0] : string.Empty;
+        }
+
+        _currentSuggestion = inlineSuggestion.StartsWith(
+            text,
+            IsSuggestionCaseSensitive
+                ? StringComparison.Ordinal
+                : StringComparison.OrdinalIgnoreCase) &&
+            inlineSuggestion.Length > text.Length
+                ? inlineSuggestion
+                : string.Empty;
 
         if (_currentSuggestion.Length == 0)
         {

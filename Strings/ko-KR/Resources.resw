@@ -792,4 +792,10 @@
   <data name="MoveOutFolder.Text" xml:space="preserve">
     <value>폴더 밖으로 이동</value>
   </data>
+  <data name="ABSection_History" xml:space="preserve">
+    <value>방문 기록</value>
+  </data>
+  <data name="ABSection_SearchSuggestions" xml:space="preserve">
+    <value>검색 제안</value>
+  </data>
 </root>

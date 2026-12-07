@@ -807,4 +807,10 @@
   <data name="MoveOutFolder.Text" xml:space="preserve">
     <value>Перемістити з папки</value>
   </data>
+  <data name="ABSection_History" xml:space="preserve">
+    <value>Історія</value>
+  </data>
+  <data name="ABSection_SearchSuggestions" xml:space="preserve">
+    <value>Пошукові підказки</value>
+  </data>
 </root>

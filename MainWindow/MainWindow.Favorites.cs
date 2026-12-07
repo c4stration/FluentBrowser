@@ -290,6 +290,7 @@ public sealed partial class MainWindow
 
     private void SaveFavorites()
     {
+        InvalidateFavoriteSuggestionCache();
         string path = FavoritesFile;
         string temporaryPath = path + ".tmp";
 

@@ -792,4 +792,10 @@
   <data name="MoveOutFolder.Text" xml:space="preserve">
     <value>Mută în afara folderului</value>
   </data>
+  <data name="ABSection_History" xml:space="preserve">
+    <value>Istoric</value>
+  </data>
+  <data name="ABSection_SearchSuggestions" xml:space="preserve">
+    <value>Sugestii de căutare</value>
+  </data>
 </root>

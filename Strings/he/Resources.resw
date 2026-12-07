@@ -806,4 +806,10 @@
   <data name="MoveOutFolder.Text" xml:space="preserve">
     <value>העבר מחוץ לתיקייה</value>
   </data>
+  <data name="ABSection_History" xml:space="preserve">
+    <value>היסטוריה</value>
+  </data>
+  <data name="ABSection_SearchSuggestions" xml:space="preserve">
+    <value>הצעות חיפוש</value>
+  </data>
 </root>

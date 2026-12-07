@@ -13,6 +13,7 @@ using Microsoft.Web.WebView2.Core;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Linq;
 using System.Net.Http;
 using System.Numerics;
@@ -63,6 +64,10 @@ public sealed partial class MainWindow
     private int _suggestionRequestVersion;
     private CancellationTokenSource? _suggestionCancellation;
     private bool _suggestionWasChosen;
+    private List<SuggestionCandidate>? _favoriteSuggestionCache;
+    private int _localRankingRequestVersion = -1;
+    private List<SuggestionCandidate>? _localCandidatesForRequest;
+    private IReadOnlyList<SuggestionRanker.RankedSuggestion>? _rankedLocalForRequest;
 
     private enum AddressSuggestionSection
     {
@@ -75,6 +80,11 @@ public sealed partial class MainWindow
     {
         public abstract bool IsSelectable { get; }
         public virtual string HeaderText => string.Empty;
+        public virtual ImageSource? Favicon { get; set; }
+        public virtual string IconGlyph => string.Empty;
+        public virtual string Prefix => string.Empty;
+        public virtual string Match => string.Empty;
+        public virtual string Suffix => string.Empty;
 
         public Visibility HeaderVisibility =>
             IsSelectable ? Visibility.Collapsed : Visibility.Visible;
@@ -107,14 +117,19 @@ public sealed partial class MainWindow
         private static Style CreateDisabledHeaderStyle()
         {
             var style = new Style(typeof(ListViewItem));
+
             style.Setters.Add(new Setter(Control.IsEnabledProperty, false));
+            style.Setters.Add(new Setter(Control.VerticalContentAlignmentProperty, VerticalAlignment.Top));
+            style.Setters.Add(new Setter(FrameworkElement.MinHeightProperty, 0));
+            style.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(16, 0, 12, 0)));
+
             return style;
         }
     }
 
     private sealed class AddressBarSuggestion : AddressSuggestionItem, INotifyPropertyChanged
     {
-        private BitmapImage? _favicon;
+        private ImageSource? _favicon;
 
         public AddressBarSuggestion(
             string display,
@@ -148,16 +163,16 @@ public sealed partial class MainWindow
         }
 
         public string Display { get; }
-        public string Prefix { get; }
-        public string Match { get; }
-        public string Suffix { get; }
+        public override string Prefix { get; }
+        public override string Match { get; }
+        public override string Suffix { get; }
         public Uri Target { get; }
-        public string IconGlyph { get; }
+        public override string IconGlyph { get; }
         public bool IsHistory { get; }
         public override bool IsSelectable => true;
         public bool IsBookmark { get; }
 
-        public BitmapImage? Favicon
+        public override ImageSource? Favicon
         {
             get => _favicon;
             set
@@ -259,7 +274,6 @@ public sealed partial class MainWindow
         string query = sender.Text.Trim();
 
         CancelSuggestionRequest();
-        AddressBar.SuggestionsSource = Array.Empty<string>();
 
         int requestVersion = _suggestionRequestVersion;
 
@@ -274,100 +288,63 @@ public sealed partial class MainWindow
                 return;
             }
 
-            await Task.Delay(150, cancellation.Token);
-
-            if (!IsCurrentSuggestionRequest(
-                    sender,
-                    query,
-                    requestVersion,
-                    cancellation))
-            {
-                return;
-            }
-
             Task<IReadOnlyList<HistorySuggestion>> historyTask =
                 GetHistorySuggestionsAsync(query, cancellation.Token);
 
             Task<IReadOnlyList<string>> searchTask =
-                _searchSuggestionProvider.GetSuggestionsAsync(
-                    query,
-                    GetSearchEngine(),
-                    cancellation.Token);
+                GetDebouncedSearchSuggestionsAsync(query, cancellation.Token);
 
-            var pendingTasks = new List<Task>
+            IReadOnlyList<HistorySuggestion> history = await historyTask;
+
+            if (!IsCurrentSuggestionRequest(
+                    sender, query, requestVersion, cancellation))
             {
-                historyTask,
-                searchTask
-            };
+                return;
+            }
 
-            var historyCandidates = new List<SuggestionCandidate>();
+            var historyCandidates = history.Select(item =>
+                new SuggestionCandidate(
+                    item.DisplayText,
+                    item.TargetUri,
+                    item.Score,
+                    true,
+                    item.Title)).ToList();
+
+            // Render local results immediately. The network-backed provider is
+            // still running and updates only its own section when it completes.
+            await ApplySafariSuggestionsAsync(
+                sender,
+                query,
+                historyCandidates,
+                [],
+                requestVersion,
+                cancellation);
+
+            IReadOnlyList<string> searchSuggestions = await searchTask;
+
+            if (!IsCurrentSuggestionRequest(
+                    sender, query, requestVersion, cancellation))
+            {
+                return;
+            }
+
             var searchCandidates = new List<SuggestionCandidate>();
 
-            while (pendingTasks.Count > 0)
+            for (int i = 0; i < searchSuggestions.Count; i++)
             {
-                Task completedTask = await Task.WhenAny(pendingTasks);
-                pendingTasks.Remove(completedTask);
+                string suggestion = searchSuggestions[i];
 
-                if (!IsCurrentSuggestionRequest(
-                        sender,
-                        query,
-                        requestVersion,
-                        cancellation))
-                {
-                    return;
-                }
+                if (string.IsNullOrWhiteSpace(suggestion))
+                    continue;
 
-                if (ReferenceEquals(completedTask, historyTask))
-                {
-                    try
-                    {
-                        foreach (HistorySuggestion item in await historyTask)
-                        {
-                            historyCandidates.Add(
-                                new SuggestionCandidate(
-                                    item.DisplayText,
-                                    item.TargetUri,
-                                    item.Score,
-                                    true,
-                                    item.Title));
-                        }
-                    }
-                    catch { }
-                }
-                else
-                {
-                    try
-                    {
-                        IReadOnlyList<string> suggestions =
-                            await searchTask;
+                Uri target = TryCreateAddressUri(
+                    suggestion, out Uri? addressUri) && addressUri is not null
+                    ? addressUri
+                    : _searchSuggestionProvider.CreateSearchUri(
+                        suggestion, GetSearchEngine());
 
-                        for (int i = 0; i < suggestions.Count; i++)
-                        {
-                            string suggestion = suggestions[i];
-
-                            if (string.IsNullOrWhiteSpace(suggestion))
-                                continue;
-
-                            Uri target =
-                                TryCreateAddressUri(
-                                    suggestion,
-                                    out Uri? addressUri) &&
-                                addressUri is not null
-                                    ? addressUri
-                                    : _searchSuggestionProvider.CreateSearchUri(
-                                        suggestion,
-                                        GetSearchEngine());
-
-                            searchCandidates.Add(
-                                new SuggestionCandidate(
-                                    suggestion,
-                                    target,
-                                    4000 - i * 250,
-                                    false));
-                        }
-                    }
-                    catch { }
-                }
+                searchCandidates.Add(new SuggestionCandidate(
+                    suggestion, target, 4000 - i * 250, false));
             }
 
             await ApplySafariSuggestionsAsync(
@@ -394,19 +371,36 @@ public sealed partial class MainWindow
     {
         try
         {
+            var profileTimer = Stopwatch.StartNew();
             CoreWebView2Profile profile = await GetBrowserProfileAsync()
                 .WaitAsync(cancellationToken);
+            TraceAutocompleteTiming(query, "profile", profileTimer.ElapsedMilliseconds);
 
-            return await _historySuggestionProvider.GetSuggestionsAsync(
+            var providerTimer = Stopwatch.StartNew();
+            IReadOnlyList<HistorySuggestion> results = await _historySuggestionProvider.GetSuggestionsAsync(
                 profile,
                 query,
                 12,
                 cancellationToken);
+            TraceAutocompleteTiming(query, "history provider", providerTimer.ElapsedMilliseconds);
+            return results;
         }
         catch
         {
             return Array.Empty<HistorySuggestion>();
         }
+    }
+
+    private async Task<IReadOnlyList<string>> GetDebouncedSearchSuggestionsAsync(
+        string query,
+        CancellationToken cancellationToken)
+    {
+        await Task.Delay(120, cancellationToken);
+        var timer = Stopwatch.StartNew();
+        IReadOnlyList<string> results = await _searchSuggestionProvider
+            .GetSuggestionsAsync(query, GetSearchEngine(), cancellationToken);
+        TraceAutocompleteTiming(query, "search provider", timer.ElapsedMilliseconds);
+        return results;
     }
 
     private void InitializeSuggestionPopup()
@@ -483,11 +477,39 @@ public sealed partial class MainWindow
             .Select(t => t!.WebView!.Source!)
             .ToList();
 
-        var localCandidates = new List<SuggestionCandidate>(historyCandidates);
-        localCandidates.AddRange(GetFavoriteSuggestionCandidates(query));
+        List<SuggestionCandidate> localCandidates;
+        IReadOnlyList<SuggestionRanker.RankedSuggestion> rankedLocal;
 
-        IReadOnlyList<SuggestionRanker.RankedSuggestion> rankedLocal = await Task.Run(
-            () => _suggestionRanker.Rank(localCandidates, query, openUris));
+        if (_localRankingRequestVersion == requestVersion &&
+            _localCandidatesForRequest is not null &&
+            _rankedLocalForRequest is not null)
+        {
+            localCandidates = _localCandidatesForRequest;
+            rankedLocal = _rankedLocalForRequest;
+        }
+        else
+        {
+            localCandidates = new List<SuggestionCandidate>(historyCandidates);
+            localCandidates.AddRange(GetFavoriteSuggestionCandidates(query));
+
+            // Inline completion is a prefix operation. Restricting Top Hit to
+            // prefix-compatible local candidates guarantees that the row and its
+            // ghost text describe the same suggestion.
+            List<SuggestionCandidate> topHitCandidates = localCandidates
+                .Where(candidate => candidate.Display.StartsWith(
+                    query, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+            var rankingTimer = Stopwatch.StartNew();
+            rankedLocal = await Task.Run(
+                () => _suggestionRanker.Rank(topHitCandidates, query, openUris),
+                cancellation.Token);
+            TraceAutocompleteTiming(query, "local ranking", rankingTimer.ElapsedMilliseconds);
+
+            _localRankingRequestVersion = requestVersion;
+            _localCandidatesForRequest = localCandidates;
+            _rankedLocalForRequest = rankedLocal;
+        }
 
         if (!IsCurrentSuggestionRequest(sender, query, requestVersion, cancellation))
             return;
@@ -527,7 +549,7 @@ public sealed partial class MainWindow
 
         if (searchCandidates.Count > 0)
         {
-            items.Add(new AddressSuggestionHeader("Search Suggestions"));
+            items.Add(new AddressSuggestionHeader(LocalizerExtensions.GetLocalizedString("ABSection_SearchSuggestions")));
             displayed.AddRange(searchCandidates.Select(candidate =>
                 (candidate, false, AddressSuggestionSection.SearchSuggestions)));
             items.AddRange(searchCandidates.Select(candidate =>
@@ -544,7 +566,7 @@ public sealed partial class MainWindow
 
         if (remainingHistoryCandidates.Length > 0)
         {
-            items.Add(new AddressSuggestionHeader("History"));
+            items.Add(new AddressSuggestionHeader(LocalizerExtensions.GetLocalizedString("ABSection_History")));
             displayed.AddRange(remainingHistoryCandidates.Select(candidate =>
                 (candidate, false, AddressSuggestionSection.History)));
             items.AddRange(remainingHistoryCandidates.Select(candidate =>
@@ -553,16 +575,16 @@ public sealed partial class MainWindow
 
         RegisterDisplayedSuggestions(displayed, query);
 
-        AddressBar.SuggestionsSource = topHit is null
-            ? Array.Empty<string>()
-            : [topHit.Display];
+        AddressBar.InlineSuggestion = topHit?.Display ?? string.Empty;
 
         string textAtUpdate = sender.Text;
         (int Start, int Length)? selection = CaptureAddressBarSelection();
 
+        var uiTimer = Stopwatch.StartNew();
         sender.ItemsSource = items;
 
         sender.IsSuggestionListOpen = items.Count > 0;
+        TraceAutocompleteTiming(query, "suggestion UI", uiTimer.ElapsedMilliseconds);
 
         _ = LoadAddressBarSuggestionFaviconsAsync(
             items.OfType<AddressBarSuggestion>());
@@ -593,6 +615,21 @@ public sealed partial class MainWindow
 
     private List<SuggestionCandidate> GetFavoriteSuggestionCandidates(string query)
     {
+        var timer = Stopwatch.StartNew();
+        _favoriteSuggestionCache ??= BuildFavoriteSuggestionCache();
+
+        List<SuggestionCandidate> candidates = _favoriteSuggestionCache
+            .Where(candidate =>
+                candidate.Display.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                candidate.Target.AbsoluteUri.Contains(query, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        TraceAutocompleteTiming(query, "favorite candidates", timer.ElapsedMilliseconds);
+        return candidates;
+    }
+
+    private List<SuggestionCandidate> BuildFavoriteSuggestionCache()
+    {
         var candidates = new List<SuggestionCandidate>();
 
         foreach (FavoriteWebsite favorite in EnumerateFavorites(Favorites))
@@ -608,12 +645,6 @@ public sealed partial class MainWindow
                 ? favorite.Url
                 : favorite.Name;
 
-            if (!display.Contains(query, StringComparison.OrdinalIgnoreCase) &&
-                !favorite.Url.Contains(query, StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-
             candidates.Add(new SuggestionCandidate(
                 display,
                 target,
@@ -625,6 +656,15 @@ public sealed partial class MainWindow
 
         return candidates;
     }
+
+    private void InvalidateFavoriteSuggestionCache() =>
+        _favoriteSuggestionCache = null;
+
+    private static void TraceAutocompleteTiming(
+        string query,
+        string stage,
+        long elapsedMilliseconds) =>
+        Debug.WriteLine($"[Autocomplete] {stage}: {elapsedMilliseconds} ms ({query})");
 
     private static IEnumerable<FavoriteWebsite> EnumerateFavorites(
         IEnumerable<FavoriteWebsite> favorites)
@@ -698,11 +738,13 @@ public sealed partial class MainWindow
 
         try
         {
+            var timer = Stopwatch.StartNew();
             await Task.WhenAll(websiteSuggestions.Select(async suggestion =>
             {
                 suggestion.Favicon = await GetFavoriteFavicon32Async(
                     suggestion.Target);
             }));
+            TraceAutocompleteTiming("visible suggestions", "favicon loading", timer.ElapsedMilliseconds);
         }
         catch
         {
@@ -726,7 +768,7 @@ public sealed partial class MainWindow
     {
         CancelSuggestionRequest();
         ClearSuggestions(sender);
-        AddressBar.SuggestionsSource = Array.Empty<string>();
+        AddressBar.InlineSuggestion = string.Empty;
         _suggestionTargets.Clear();
         _suggestionTrainingIds.Clear();
     }

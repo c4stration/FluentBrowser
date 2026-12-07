@@ -796,4 +796,10 @@
   <data name="MoveOutFolder.Text" xml:space="preserve">
     <value>移出文件夹</value>
   </data>
+  <data name="ABSection_History" xml:space="preserve">
+    <value>历史记录</value>
+  </data>
+  <data name="ABSection_SearchSuggestions" xml:space="preserve">
+    <value>搜索建议</value>
+  </data>
 </root>

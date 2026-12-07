@@ -796,4 +796,10 @@
   <data name="MoveOutFolder.Text" xml:space="preserve">
     <value>フォルダーの外に移動</value>
   </data>
+  <data name="ABSection_History" xml:space="preserve">
+    <value>履歴</value>
+  </data>
+  <data name="ABSection_SearchSuggestions" xml:space="preserve">
+    <value>検索候補</value>
+  </data>
 </root>

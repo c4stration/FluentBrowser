@@ -451,7 +451,7 @@
                         <DataTemplate>
                             <Grid MinWidth="280">
                                 <TextBlock
-                                    Margin="0,0,0,-15"
+                                    Margin="0,12,0,0"
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                     IsHitTestVisible="False"
                                     Style="{ThemeResource CaptionTextBlockStyle}"

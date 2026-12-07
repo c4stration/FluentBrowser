@@ -1,33 +1,102 @@
 using MessagePack;
 using System;
 using System.Collections.Generic;
+using System.Collections.Concurrent;
 using System.IO;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Diagnostics;
 
 namespace FluentBrowser;
 
 public static class SuggestionTrainingLogger
 {
     private static readonly SemaphoreSlim _lock = new(1, 1);
+    private static readonly ConcurrentQueue<SuggestionImpression> _impressions = new();
+    private static readonly ConcurrentQueue<SuggestionClick> _clicks = new();
+    private static int _flushScheduled;
 
     private static string GetPath(string fileName) =>
         AppDataPaths.SuggestionsFile(fileName);
 
-    public static Task LogImpressionAsync(SuggestionImpression impression) =>
-        Task.Run(
-            () => AppendAsync(
+    public static Task LogImpressionAsync(SuggestionImpression impression)
+    {
+        _impressions.Enqueue(impression);
+        ScheduleFlush();
+        return Task.CompletedTask;
+    }
+
+    public static Task LogClickAsync(SuggestionClick click)
+    {
+        _clicks.Enqueue(click);
+        ScheduleFlush();
+        return Task.CompletedTask;
+    }
+
+    private static void ScheduleFlush()
+    {
+        if (Interlocked.Exchange(ref _flushScheduled, 1) != 0)
+            return;
+
+        _ = Task.Run(async () =>
+        {
+            // Coalesce a burst of rendered rows into one disk operation.
+            await Task.Delay(500);
+
+            await LogSafelyAsync("batched telemetry", FlushQueuedAsync);
+
+            Volatile.Write(ref _flushScheduled, 0);
+
+            if (!_impressions.IsEmpty || !_clicks.IsEmpty)
+                ScheduleFlush();
+        });
+    }
+
+    private static async Task FlushQueuedAsync()
+    {
+        var impressions = new List<SuggestionImpression>();
+        var clicks = new List<SuggestionClick>();
+
+        while (_impressions.TryDequeue(out SuggestionImpression? impression))
+            impressions.Add(impression);
+
+        while (_clicks.TryDequeue(out SuggestionClick? click))
+            clicks.Add(click);
+
+        if (impressions.Count > 0)
+        {
+            await AppendAsync(
                 "SuggestionImpressions.msgpack",
                 "SuggestionImpressions.jsonl",
-                impression));
+                impressions);
+        }
 
-    public static Task LogClickAsync(SuggestionClick click) =>
-        Task.Run(
-            () => AppendAsync(
+        if (clicks.Count > 0)
+        {
+            await AppendAsync(
                 "SuggestionClicks.msgpack",
                 "SuggestionClicks.jsonl",
-                click));
+                clicks);
+        }
+    }
+
+    private static async Task LogSafelyAsync(
+        string operation,
+        Func<Task> write)
+    {
+        try
+        {
+            await Task.Run(write);
+        }
+        catch (Exception exception)
+        {
+            // Telemetry must never bring down address-bar interaction. Existing
+            // log files can be from older formats, so retain the diagnostics.
+            Debug.WriteLine(
+                $"[Autocomplete] {operation} logging failed: {exception}");
+        }
+    }
 
     public static async Task EnsureMessagePackLogsAsync()
     {
@@ -61,8 +130,9 @@ public static class SuggestionTrainingLogger
     private static async Task AppendAsync<T>(
         string fileName,
         string legacyFileName,
-        T value)
+        IReadOnlyList<T> values)
     {
+        var timer = Stopwatch.StartNew();
         await _lock.WaitAsync();
 
         try
@@ -76,10 +146,6 @@ public static class SuggestionTrainingLogger
             await EnsureFramedAsync<T>(path);
             await CompactIfNeededAsync<T>(path);
 
-            byte[] data = MessagePackSerializer.Serialize(
-                value,
-                MessagePackData.Options);
-
             await using (var stream = new FileStream(
                 path,
                 FileMode.Append,
@@ -91,9 +157,16 @@ public static class SuggestionTrainingLogger
                 if (stream.Length == 0)
                     await SuggestionTrainingLogFormat.WriteHeaderAsync(stream);
 
-                await SuggestionTrainingLogFormat.WriteRecordAsync(
-                    stream,
-                    data);
+                foreach (T value in values)
+                {
+                    byte[] data = MessagePackSerializer.Serialize(
+                        value,
+                        MessagePackData.Options);
+
+                    await SuggestionTrainingLogFormat.WriteRecordAsync(
+                        stream,
+                        data);
+                }
             }
 
             await CompactIfNeededAsync<T>(path);
@@ -101,6 +174,7 @@ public static class SuggestionTrainingLogger
         finally
         {
             _lock.Release();
+            Debug.WriteLine($"[Autocomplete] impression/click logging: {timer.ElapsedMilliseconds} ms");
         }
     }
 
