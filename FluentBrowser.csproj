@@ -86,6 +86,9 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
+    <Content Remove="Assets\IconPaths.xaml" />
+  </ItemGroup>
+  <ItemGroup>
     <None Remove="Assets\Testing\favicon.png" />
     <None Remove="Controls\AuroraControl.xaml" />
     <None Remove="Controls\AutoCompleteTextBox.xaml" />

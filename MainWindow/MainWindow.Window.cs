@@ -56,12 +56,64 @@ public sealed partial class MainWindow
 
     public void ApplyTitleBarTheme(string theme)
     {
-        _appWindow.TitleBar.PreferredTheme = theme switch
-        {
-            "Light" => TitleBarTheme.Light,
-            "Dark" => TitleBarTheme.Dark,
-            _ => TitleBarTheme.UseDefaultAppMode
-        };
+        // A page tint owns the caption-button contrast while it is active.
+        // Keep the configured application theme ready for when the tint is
+        // removed instead of briefly overriding the page's detected theme.
+        if (_pageThemeColorApplied)
+            return;
+
+        SetTitleBarTheme(
+            theme switch
+            {
+                "Light" => TitleBarTheme.Light,
+                "Dark" => TitleBarTheme.Dark,
+                _ => TitleBarTheme.UseDefaultAppMode
+            },
+            theme switch
+            {
+                "Light" => ElementTheme.Light,
+                "Dark" => ElementTheme.Dark,
+                _ => ElementTheme.Default
+            });
+    }
+
+    private void ApplyTitleBarThemeForPage(ElementTheme theme)
+    {
+        SetTitleBarTheme(
+            theme == ElementTheme.Light
+                ? TitleBarTheme.Light
+                : TitleBarTheme.Dark,
+            theme);
+    }
+
+    private void RestoreConfiguredTitleBarTheme()
+    {
+        string theme =
+            Windows.Storage.ApplicationData.Current.LocalSettings
+                .Values["Theme"] as string
+            ?? "System";
+
+        SetTitleBarTheme(
+            theme switch
+            {
+                "Light" => TitleBarTheme.Light,
+                "Dark" => TitleBarTheme.Dark,
+                _ => TitleBarTheme.UseDefaultAppMode
+            },
+            theme switch
+            {
+                "Light" => ElementTheme.Light,
+                "Dark" => ElementTheme.Dark,
+                _ => ElementTheme.Default
+            });
+    }
+
+    private void SetTitleBarTheme(
+        TitleBarTheme titleBarTheme,
+        ElementTheme fullscreenCaptionTheme)
+    {
+        _appWindow.TitleBar.PreferredTheme = titleBarTheme;
+        FullscreenCaptionButtons.RequestedTheme = fullscreenCaptionTheme;
     }
 
     private void UpdateFullscreenState(WebView2 webView)

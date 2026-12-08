@@ -125,6 +125,11 @@ public sealed partial class MainWindow
             var requestedTheme =
                 GetContrastingTheme(color);
 
+            // Caption buttons sit on the same tint as the browser chrome, so
+            // give both the native title bar and its fullscreen replacement
+            // the contrast selected for this page.
+            ApplyTitleBarThemeForPage(requestedTheme);
+
             Toolbar.RequestedTheme =
                 requestedTheme;
 
@@ -202,6 +207,8 @@ public sealed partial class MainWindow
         WebView2? webView)
     {
         _pageThemeColorApplied = false;
+
+        RestoreConfiguredTitleBarTheme();
 
         Toolbar.RequestedTheme =
             ElementTheme.Default;
