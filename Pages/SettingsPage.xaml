@@ -13,14 +13,11 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
         <TextBlock
-            x:Name="CategoryName"
-            Grid.Column="1"
             Margin="36,14,36,0"
             l:Uids.Uid="SettingsTitle"
             Style="{StaticResource TitleTextBlockStyle}" />
         <ScrollViewer
             Grid.Row="1"
-            Grid.Column="1"
             Padding="36,14,36,0"
             Visibility="Visible">
             <StackPanel>

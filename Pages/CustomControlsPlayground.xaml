@@ -1,0 +1,84 @@
+<Page
+    x:Class="FluentBrowser.Pages.CustomControlsPlayground"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:CommunityToolkit.WinUI.Controls"
+    xmlns:my="using:FluentBrowser.Controls"
+    Background="{ThemeResource LayerFillColorDefaultBrush}">
+
+    <ScrollViewer Grid.Row="1" Padding="36,14,36,24">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <TextBlock
+                Margin="0,0,0,14"
+                Style="{StaticResource TitleTextBlockStyle}"
+                Text="AutoSuggestTextBox" />
+
+            <StackPanel Grid.Row="1" HorizontalAlignment="Left">
+                <my:AutoCompleteTextBox
+                    x:Name="AutoCompleteTextBox"
+                    Width="700"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Top"
+                    BorderBrush="{ThemeResource TextControlElevationBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{ThemeResource ControlCornerRadius}"
+                    PlaceholderText="Type something..." />
+
+                <controls:WrapPanel
+                    Margin="0,32,0,0"
+                    HorizontalSpacing="32"
+                    VerticalSpacing="16">
+                    <CheckBox
+                        VerticalAlignment="Top"
+                        Checked="CS_Checked"
+                        Content="Case sensitive"
+                        Unchecked="CS_Unchecked" />
+                    <TextBox
+                        Width="256"
+                        Header="Suffix"
+                        TextChanged="Suffix_TextChanged" />
+                    <TextBox
+                        Width="256"
+                        Header="Suggestions (separate with comma)"
+                        TextChanged="Suggestions_TextChanged" />
+                    <Slider
+                        Width="300"
+                        Header="Font size"
+                        Maximum="256"
+                        Minimum="1"
+                        ValueChanged="FontSize_ValueChanged"
+                        Value="14" />
+                </controls:WrapPanel>
+
+                <TextBlock
+                    Margin="0,64,0,14"
+                    Style="{StaticResource TitleTextBlockStyle}"
+                    Text="LightDismissContentDialog" />
+
+                <controls:WrapPanel
+                    HorizontalSpacing="32"
+                    VerticalSpacing="16">
+                    <TextBox
+                        x:Name="TitleTextBox"
+                        Width="256"
+                        Header="Title"
+                        Text="wowowow!!!" />
+                    <TextBox
+                        x:Name="ContentTextBox"
+                        Width="256"
+                        Header="Content"
+                        Text="u can click outside to dismiss this now!" />
+
+                    <Button Click="ShowContentDialog" Style="{ThemeResource AccentButtonStyle}" Content="Show" />
+                </controls:WrapPanel>
+
+                <TextBlock x:Name="OutputTextBlock" Margin="0,8,0,0" Text="Output:" />
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</Page>

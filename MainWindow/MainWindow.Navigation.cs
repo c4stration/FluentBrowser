@@ -729,7 +729,7 @@ public sealed partial class MainWindow
                         tab.LastKnownUrl = core.Source;
 
                     if (!ReferenceEquals(tab.Content, tab.HistoryPage))
-                        title.Text = core.DocumentTitle;
+                        tab.Title.Text = core.DocumentTitle;
 
                     if (string.IsNullOrWhiteSpace(core.FaviconUri))
                     {

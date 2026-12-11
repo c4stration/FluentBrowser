@@ -98,6 +98,8 @@ public sealed partial class MainWindow
 
     private readonly Stack<ClosedTab> _closedTabs = [];
 
+    private bool _compactTabWidth;
+
     private void PushClosedTab(ClosedTab closedTab)
     {
         _closedTabs.Push(closedTab);
@@ -247,6 +249,8 @@ public sealed partial class MainWindow
             previousWebView.Visibility = Visibility.Collapsed;
             _ = SuspendBackgroundTabAsync(previousTab);
         }
+
+        UpdateTabTitles();
 
         if (SelectedTab is not BrowserTab tab)
         {
@@ -525,6 +529,7 @@ public sealed partial class MainWindow
         browserTab.LastKnownUrl = url;
 
         _browserTabs[tab] = browserTab;
+        ApplyTabTitle(browserTab);
         _extensionTabMap[extensionTabId] = browserTab;
 
         webView.Tag = browserTab;
@@ -586,6 +591,7 @@ public sealed partial class MainWindow
         tab.Tag = browserTab;
 
         _browserTabs[tab] = browserTab;
+        ApplyTabTitle(browserTab);
         _extensionTabMap[browserTab.ExtensionTabId] = browserTab;
 
         return tab;
@@ -677,6 +683,20 @@ public sealed partial class MainWindow
 
         if (autoSelect)
             MainTabView.SelectedItem = tab;
+    }
+
+    private void ApplyTabTitle(BrowserTab tab)
+    {
+        tab.Title.Visibility =
+            !_compactTabWidth || ReferenceEquals(SelectedTab, tab)
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+    }
+
+    private void UpdateTabTitles()
+    {
+        foreach (BrowserTab tab in _browserTabs.Values)
+            ApplyTabTitle(tab);
     }
 
     private static Grid CreateTabHeader(
@@ -836,6 +856,7 @@ public sealed partial class MainWindow
 
         tab.Tag = browserTab;
         _browserTabs[tab] = browserTab;
+        ApplyTabTitle(browserTab);
 
         return tab;
     }

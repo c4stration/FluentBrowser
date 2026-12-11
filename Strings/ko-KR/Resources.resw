@@ -798,4 +798,34 @@
   <data name="ABSection_SearchSuggestions" xml:space="preserve">
     <value>검색 제안</value>
   </data>
+  <data name="NotificationRequestMessage" xml:space="preserve">
+    <value>{0}에서 알림을 보내려고 합니다</value>
+  </data>
+  <data name="NotificationRequestTitle" xml:space="preserve">
+    <value>알림을 허용하시겠습니까?</value>
+  </data>
+  <data name="Allow" xml:space="preserve">
+    <value>허용</value>
+  </data>
+  <data name="Block" xml:space="preserve">
+    <value>차단</value>
+  </data>
+  <data name="MicrophoneRequestTitle" xml:space="preserve">
+    <value>마이크 액세스를 허용하시겠습니까?</value>
+  </data>
+  <data name="MicrophoneRequestMessage" xml:space="preserve">
+    <value>{0}에서 마이크를 사용하려고 합니다</value>
+  </data>
+  <data name="CameraRequestTitle" xml:space="preserve">
+    <value>카메라 액세스를 허용하시겠습니까?</value>
+  </data>
+  <data name="CameraRequestMessage" xml:space="preserve">
+    <value>{0}에서 카메라를 사용하려고 합니다</value>
+  </data>
+  <data name="LocationRequestTitle" xml:space="preserve">
+    <value>위치 액세스를 허용하시겠습니까?</value>
+  </data>
+  <data name="LocationRequestMessage" xml:space="preserve">
+    <value>{0}에서 사용자의 위치에 액세스하려고 합니다</value>
+  </data>
 </root>

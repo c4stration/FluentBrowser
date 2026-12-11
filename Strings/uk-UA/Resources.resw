@@ -813,4 +813,34 @@
   <data name="ABSection_SearchSuggestions" xml:space="preserve">
     <value>Пошукові підказки</value>
   </data>
+  <data name="NotificationRequestMessage" xml:space="preserve">
+    <value>{0} хоче надсилати сповіщення</value>
+  </data>
+  <data name="NotificationRequestTitle" xml:space="preserve">
+    <value>Дозволити сповіщення?</value>
+  </data>
+  <data name="Allow" xml:space="preserve">
+    <value>Дозволити</value>
+  </data>
+  <data name="Block" xml:space="preserve">
+    <value>Заблокувати</value>
+  </data>
+  <data name="MicrophoneRequestTitle" xml:space="preserve">
+    <value>Дозволити доступ до мікрофона?</value>
+  </data>
+  <data name="MicrophoneRequestMessage" xml:space="preserve">
+    <value>{0} хоче використовувати ваш мікрофон</value>
+  </data>
+  <data name="CameraRequestTitle" xml:space="preserve">
+    <value>Дозволити доступ до камери?</value>
+  </data>
+  <data name="CameraRequestMessage" xml:space="preserve">
+    <value>{0} хоче використовувати вашу камеру</value>
+  </data>
+  <data name="LocationRequestTitle" xml:space="preserve">
+    <value>Дозволити доступ до місцезнаходження?</value>
+  </data>
+  <data name="LocationRequestMessage" xml:space="preserve">
+    <value>{0} хоче отримати доступ до вашого місцезнаходження</value>
+  </data>
 </root>

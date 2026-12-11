@@ -1,4 +1,5 @@
-﻿using MessagePack;
+﻿using FluentBrowser.Shared;
+using MessagePack;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
@@ -145,7 +146,7 @@ public sealed partial class MainWindow
 {
     private const string FavoritesSettingKey = "Favorites";
     private string FavoritesFile =>
-        AppDataPaths.DataFile("Favorites.msgpack");
+        Paths.DataFile("Favorites.msgpack");
 
     public bool AreFavoritesEnabled { get; set; } = true;
 

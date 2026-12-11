@@ -1,3 +1,4 @@
+using FluentBrowser.Shared;
 using MessagePack;
 using System.Collections.Generic;
 using System.IO;
@@ -12,7 +13,7 @@ internal static class CustomSitesStorage
     private const string SettingKey = "CustomSites";
 
     private static string GetPath() =>
-        AppDataPaths.DataFile("CustomSites.msgpack");
+        Paths.DataFile("CustomSites.msgpack");
 
     public static List<string> Load()
     {

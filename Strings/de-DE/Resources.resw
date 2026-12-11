@@ -813,4 +813,34 @@
   <data name="ABSection_SearchSuggestions" xml:space="preserve">
     <value>Suchvorschläge</value>
   </data>
+  <data name="NotificationRequestMessage" xml:space="preserve">
+    <value>{0} möchte Benachrichtigungen senden</value>
+  </data>
+  <data name="NotificationRequestTitle" xml:space="preserve">
+    <value>Benachrichtigungen zulassen?</value>
+  </data>
+  <data name="Allow" xml:space="preserve">
+    <value>Zulassen</value>
+  </data>
+  <data name="Block" xml:space="preserve">
+    <value>Blockieren</value>
+  </data>
+  <data name="MicrophoneRequestTitle" xml:space="preserve">
+    <value>Mikrofonzugriff zulassen?</value>
+  </data>
+  <data name="MicrophoneRequestMessage" xml:space="preserve">
+    <value>{0} möchte dein Mikrofon verwenden</value>
+  </data>
+  <data name="CameraRequestTitle" xml:space="preserve">
+    <value>Kamerazugriff zulassen?</value>
+  </data>
+  <data name="CameraRequestMessage" xml:space="preserve">
+    <value>{0} möchte deine Kamera verwenden</value>
+  </data>
+  <data name="LocationRequestTitle" xml:space="preserve">
+    <value>Standortzugriff zulassen?</value>
+  </data>
+  <data name="LocationRequestMessage" xml:space="preserve">
+    <value>{0} möchte auf deinen Standort zugreifen</value>
+  </data>
 </root>

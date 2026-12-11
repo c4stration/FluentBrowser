@@ -1472,6 +1472,22 @@
                 </my:ScrollableListView>
             </Grid>
 
+            <Rectangle
+                x:Name="ChromeShadow"
+                Grid.Row="1"
+                Height="120"
+                Margin="0,0,0,-120"
+                Visibility="Collapsed"
+                VerticalAlignment="Bottom"
+                IsHitTestVisible="False">
+                <Rectangle.Fill>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Offset="0" Color="#46000000" />
+                        <GradientStop Offset="0.25" Color="#00000000" />
+                    </LinearGradientBrush>
+                </Rectangle.Fill>
+            </Rectangle>
+
             <!--  smart, right?  -->
             <Rectangle
                 Grid.Row="1"

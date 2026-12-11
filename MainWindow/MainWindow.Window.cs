@@ -168,13 +168,17 @@ public sealed partial class MainWindow
 
     public void ApplyTabWidth(string width)
     {
+        _compactTabWidth = width == "Compact";
+
         MainTabView.TabWidthMode = width switch
         {
             "Equal" => TabViewWidthMode.Equal,
             "Title" => TabViewWidthMode.SizeToContent,
-            "Compact" => TabViewWidthMode.Compact,
+            "Compact" => TabViewWidthMode.SizeToContent, // hack
             _ => TabViewWidthMode.Equal
         };
+
+        UpdateTabTitles();
     }
 
     private void EnsureBrowserChromeTransform()
@@ -208,7 +212,7 @@ public sealed partial class MainWindow
         {
             To = offset,
             Duration = new Duration(
-                TimeSpan.FromMilliseconds(167)),
+                TimeSpan.FromMilliseconds(167)), // 🫪
             EasingFunction = new CubicEase
             {
                 EasingMode = EasingMode.EaseOut
@@ -235,6 +239,10 @@ public sealed partial class MainWindow
         };
 
         storyboard.Begin();
+
+        ChromeShadow.Visibility = visible && IsChromeAutoHideFullscreen
+            ? Visibility.Visible
+            : Visibility.Collapsed;
     }
 
     private void InitializeFullscreenPointerTracking()
@@ -406,6 +414,7 @@ public sealed partial class MainWindow
 
         BrowserChrome.Visibility = Visibility.Visible;
         FullscreenCaptionButtons.Visibility = Visibility.Collapsed;
+        ChromeShadow.Visibility = Visibility.Collapsed;
         _isRestoringNormalContentLayout = true;
         StopFullscreenPointerTracking();
 
@@ -439,6 +448,7 @@ public sealed partial class MainWindow
     {
         CancelNormalContentLayoutRestore();
         _isRestoringNormalContentLayout = false;
+        ChromeShadow.Visibility = Visibility.Collapsed;
         UpdateFullscreenContentLayout();
 
         SetTitleBar(DragRegion);

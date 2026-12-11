@@ -798,4 +798,34 @@
   <data name="ABSection_SearchSuggestions" xml:space="preserve">
     <value>Sugestii de căutare</value>
   </data>
+  <data name="NotificationRequestMessage" xml:space="preserve">
+    <value>{0} dorește să trimită notificări</value>
+  </data>
+  <data name="NotificationRequestTitle" xml:space="preserve">
+    <value>Permiteți notificările?</value>
+  </data>
+  <data name="Allow" xml:space="preserve">
+    <value>Permiteți</value>
+  </data>
+  <data name="Block" xml:space="preserve">
+    <value>Blocați</value>
+  </data>
+  <data name="MicrophoneRequestTitle" xml:space="preserve">
+    <value>Permiți accesul la microfon?</value>
+  </data>
+  <data name="MicrophoneRequestMessage" xml:space="preserve">
+    <value>{0} dorește să folosească microfonul</value>
+  </data>
+  <data name="CameraRequestTitle" xml:space="preserve">
+    <value>Permiți accesul la cameră?</value>
+  </data>
+  <data name="CameraRequestMessage" xml:space="preserve">
+    <value>{0} dorește să folosească camera</value>
+  </data>
+  <data name="LocationRequestTitle" xml:space="preserve">
+    <value>Permiți accesul la locație?</value>
+  </data>
+  <data name="LocationRequestMessage" xml:space="preserve">
+    <value>{0} dorește să acceseze locația ta</value>
+  </data>
 </root>

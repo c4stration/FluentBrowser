@@ -6,6 +6,7 @@ using System.Diagnostics;
 using Microsoft.ML;
 using Microsoft.ML.Data;
 using Windows.Storage;
+using FluentBrowser.Shared;
 
 namespace FluentBrowser;
 
@@ -32,7 +33,7 @@ internal sealed class SuggestionRanker
     private readonly object _lock = new();
 
     private static readonly string ModelPath =
-        AppDataPaths.SuggestionsFile("SuggestionRanker.zip");
+        Paths.SuggestionsFile("SuggestionRanker.zip");
 
     public SuggestionRanker()
     {

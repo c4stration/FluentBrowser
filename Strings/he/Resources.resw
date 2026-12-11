@@ -812,4 +812,34 @@
   <data name="ABSection_SearchSuggestions" xml:space="preserve">
     <value>הצעות חיפוש</value>
   </data>
+  <data name="NotificationRequestMessage" xml:space="preserve">
+    <value>{0} רוצה לשלוח התראות</value>
+  </data>
+  <data name="NotificationRequestTitle" xml:space="preserve">
+    <value>לאפשר התראות?</value>
+  </data>
+  <data name="Allow" xml:space="preserve">
+    <value>אפשר</value>
+  </data>
+  <data name="Block" xml:space="preserve">
+    <value>חסום</value>
+  </data>
+  <data name="MicrophoneRequestTitle" xml:space="preserve">
+    <value>לאפשר גישה למיקרופון?</value>
+  </data>
+  <data name="MicrophoneRequestMessage" xml:space="preserve">
+    <value>{0} רוצה להשתמש במיקרופון שלך</value>
+  </data>
+  <data name="CameraRequestTitle" xml:space="preserve">
+    <value>לאפשר גישה למצלמה?</value>
+  </data>
+  <data name="CameraRequestMessage" xml:space="preserve">
+    <value>{0} רוצה להשתמש במצלמה שלך</value>
+  </data>
+  <data name="LocationRequestTitle" xml:space="preserve">
+    <value>לאפשר גישה למיקום?</value>
+  </data>
+  <data name="LocationRequestMessage" xml:space="preserve">
+    <value>{0} רוצה לגשת למיקום שלך</value>
+  </data>
 </root>

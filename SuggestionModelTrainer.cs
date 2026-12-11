@@ -1,3 +1,4 @@
+using FluentBrowser.Shared;
 using Microsoft.ML;
 using System;
 using System.Collections.Generic;
@@ -45,9 +46,9 @@ public static class SuggestionModelTrainer
     {
         await SuggestionTrainingLogger.EnsureMessagePackLogsAsync();
 
-        string impressionsPath = AppDataPaths.SuggestionsFile("SuggestionImpressions.msgpack");
+        string impressionsPath = Paths.SuggestionsFile("SuggestionImpressions.msgpack");
 
-        string clicksPath = AppDataPaths.SuggestionsFile("SuggestionClicks.msgpack");
+        string clicksPath = Paths.SuggestionsFile("SuggestionClicks.msgpack");
 
         if (!File.Exists(impressionsPath) ||
             !File.Exists(clicksPath))
@@ -163,9 +164,9 @@ public static class SuggestionModelTrainer
         ITransformer model =
             pipeline.Fit(data);
 
-        string temporaryPath = AppDataPaths.SuggestionsFile("SuggestionRanker.tmp.zip");
+        string temporaryPath = Paths.SuggestionsFile("SuggestionRanker.tmp.zip");
 
-        string modelPath = AppDataPaths.SuggestionsFile("SuggestionRanker.zip");
+        string modelPath = Paths.SuggestionsFile("SuggestionRanker.zip");
 
         await Task.Run(() =>
         {

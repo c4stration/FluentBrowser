@@ -94,7 +94,6 @@
     <None Remove="Controls\AutoCompleteTextBox.xaml" />
     <None Remove="Controls\ScrollableItemsControl.xaml" />
     <None Remove="Controls\ShortcutControl\ShortcutDialogContentControl.xaml" />
-    <None Remove="Pages\AutoCompleteTextBoxPlayground.xaml" />
   </ItemGroup>
   <ItemGroup>
     <Page Update="Pages\CantOpenPage.xaml">
@@ -114,7 +113,7 @@
     <None Update="Controls\ShortcutControl\ShortcutControl.xaml">
       <Generator>MSBuild:Compile</Generator>
     </None>
-    <Page Update="Pages\AutoCompleteTextBoxPlayground.xaml">
+    <Page Update="Pages\CustomControlsPlayground.xaml">
       <Generator>MSBuild:Compile</Generator>
     </Page>
     <Page Update="Pages\StartPage.xaml">

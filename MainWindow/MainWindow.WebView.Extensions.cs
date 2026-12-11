@@ -462,7 +462,7 @@ public sealed partial class MainWindow
         int index)
     {
         string url = "about:blank";
-        string title = browserTab.Title.Text ?? string.Empty;
+        string title = browserTab.Title.Text;
 
         if (browserTab.WebView is WebView2 webView)
         {

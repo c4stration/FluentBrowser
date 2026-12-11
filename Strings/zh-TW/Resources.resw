@@ -798,4 +798,34 @@
   <data name="ABSection_SearchSuggestions" xml:space="preserve">
     <value>搜尋建議</value>
   </data>
+  <data name="NotificationRequestMessage" xml:space="preserve">
+    <value>{0} 想要傳送通知</value>
+  </data>
+  <data name="NotificationRequestTitle" xml:space="preserve">
+    <value>允許傳送通知嗎？</value>
+  </data>
+  <data name="Allow" xml:space="preserve">
+    <value>允許</value>
+  </data>
+  <data name="Block" xml:space="preserve">
+    <value>封鎖</value>
+  </data>
+  <data name="MicrophoneRequestTitle" xml:space="preserve">
+    <value>允許存取麥克風嗎？</value>
+  </data>
+  <data name="MicrophoneRequestMessage" xml:space="preserve">
+    <value>{0}想要使用你的麥克風</value>
+  </data>
+  <data name="CameraRequestTitle" xml:space="preserve">
+    <value>允許存取相機嗎？</value>
+  </data>
+  <data name="CameraRequestMessage" xml:space="preserve">
+    <value>{0}想要使用你的相機</value>
+  </data>
+  <data name="LocationRequestTitle" xml:space="preserve">
+    <value>允許存取位置資訊嗎？</value>
+  </data>
+  <data name="LocationRequestMessage" xml:space="preserve">
+    <value>{0}想要存取你的位置</value>
+  </data>
 </root>

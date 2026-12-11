@@ -1,7 +1,6 @@
 using FluentBrowser.Controls;
 using FluentBrowser.Pages;
 using FluentBrowser.Shared;
-using Microsoft.UI;
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -19,7 +18,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using Windows.System;
 using Windows.UI.Core;
-using Windows.UI.WebUI;
+
+using WinUI3Localizer;
 
 namespace FluentBrowser;
 
@@ -578,7 +578,7 @@ public sealed partial class MainWindow
             core.DocumentTitleChanged += (_, _) =>
             {
                 if (!ReferenceEquals(tab.Content, tab.HistoryPage))
-                    title.Text = core.DocumentTitle;
+                    tab.Title.Text = core.DocumentTitle;
             };
 
             if (webView.Tag is BrowserTab coreTab)
@@ -1078,17 +1078,33 @@ public sealed partial class MainWindow
         };
     }
 
+
+
     private void ConfigurePermissionHandling(
         CoreWebView2 core,
         WebView2 webView)
     {
         core.PermissionRequested += async (_, args) =>
         {
-            if (args.PermissionKind !=
-                CoreWebView2PermissionKind.Notifications)
+            var (title, message) = args.PermissionKind switch
             {
+                CoreWebView2PermissionKind.Notifications =>
+                    ("NotificationRequestTitle", "NotificationRequestMessage"),
+
+                CoreWebView2PermissionKind.Microphone =>
+                    ("MicrophoneRequestTitle", "MicrophoneRequestMessage"),
+
+                CoreWebView2PermissionKind.Camera =>
+                    ("CameraRequestTitle", "CameraRequestMessage"),
+
+                CoreWebView2PermissionKind.Geolocation =>
+                    ("LocationRequestTitle", "LocationRequestMessage"),
+
+                _ => (null, null)
+            };
+
+            if (title is null || message is null)
                 return;
-            }
 
             var deferral = args.GetDeferral();
 
@@ -1096,28 +1112,37 @@ public sealed partial class MainWindow
             {
                 var messageBlock = new TextBlock
                 {
-                    Text = $"{args.Uri} wants to send notifications",
+                    Text = string.Format(
+                        LocalizerExtensions.GetLocalizedString(message),
+                        args.Uri),
                     TextWrapping = TextWrapping.Wrap
                 };
 
-                var dialog = new ContentDialog
+                var dialog = new LightDismissContentDialog
                 {
-                    Title = "Allow notifications?",
+                    Title = LocalizerExtensions.GetLocalizedString(title),
                     Content = messageBlock,
 
-                    PrimaryButtonText = "Allow",
-                    CloseButtonText = "Block",
+                    PrimaryButtonText = LocalizerExtensions.GetLocalizedString("Allow"),
+                    CloseButtonText = LocalizerExtensions.GetLocalizedString("Block"),
 
                     DefaultButton = ContentDialogButton.Primary,
                     XamlRoot = webView.XamlRoot,
                     Style = (Style)Application.Current.Resources["FixedContentDialogStyle"],
                 };
 
+                var respondedWithButton = false;
+
+                dialog.PrimaryButtonClick += (_, _) => respondedWithButton = true;
+                dialog.CloseButtonClick += (_, _) => respondedWithButton = true;
+
                 var result = await dialog.ShowAsync();
 
                 args.State = result == ContentDialogResult.Primary
                     ? CoreWebView2PermissionState.Allow
                     : CoreWebView2PermissionState.Deny;
+
+                args.SavesInProfile = respondedWithButton;
             }
             finally
             {

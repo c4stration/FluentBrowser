@@ -8,13 +8,14 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using FluentBrowser.Shared;
 
 namespace FluentBrowser;
 
 public sealed partial class MainWindow
 {
     private readonly string _browserSessionFile =
-        AppDataPaths.DataFile("BrowserSession.msgpack");
+        Paths.DataFile("BrowserSession.msgpack");
 
     private static readonly MessagePackSerializerOptions _browserSessionOptions =
         StandardResolver.Options.WithSecurity(

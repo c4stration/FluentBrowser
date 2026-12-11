@@ -7,6 +7,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Diagnostics;
+using FluentBrowser.Shared;
 
 namespace FluentBrowser;
 
@@ -18,7 +19,7 @@ public static class SuggestionTrainingLogger
     private static int _flushScheduled;
 
     private static string GetPath(string fileName) =>
-        AppDataPaths.SuggestionsFile(fileName);
+        Paths.SuggestionsFile(fileName);
 
     public static Task LogImpressionAsync(SuggestionImpression impression)
     {

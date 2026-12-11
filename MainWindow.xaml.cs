@@ -137,13 +137,11 @@ public sealed partial class MainWindow : Window
         {
             if (tab.Content is SettingsPage)
             {
-                tab.Title.Text =
-                    LocalizerExtensions.GetLocalizedString("SettingsTitle");
+                tab.Title.Text = LocalizerExtensions.GetLocalizedString("SettingsTitle");
             }
             else if (tab.Content is StartPage)
             {
-                tab.Title.Text =
-                    LocalizerExtensions.GetLocalizedString("StartTitle");
+                tab.Title.Text = LocalizerExtensions.GetLocalizedString("StartTitle");
             }
         }
     }
