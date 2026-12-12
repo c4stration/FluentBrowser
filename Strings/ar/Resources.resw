@@ -840,4 +840,19 @@
   <data name="LocationRequestMessage" xml:space="preserve">
     <value>{0} يريد الوصول إلى موقعك</value>
   </data>
+  <data name="TrackingPrevention.Header" xml:space="preserve">
+    <value>منع التتبع</value>
+  </data>
+  <data name="TrackingPrevention.Description" xml:space="preserve">
+    <value>قيّد وصول أدوات التتبع إلى مساحة تخزين المتصفح وموارد الشبكة للحد من التتبع عبر المواقع</value>
+  </data>
+  <data name="TrackingPreventionLevel_Basic.Content" xml:space="preserve">
+    <value>أساسي</value>
+  </data>
+  <data name="TrackingPreventionLevel_Balanced.Content" xml:space="preserve">
+    <value>متوازن</value>
+  </data>
+  <data name="TrackingPreventionLevel_Strict.Content" xml:space="preserve">
+    <value>صارم</value>
+  </data>
 </root>

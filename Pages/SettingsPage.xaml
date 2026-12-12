@@ -498,6 +498,21 @@
                         </controls:SettingsExpander.Items>
                     </controls:SettingsExpander>
 
+                    <controls:SettingsCard l:Uids.Uid="TrackingPrevention">
+                        <controls:SettingsCard.HeaderIcon>
+                            <PathIcon
+                                Data="{StaticResource TrackingPrevention}"
+                                FlowDirection="LeftToRight"
+                                Foreground="{ThemeResource TextFillColorPrimaryBrush}" />
+                        </controls:SettingsCard.HeaderIcon>
+
+                        <ComboBox x:Name="TrackingPreventionComboBox" SelectionChanged="TrackingPreventionComboBox_SelectionChanged">
+                            <ComboBoxItem l:Uids.Uid="TrackingPreventionLevel_Basic.Content" />
+                            <ComboBoxItem l:Uids.Uid="TrackingPreventionLevel_Balanced.Content" />
+                            <ComboBoxItem l:Uids.Uid="TrackingPreventionLevel_Strict.Content" />
+                        </ComboBox>
+                    </controls:SettingsCard>
+
                     <TextBlock
                         Margin="0,29,0,8"
                         l:Uids.Uid="AdvancedSection"

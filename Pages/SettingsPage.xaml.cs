@@ -74,6 +74,7 @@ public sealed partial class SettingsPage : Page, IDisposable
     public event EventHandler? SearchSuggestionsChanged;
     public event EventHandler? SearchEngineChanged;
     public event EventHandler? FingerprintingProtectionChanged;
+    public event EventHandler? TrackingPreventionChanged;
     private readonly SemaphoreSlim _extensionLoadLock = new(1, 1);
     private int _extensionLoadVersion;
 
@@ -123,6 +124,7 @@ public sealed partial class SettingsPage : Page, IDisposable
         LoadHardwareConcurrencyProtection();
         LoadGeometryProtection();
         LoadBrowserIdentity();
+        LoadTrackingPrevention();
         LoadCustomSites();
         LoadStartupBehavior();
         LoadSearchSuggestions();
@@ -1098,6 +1100,34 @@ public sealed partial class SettingsPage : Page, IDisposable
                 : FingerprintingProtectionService.EdgeBrowserIdentity;
 
         FingerprintingProtectionChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void LoadTrackingPrevention()
+    {
+        TrackingPreventionComboBox.SelectedIndex = TrackingPreventionService.GetLevel() switch
+        {
+            TrackingPreventionService.Basic => 0,
+            TrackingPreventionService.Strict => 2,
+            _ => 1
+        };
+    }
+
+    private void TrackingPreventionComboBox_SelectionChanged(
+        object sender,
+        SelectionChangedEventArgs e)
+    {
+        if (_loadingSettings || TrackingPreventionComboBox.SelectedIndex < 0)
+            return;
+
+        string level = TrackingPreventionComboBox.SelectedIndex switch
+        {
+            0 => TrackingPreventionService.Basic,
+            2 => TrackingPreventionService.Strict,
+            _ => TrackingPreventionService.Balanced
+        };
+
+        _settings.Values[TrackingPreventionService.SettingName] = level;
+        TrackingPreventionChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void LoadSearchSuggestions()

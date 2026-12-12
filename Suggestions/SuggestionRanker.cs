@@ -109,7 +109,7 @@ internal sealed class SuggestionRanker
             .ToList();
     }
 
-    private static SuggestionFeatures CreateFeatures(
+    private static SuggestionTrainingRow CreateFeatures(
         SuggestionCandidate c,
         string query,
         bool isOpenTab)
@@ -119,7 +119,7 @@ internal sealed class SuggestionRanker
         string host = c.Target.Host.ToLowerInvariant();
         string title = (c.Title ?? string.Empty).ToLowerInvariant();
 
-        return new SuggestionFeatures
+        return new SuggestionTrainingRow
         {
             // The persisted LightGBM ranking pipeline retains its training
             // group column. Batch inference still needs a valid group, even
@@ -189,20 +189,6 @@ internal sealed class SuggestionRanker
 
     private void OnModelTrained(object? sender, EventArgs e) => TryLoadModel();
 
-    public sealed class SuggestionFeatures
-    {
-        public uint GroupId { get; set; }
-        public float Label { get; set; }
-        public float BaseScore { get; set; }
-        public float IsHistory { get; set; }
-        public float IsOpenTab { get; set; }
-        public float DisplayLength { get; set; }
-        public float QueryLength { get; set; }
-        public float ExactMatch { get; set; }
-        public float PrefixMatch { get; set; }
-        public float HostPrefix { get; set; }
-        public float TitleContains { get; set; }
-    }
 
     private sealed class SuggestionPrediction
     {

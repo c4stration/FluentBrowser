@@ -83,7 +83,8 @@ namespace FluentBrowser
             {
                 AreBrowserExtensionsEnabled = true,
                 AdditionalBrowserArguments = "--disable-lcd-text --force-color-profile=srgb", // kek
-                ScrollBarStyle = CoreWebView2ScrollbarStyle.FluentOverlay
+                ScrollBarStyle = CoreWebView2ScrollbarStyle.FluentOverlay,
+                EnableTrackingPrevention = true
             };
 
             WebViewEnvironment =

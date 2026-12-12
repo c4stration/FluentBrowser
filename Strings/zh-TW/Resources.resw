@@ -828,4 +828,19 @@
   <data name="LocationRequestMessage" xml:space="preserve">
     <value>{0}想要存取你的位置</value>
   </data>
+  <data name="TrackingPrevention.Header" xml:space="preserve">
+    <value>追蹤防護</value>
+  </data>
+  <data name="TrackingPrevention.Description" xml:space="preserve">
+    <value>限制追蹤器存取瀏覽器儲存空間和網路資源，以減少跨網站追蹤</value>
+  </data>
+  <data name="TrackingPreventionLevel_Basic.Content" xml:space="preserve">
+    <value>基本</value>
+  </data>
+  <data name="TrackingPreventionLevel_Balanced.Content" xml:space="preserve">
+    <value>平衡</value>
+  </data>
+  <data name="TrackingPreventionLevel_Strict.Content" xml:space="preserve">
+    <value>嚴格</value>
+  </data>
 </root>

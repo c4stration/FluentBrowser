@@ -828,4 +828,19 @@
   <data name="LocationRequestMessage" xml:space="preserve">
     <value>{0} dorește să acceseze locația ta</value>
   </data>
+  <data name="TrackingPrevention.Header" xml:space="preserve">
+    <value>Prevenirea urmăririi</value>
+  </data>
+  <data name="TrackingPrevention.Description" xml:space="preserve">
+    <value>Limitează accesul instrumentelor de urmărire la spațiul de stocare al browserului și la resursele de rețea pentru a reduce urmărirea între site-uri</value>
+  </data>
+  <data name="TrackingPreventionLevel_Basic.Content" xml:space="preserve">
+    <value>De bază</value>
+  </data>
+  <data name="TrackingPreventionLevel_Balanced.Content" xml:space="preserve">
+    <value>Echilibrat</value>
+  </data>
+  <data name="TrackingPreventionLevel_Strict.Content" xml:space="preserve">
+    <value>Strict</value>
+  </data>
 </root>

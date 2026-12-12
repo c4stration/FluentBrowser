@@ -1,8 +1,136 @@
 using MessagePack;
 using MessagePack.Formatters;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Media;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Text.Json.Serialization;
 
 namespace FluentBrowser;
+
+[MessagePackObject]
+public sealed class FavoriteWebsite : INotifyPropertyChanged
+{
+    private string _name = string.Empty;
+    private string _url = string.Empty;
+    private ImageSource? _favicon;
+    private ImageSource? _favicon32;
+    private bool _isFolder;
+    private Visibility _dropTargetVisibility = Visibility.Collapsed;
+
+    [Key(0)]
+    public string Name
+    {
+        get => _name;
+        set
+        {
+            if (_name == value)
+                return;
+
+            _name = value;
+            PropertyChanged?.Invoke(
+                this,
+                new PropertyChangedEventArgs(nameof(Name)));
+        }
+    }
+
+    [Key(1)]
+    public string Url
+    {
+        get => _url;
+        set
+        {
+            if (_url == value)
+                return;
+
+            _url = value;
+            PropertyChanged?.Invoke(
+                this,
+                new PropertyChangedEventArgs(nameof(Url)));
+        }
+    }
+
+    [Key(2)]
+    public bool IsFolder
+    {
+        get => _isFolder;
+        set
+        {
+            if (_isFolder == value)
+                return;
+
+            _isFolder = value;
+            PropertyChanged?.Invoke(
+                this,
+                new PropertyChangedEventArgs(nameof(IsFolder)));
+
+            PropertyChanged?.Invoke(
+                this,
+                new PropertyChangedEventArgs(nameof(IsWebsite)));
+        }
+    }
+
+    [Key(3)]
+    public ObservableCollection<FavoriteWebsite> ContainedFavorites { get; set; } = [];
+
+    [IgnoreMember]
+    [JsonIgnore]
+    public Visibility DropTargetVisibility
+    {
+        get => _dropTargetVisibility;
+        set
+        {
+            if (_dropTargetVisibility == value)
+                return;
+
+            _dropTargetVisibility = value;
+            PropertyChanged?.Invoke(
+                this,
+                new PropertyChangedEventArgs(nameof(DropTargetVisibility)));
+        }
+    }
+
+    // i hate winui
+    [IgnoreMember]
+    [JsonIgnore]
+    public bool IsWebsite => !IsFolder;
+
+    [JsonIgnore]
+    [IgnoreMember]
+    public ImageSource? Favicon
+    {
+        get => _favicon;
+        set
+        {
+            if (ReferenceEquals(_favicon, value))
+                return;
+
+            _favicon = value;
+            PropertyChanged?.Invoke(
+                this,
+                new PropertyChangedEventArgs(nameof(Favicon)));
+        }
+    }
+
+    [JsonIgnore]
+    [IgnoreMember]
+    public ImageSource? Favicon32
+    {
+        get => _favicon32;
+        set
+        {
+            if (ReferenceEquals(_favicon32, value))
+                return;
+
+            _favicon32 = value;
+            PropertyChanged?.Invoke(
+                this,
+                new PropertyChangedEventArgs(nameof(Favicon32)));
+        }
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+}
 
 internal sealed class FavoriteWebsiteMessagePackFormatter : IMessagePackFormatter<FavoriteWebsite?>
 {

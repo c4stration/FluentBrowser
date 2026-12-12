@@ -832,4 +832,19 @@
   <data name="LocationRequestMessage" xml:space="preserve">
     <value>{0} が位置情報へのアクセスを求めています</value>
   </data>
+  <data name="TrackingPrevention.Header" xml:space="preserve">
+    <value>トラッキング防止</value>
+  </data>
+  <data name="TrackingPrevention.Description" xml:space="preserve">
+    <value>トラッカーによるブラウザー ストレージとネットワークリソースへのアクセスを制限し、サイトをまたいだ追跡を抑制する</value>
+  </data>
+  <data name="TrackingPreventionLevel_Basic.Content" xml:space="preserve">
+    <value>基本</value>
+  </data>
+  <data name="TrackingPreventionLevel_Balanced.Content" xml:space="preserve">
+    <value>バランス</value>
+  </data>
+  <data name="TrackingPreventionLevel_Strict.Content" xml:space="preserve">
+    <value>厳格</value>
+  </data>
 </root>

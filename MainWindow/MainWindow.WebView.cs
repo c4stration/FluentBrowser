@@ -155,6 +155,7 @@ public sealed partial class MainWindow
             _browserProfile = profile;
 
             ApplyDownloadSettings(profile);
+            TrackingPreventionService.Apply(profile);
 
             profile.AreWebViewScriptApisEnabledForServiceWorkers = true;
 
@@ -518,6 +519,15 @@ public sealed partial class MainWindow
         };
     }
 
+    public void ApplyTrackingPrevention()
+    {
+        CoreWebView2Profile? profile = GetBrowserProfile();
+        if (profile is null)
+            return;
+
+        TrackingPreventionService.Apply(profile);
+    }
+
     private void ConfigureWebView(
         BrowserTab tab,
         WebView2 webView,
@@ -547,6 +557,7 @@ public sealed partial class MainWindow
             _ = _fingerprintingProtection.AttachAsync(core);
 
             ApplyDownloadSettings(core.Profile);
+            TrackingPreventionService.Apply(core.Profile);
 
             _browserProfile = core.Profile;
             _browserProfileReady.TrySetResult(core.Profile);

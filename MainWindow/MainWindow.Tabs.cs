@@ -1032,6 +1032,11 @@ public sealed partial class MainWindow
             await ApplyFingerprintingProtectionAsync();
         };
 
+        settingsPage.TrackingPreventionChanged += (_, _) =>
+        {
+            ApplyTrackingPrevention();
+        };
+
         settingsPage.SearchEngineChanged += (_, _) =>
         {
             CancelSuggestionRequest();

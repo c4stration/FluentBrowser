@@ -855,4 +855,19 @@
   <data name="LocationRequestMessage" xml:space="preserve">
     <value>{0} wants to access your location</value>
   </data>
+  <data name="TrackingPrevention.Header" xml:space="preserve">
+    <value>Tracking prevention</value>
+  </data>
+  <data name="TrackingPrevention.Description" xml:space="preserve">
+    <value>Prevent trackers from accessing browser storage and network resources to limit cross-site tracking</value>
+  </data>
+  <data name="TrackingPreventionLevel_Basic.Content" xml:space="preserve">
+    <value>Basic</value>
+  </data>
+  <data name="TrackingPreventionLevel_Balanced.Content" xml:space="preserve">
+    <value>Balanced</value>
+  </data>
+  <data name="TrackingPreventionLevel_Strict.Content" xml:space="preserve">
+    <value>Strict</value>
+  </data>
 </root>

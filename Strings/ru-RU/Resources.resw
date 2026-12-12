@@ -842,4 +842,19 @@
   <data name="LocationRequestMessage" xml:space="preserve">
     <value>{0} хочет получить доступ к вашему местоположению</value>
   </data>
+  <data name="TrackingPrevention.Header" xml:space="preserve">
+    <value>Защита от отслеживания</value>
+  </data>
+  <data name="TrackingPrevention.Description" xml:space="preserve">
+    <value>Ограничьте доступ трекеров к хранилищу браузера и сетевым ресурсам, чтобы ограничить отслеживание между сайтами</value>
+  </data>
+  <data name="TrackingPreventionLevel_Basic.Content" xml:space="preserve">
+    <value>Базовая</value>
+  </data>
+  <data name="TrackingPreventionLevel_Balanced.Content" xml:space="preserve">
+    <value>Сбалансированная</value>
+  </data>
+  <data name="TrackingPreventionLevel_Strict.Content" xml:space="preserve">
+    <value>Строгая</value>
+  </data>
 </root>

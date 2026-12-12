@@ -1,5 +1,18 @@
-﻿using MessagePack;
+using MessagePack;
 using System;
+
+namespace FluentBrowser;
+
+[MessagePackObject]
+public sealed class SuggestionClick
+{
+    [Key(0)]
+    public string GroupId { get; init; } = "";
+    [Key(1)]
+    public string CandidateId { get; init; } = "";
+    [Key(2)]
+    public DateTimeOffset Timestamp { get; init; }
+}
 
 [MessagePackObject]
 public sealed class SuggestionImpression
@@ -39,4 +52,21 @@ public sealed class SuggestionImpression
 
     [Key(15)]
     public DateTimeOffset Timestamp { get; init; }
+}
+
+public sealed class SuggestionTrainingRow
+{
+    public uint GroupId { get; set; }
+
+    public float Label { get; set; }
+
+    public float BaseScore { get; set; }
+    public float IsHistory { get; set; }
+    public float IsOpenTab { get; set; }
+    public float DisplayLength { get; set; }
+    public float QueryLength { get; set; }
+    public float ExactMatch { get; set; }
+    public float PrefixMatch { get; set; }
+    public float HostPrefix { get; set; }
+    public float TitleContains { get; set; }
 }

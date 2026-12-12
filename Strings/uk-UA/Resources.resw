@@ -843,4 +843,19 @@
   <data name="LocationRequestMessage" xml:space="preserve">
     <value>{0} хоче отримати доступ до вашого місцезнаходження</value>
   </data>
+  <data name="TrackingPrevention.Header" xml:space="preserve">
+    <value>Запобігання відстеженню</value>
+  </data>
+  <data name="TrackingPrevention.Description" xml:space="preserve">
+    <value>Обмежте доступ трекерів до сховища браузера та мережевих ресурсів, щоб обмежити міжсайтове стеження</value>
+  </data>
+  <data name="TrackingPreventionLevel_Basic.Content" xml:space="preserve">
+    <value>Базовий</value>
+  </data>
+  <data name="TrackingPreventionLevel_Balanced.Content" xml:space="preserve">
+    <value>Збалансований</value>
+  </data>
+  <data name="TrackingPreventionLevel_Strict.Content" xml:space="preserve">
+    <value>Суворий</value>
+  </data>
 </root>

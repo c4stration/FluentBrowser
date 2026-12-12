@@ -842,4 +842,19 @@
   <data name="LocationRequestMessage" xml:space="preserve">
     <value>{0} ต้องการที่จะเข้าถึงตำแหน่งที่ตั้งของคุณ</value>
   </data>
+  <data name="TrackingPrevention.Header" xml:space="preserve">
+    <value>การป้องกันการติดตาม</value>
+  </data>
+  <data name="TrackingPrevention.Description" xml:space="preserve">
+    <value>จำกัดการเข้าถึงพื้นที่จัดเก็บข้อมูลของเบราว์เซอร์และทรัพยากรเครือข่ายของตัวติดตาม เพื่อลดการติดตามข้ามเว็บไซต์</value>
+  </data>
+  <data name="TrackingPreventionLevel_Basic.Content" xml:space="preserve">
+    <value>พื้นฐาน</value>
+  </data>
+  <data name="TrackingPreventionLevel_Balanced.Content" xml:space="preserve">
+    <value>สมดุล</value>
+  </data>
+  <data name="TrackingPreventionLevel_Strict.Content" xml:space="preserve">
+    <value>เข้มงวด</value>
+  </data>
 </root>

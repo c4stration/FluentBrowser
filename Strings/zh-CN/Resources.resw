@@ -832,4 +832,19 @@
   <data name="LocationRequestMessage" xml:space="preserve">
     <value>{0}想要访问你的位置</value>
   </data>
+  <data name="TrackingPrevention.Header" xml:space="preserve">
+    <value>跟踪防护</value>
+  </data>
+  <data name="TrackingPrevention.Description" xml:space="preserve">
+    <value>限制跟踪器访问浏览器存储空间和网络资源，以减少跨网站跟踪</value>
+  </data>
+  <data name="TrackingPreventionLevel_Basic.Content" xml:space="preserve">
+    <value>基本</value>
+  </data>
+  <data name="TrackingPreventionLevel_Balanced.Content" xml:space="preserve">
+    <value>平衡</value>
+  </data>
+  <data name="TrackingPreventionLevel_Strict.Content" xml:space="preserve">
+    <value>严格</value>
+  </data>
 </root>

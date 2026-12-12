@@ -828,4 +828,19 @@
   <data name="LocationRequestMessage" xml:space="preserve">
     <value>{0}에서 사용자의 위치에 액세스하려고 합니다</value>
   </data>
+  <data name="TrackingPrevention.Header" xml:space="preserve">
+    <value>추적 방지</value>
+  </data>
+  <data name="TrackingPrevention.Description" xml:space="preserve">
+    <value>사이트 간 추적을 제한하려면 추적기의 브라우저 저장소 및 네트워크 리소스 액세스를 제한하세요</value>
+  </data>
+  <data name="TrackingPreventionLevel_Basic.Content" xml:space="preserve">
+    <value>기본</value>
+  </data>
+  <data name="TrackingPreventionLevel_Balanced.Content" xml:space="preserve">
+    <value>균형</value>
+  </data>
+  <data name="TrackingPreventionLevel_Strict.Content" xml:space="preserve">
+    <value>엄격</value>
+  </data>
 </root>

@@ -843,4 +843,19 @@
   <data name="LocationRequestMessage" xml:space="preserve">
     <value>{0} möchte auf deinen Standort zugreifen</value>
   </data>
+  <data name="TrackingPrevention.Header" xml:space="preserve">
+    <value>Tracking-Schutz</value>
+  </data>
+  <data name="TrackingPrevention.Description" xml:space="preserve">
+    <value>Beschränke den Zugriff von Trackern auf den Browserspeicher und Netzwerkressourcen, um websiteübergreifendes Tracking einzuschränken</value>
+  </data>
+  <data name="TrackingPreventionLevel_Basic.Content" xml:space="preserve">
+    <value>Einfach</value>
+  </data>
+  <data name="TrackingPreventionLevel_Balanced.Content" xml:space="preserve">
+    <value>Ausgewogen</value>
+  </data>
+  <data name="TrackingPreventionLevel_Strict.Content" xml:space="preserve">
+    <value>Streng</value>
+  </data>
 </root>

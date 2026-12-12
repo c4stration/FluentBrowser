@@ -842,4 +842,19 @@
   <data name="LocationRequestMessage" xml:space="preserve">
     <value>{0} רוצה לגשת למיקום שלך</value>
   </data>
+  <data name="TrackingPrevention.Header" xml:space="preserve">
+    <value>מניעת מעקב</value>
+  </data>
+  <data name="TrackingPrevention.Description" xml:space="preserve">
+    <value>הגבל את הגישה של עוקבים לאחסון הדפדפן ולמשאבי הרשת כדי לצמצם מעקב בין אתרים</value>
+  </data>
+  <data name="TrackingPreventionLevel_Basic.Content" xml:space="preserve">
+    <value>בסיסי</value>
+  </data>
+  <data name="TrackingPreventionLevel_Balanced.Content" xml:space="preserve">
+    <value>מאוזן</value>
+  </data>
+  <data name="TrackingPreventionLevel_Strict.Content" xml:space="preserve">
+    <value>קפדני</value>
+  </data>
 </root>
