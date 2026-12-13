@@ -900,70 +900,61 @@
 
                                                         <ListView.ItemTemplate>
                                                             <DataTemplate>
-                                                                <Grid Margin="-16,3,-12,0">
-                                                                    <Border
-                                                                        Padding="12"
-                                                                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                                                                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                                                                        BorderThickness="1"
-                                                                        CornerRadius="{ThemeResource ControlCornerRadius}" />
+                                                                <Button
+                                                                    Margin="-16,3,-12,0"
+                                                                    Padding="12"
+                                                                    HorizontalAlignment="Stretch"
+                                                                    HorizontalContentAlignment="Stretch"
+                                                                    VerticalContentAlignment="Stretch"
+                                                                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                                                    Click="ExtensionButton_Click"
+                                                                    IsHitTestVisible="{Binding HasPopup}">
 
-                                                                    <Button
-                                                                        Padding="12"
-                                                                        HorizontalAlignment="Stretch"
-                                                                        HorizontalContentAlignment="Stretch"
-                                                                        VerticalContentAlignment="Stretch"
-                                                                        Background="Transparent"
-                                                                        BorderThickness="0"
-                                                                        Click="ExtensionButton_Click"
-                                                                        Style="{StaticResource AppBarButtonStyle}">
+                                                                    <Grid>
+                                                                        <Grid.ColumnDefinitions>
+                                                                            <ColumnDefinition Width="36" />
+                                                                            <ColumnDefinition Width="*" />
+                                                                            <ColumnDefinition Width="Auto" />
+                                                                        </Grid.ColumnDefinitions>
 
-                                                                        <Grid>
-                                                                            <Grid.ColumnDefinitions>
-                                                                                <ColumnDefinition Width="36" />
-                                                                                <ColumnDefinition Width="*" />
-                                                                                <ColumnDefinition Width="Auto" />
-                                                                            </Grid.ColumnDefinitions>
+                                                                        <ContentControl
+                                                                            Width="36"
+                                                                            Height="36"
+                                                                            HorizontalAlignment="Center"
+                                                                            VerticalAlignment="Center"
+                                                                            HorizontalContentAlignment="Center"
+                                                                            VerticalContentAlignment="Center"
+                                                                            Content="{Binding Icon}" />
 
-                                                                            <ContentControl
-                                                                                Width="36"
-                                                                                Height="36"
-                                                                                HorizontalAlignment="Center"
-                                                                                VerticalAlignment="Center"
-                                                                                HorizontalContentAlignment="Center"
-                                                                                VerticalContentAlignment="Center"
-                                                                                Content="{Binding Icon}" />
+                                                                        <TextBlock
+                                                                            Grid.Column="1"
+                                                                            Margin="14,0,12,0"
+                                                                            VerticalAlignment="Center"
+                                                                            Text="{Binding Name}"
+                                                                            TextTrimming="CharacterEllipsis" />
 
-                                                                            <TextBlock
-                                                                                Grid.Column="1"
-                                                                                Margin="14,0,12,0"
-                                                                                VerticalAlignment="Center"
-                                                                                Text="{Binding Name}"
-                                                                                TextTrimming="CharacterEllipsis" />
+                                                                        <ToggleSwitch
+                                                                            Grid.Column="2"
+                                                                            Margin="32,0,-106,0"
+                                                                            VerticalAlignment="Center"
+                                                                            Loaded="ExtensionToggle_Loaded"
+                                                                            OffContent=""
+                                                                            OnContent="" />
 
-                                                                            <ToggleSwitch
-                                                                                Grid.Column="2"
-                                                                                Margin="32,0,-106,0"
-                                                                                VerticalAlignment="Center"
-                                                                                Loaded="ExtensionToggle_Loaded"
-                                                                                OffContent=""
-                                                                                OnContent="" />
-
-                                                                            <Grid.ContextFlyout>
-                                                                                <MenuFlyout>
-                                                                                    <MenuFlyoutItem
-                                                                                        Click="ExtensionRemove_Click"
-                                                                                        Tag="{Binding ExtensionId}"
-                                                                                        Text="Remove">
-                                                                                        <MenuFlyoutItem.Icon>
-                                                                                            <FontIcon Glyph="&#xE894;" />
-                                                                                        </MenuFlyoutItem.Icon>
-                                                                                    </MenuFlyoutItem>
-                                                                                </MenuFlyout>
-                                                                            </Grid.ContextFlyout>
-                                                                        </Grid>
-                                                                    </Button>
-                                                                </Grid>
+                                                                        <Grid.ContextFlyout>
+                                                                            <MenuFlyout>
+                                                                                <MenuFlyoutItem
+                                                                                    Click="ExtensionRemove_Click"
+                                                                                    Tag="{Binding ExtensionId}"
+                                                                                    Text="Remove">
+                                                                                    <MenuFlyoutItem.Icon>
+                                                                                        <FontIcon Glyph="&#xE894;" />
+                                                                                    </MenuFlyoutItem.Icon>
+                                                                                </MenuFlyoutItem>
+                                                                            </MenuFlyout>
+                                                                        </Grid.ContextFlyout>
+                                                                    </Grid>
+                                                                </Button>
                                                             </DataTemplate>
                                                         </ListView.ItemTemplate>
                                                     </ListView>
@@ -1477,9 +1468,9 @@
                 Grid.Row="1"
                 Height="120"
                 Margin="0,0,0,-120"
-                Visibility="Collapsed"
                 VerticalAlignment="Bottom"
-                IsHitTestVisible="False">
+                IsHitTestVisible="False"
+                Visibility="Collapsed">
                 <Rectangle.Fill>
                     <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
                         <GradientStop Offset="0" Color="#46000000" />

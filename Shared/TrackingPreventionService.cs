@@ -1,4 +1,6 @@
 using Microsoft.Web.WebView2.Core;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
 using Windows.Storage;
 
 namespace FluentBrowser.Shared;
@@ -31,8 +33,17 @@ internal static class TrackingPreventionService
         };
     }
 
-    public static void Apply(CoreWebView2Profile profile, string? level = null)
+    public static bool Apply(CoreWebView2Profile profile, string? level = null)
     {
-        profile.PreferredTrackingPreventionLevel = GetCoreLevel(level);
+        try
+        {
+            profile.PreferredTrackingPreventionLevel = GetCoreLevel(level);
+            return true;
+        }
+        catch (COMException ex)
+        {
+            Debug.WriteLine($"failed to apply tracking prevention level: {ex}");
+            return false;
+        }
     }
 }

@@ -557,43 +557,15 @@ public sealed partial class MainWindow
 
             JsonElement manifest = document.RootElement;
 
-            string? popupPath = null;
-
-            foreach (string key in new[]
-            {
-            "action",
-            "browser_action",
-            "page_action"
-        })
-            {
-                if (!manifest.TryGetProperty(
-                        key,
-                        out JsonElement action))
-                {
-                    continue;
-                }
-
-                if (action.TryGetProperty(
-                        "default_popup",
-                        out JsonElement popup) &&
-                    popup.ValueKind == JsonValueKind.String)
-                {
-                    popupPath = popup.GetString();
-                    break;
-                }
-            }
+            string? popupPath = GetExtensionPopupPath(manifest);
 
             if (string.IsNullOrWhiteSpace(popupPath))
                 return;
 
-            popupPath = popupPath.Replace('\\', '/').TrimStart('/');
-
-            string popupFile =
-                Path.GetFullPath(
-                    Path.Combine(extensionPath, popupPath));
-
-            if (!File.Exists(popupFile))
+            if (!ExtensionPopupExists(extensionPath, popupPath))
                 return;
+
+            popupPath = popupPath.Replace('\\', '/').TrimStart('/');
 
             await ExtensionWebView.EnsureCoreWebView2Async(
                 App.WebViewEnvironment);
@@ -802,6 +774,63 @@ public sealed partial class MainWindow
         ExtensionsBackButton.Visibility = Visibility.Collapsed;
         ExtensionsTextBlock.Visibility = Visibility.Visible;
         ExtensionsList.Visibility = Visibility.Visible;
+    }
+
+    private static string? GetExtensionPopupPath(
+        JsonElement manifest)
+    {
+        foreach (string key in new[]
+        {
+            "action",
+            "browser_action",
+            "page_action"
+        })
+        {
+            if (!manifest.TryGetProperty(
+                    key,
+                    out JsonElement action))
+            {
+                continue;
+            }
+
+            if (action.TryGetProperty(
+                    "default_popup",
+                    out JsonElement popup) &&
+                popup.ValueKind == JsonValueKind.String)
+            {
+                return popup.GetString();
+            }
+        }
+
+        return null;
+    }
+
+    private static bool ExtensionPopupExists(
+        string? extensionPath,
+        string? popupPath)
+    {
+        if (string.IsNullOrWhiteSpace(extensionPath) ||
+            string.IsNullOrWhiteSpace(popupPath))
+        {
+            return false;
+        }
+
+        try
+        {
+            string relativePath =
+                popupPath.Replace('\\', '/').TrimStart('/');
+
+            string fullPath = Path.GetFullPath(
+                Path.Combine(extensionPath, relativePath));
+
+            return File.Exists(fullPath);
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine(
+                $"Failed to resolve extension popup path: {ex}");
+            return false;
+        }
     }
 
     private static bool IsInsideToggleSwitch(

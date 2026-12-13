@@ -202,6 +202,7 @@ public sealed partial class MainWindow
                     $"ExtensionPath_{extension.Id}";
 
                 string? iconPath = null;
+                bool hasPopup = false;
 
                 if (_settings.Values[key] is string extensionPath &&
                     Directory.Exists(extensionPath))
@@ -226,6 +227,12 @@ public sealed partial class MainWindow
                                 GetBestExtensionIconPath(
                                     extensionPath,
                                     document.RootElement);
+
+                            hasPopup =
+                                ExtensionPopupExists(
+                                    extensionPath,
+                                    GetExtensionPopupPath(
+                                        document.RootElement));
                         }
                         catch (Exception ex)
                         {
@@ -267,6 +274,7 @@ public sealed partial class MainWindow
                         extension.Id,
                         extension.Name,
                         extension.IsEnabled,
+                        hasPopup,
                         iconContainer));
             }
 
@@ -519,13 +527,29 @@ public sealed partial class MainWindow
         };
     }
 
-    public void ApplyTrackingPrevention()
+    public async void ApplyTrackingPrevention()
     {
         CoreWebView2Profile? profile = GetBrowserProfile();
         if (profile is null)
             return;
 
-        TrackingPreventionService.Apply(profile);
+        if (TrackingPreventionService.Apply(profile))
+            return;
+
+        for (int attempt = 1; attempt <= 3; attempt++)
+        {
+            await Task.Delay(
+                TimeSpan.FromMilliseconds(150 * attempt));
+
+            profile = GetBrowserProfile();
+            if (profile is null)
+                return;
+
+            if (TrackingPreventionService.Apply(profile))
+                return;
+        }
+
+        Debug.WriteLine("failed to apply tracking prevention level after retries");
     }
 
     private void ConfigureWebView(
@@ -1520,6 +1544,7 @@ public sealed class ExtensionListItem : System.ComponentModel.INotifyPropertyCha
 {
     public string ExtensionId { get; }
     public string Name { get; }
+    public bool HasPopup { get; }
 
     private bool _isEnabled;
 
@@ -1549,11 +1574,13 @@ public sealed class ExtensionListItem : System.ComponentModel.INotifyPropertyCha
         string extensionId,
         string name,
         bool isEnabled,
+        bool hasPopup,
         UIElement icon)
     {
         ExtensionId = extensionId;
         Name = name;
         _isEnabled = isEnabled;
+        HasPopup = hasPopup;
         Icon = icon;
     }
 }
