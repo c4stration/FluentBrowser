@@ -3,6 +3,7 @@ name: Build FluentBrowser
 on:
   release:
     types: [published]
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -40,7 +41,7 @@ jobs:
       - name: Prepare package version
         shell: pwsh
         env:
-          TAG_NAME: ${{ github.event.release.tag_name }}
+          TAG_NAME: ${{ github.event.release.tag_name || '0.0.0.1' }}
         run: |
           if ($env:TAG_NAME -notmatch '^v?(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?$') {
             throw "Release tag must look like v1.2.3 or v1.2.3.4"
@@ -128,6 +129,7 @@ jobs:
             Out-Null
 
       - name: Generate App Installer file
+        if: github.event_name == 'release'
         shell: pwsh
         run: |
           $appInstaller = @"
@@ -156,7 +158,18 @@ jobs:
           $appInstaller |
             Set-Content "$env:GITHUB_WORKSPACE/artifacts/FluentBrowser.appinstaller" -Encoding utf8
 
+      - name: Upload build artifacts
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: FluentBrowser-x64
+          path: |
+            artifacts/FluentBrowser.msix
+            artifacts/FluentBrowser.cer
+          if-no-files-found: error
+
       - name: Upload release assets
+        if: github.event_name == 'release'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.release.tag_name }}
