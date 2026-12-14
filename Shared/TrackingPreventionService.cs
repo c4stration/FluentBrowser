@@ -15,7 +15,7 @@ internal static class TrackingPreventionService
 
     public static string GetLevel()
     {
-        return ApplicationData.Current.LocalSettings.Values[SettingName] as string switch
+        return (ApplicationData.Current.LocalSettings.Values[SettingName] as string) switch
         {
             Basic => Basic,
             Strict => Strict,
