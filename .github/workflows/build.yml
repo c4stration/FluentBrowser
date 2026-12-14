@@ -66,36 +66,86 @@ jobs:
           }
 
           $pfxPath = Join-Path $env:RUNNER_TEMP "FluentBrowser.pfx"
-          [IO.File]::WriteAllBytes(
-            $pfxPath,
-            [Convert]::FromBase64String($env:PFX_BASE64)
+          [IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:PFX_BASE64))
+
+          $password = ConvertTo-SecureString $env:PFX_PASSWORD -AsPlainText -Force
+          $importedCertificates = @(
+            Import-PfxCertificate -FilePath $pfxPath -CertStoreLocation Cert:\CurrentUser\My -Password $password
           )
 
-          "PFX_PATH=$pfxPath" >> $env:GITHUB_ENV
+          $certificate = $importedCertificates |
+            Where-Object {
+              $_.HasPrivateKey -and $_.Subject -ceq "CN=nooby"
+            } |
+            Select-Object -First 1
+
+          if (-not $certificate) {
+            throw "The signing PFX must contain a private-key certificate with subject CN=nooby."
+          }
+
+          $now = Get-Date
+          if ($certificate.NotBefore -gt $now -or $certificate.NotAfter -le $now) {
+            throw "The signing certificate is not currently valid."
+          }
+
+          $ekuExtension = $certificate.Extensions |
+            Where-Object { $_.Oid.Value -eq "2.5.29.37" } |
+            Select-Object -First 1
+
+          if ($ekuExtension) {
+            $eku = [System.Security.Cryptography.X509Certificates.X509EnhancedKeyUsageExtension]::new($ekuExtension, $ekuExtension.Critical)
+            $hasCodeSigningUsage = $false
+
+            foreach ($usage in $eku.EnhancedKeyUsages) {
+              if ($usage.Value -eq "1.3.6.1.5.5.7.3.3") {
+                $hasCodeSigningUsage = $true
+                break
+              }
+            }
+
+            if (-not $hasCodeSigningUsage) {
+              throw "The signing certificate does not allow code signing."
+            }
+          }
+
+          $keyUsageExtension = $certificate.Extensions |
+            Where-Object { $_.Oid.Value -eq "2.5.29.15" } |
+            Select-Object -First 1
+
+          if ($keyUsageExtension) {
+            $keyUsage = [System.Security.Cryptography.X509Certificates.X509KeyUsageExtension]::new($keyUsageExtension, $keyUsageExtension.Critical)
+
+            if (($keyUsage.KeyUsages -band [System.Security.Cryptography.X509Certificates.X509KeyUsageFlags]::DigitalSignature) -eq [System.Security.Cryptography.X509Certificates.X509KeyUsageFlags]::None) {
+              throw "The signing certificate does not allow digital signatures."
+            }
+          }
+
+          "PACKAGE_CERT_THUMBPRINT=$($certificate.Thumbprint)" >> $env:GITHUB_ENV
+          Remove-Item $pfxPath -Force
 
       - name: Build MSIX package
         shell: pwsh
-        env:
-          PFX_PASSWORD: ${{ secrets.WINDOWS_PFX_PASSWORD }}
         run: |
           $packageDir = Join-Path $env:GITHUB_WORKSPACE "artifacts"
           New-Item -ItemType Directory -Force -Path $packageDir | Out-Null
 
-          msbuild "src/FluentBrowser/FluentBrowser.csproj" `
-            /restore `
-            /p:Configuration=Release `
-            /p:Platform=x64 `
-            /p:RuntimeIdentifier=win-x64 `
-            /p:AppxPackageDir="$packageDir/" `
-            /p:AppxPackageSigningEnabled=true `
-            /p:PackageCertificateKeyFile="$env:PFX_PATH" `
-            /p:PackageCertificatePassword="$env:PFX_PASSWORD" `
-            /p:AppxPackageVersion="$env:PACKAGE_VERSION" `
-            /p:AppxBundle=Never `
-            /p:UapAppxPackageBuildMode=SideloadOnly `
-            /p:PublishTrimmed=false `
-            /p:PublishReadyToRun=false `
-            /p:GenerateAppxPackageOnBuild=true
+          $msbuildArguments = @(
+            "/restore"
+            "/p:Configuration=Release"
+            "/p:Platform=x64"
+            "/p:RuntimeIdentifier=win-x64"
+            "/p:AppxPackageDir=$packageDir/"
+            "/p:AppxPackageSigningEnabled=true"
+            "/p:PackageCertificateThumbprint=$env:PACKAGE_CERT_THUMBPRINT"
+            "/p:AppxPackageVersion=$env:PACKAGE_VERSION"
+            "/p:AppxBundle=Never"
+            "/p:UapAppxPackageBuildMode=SideloadOnly"
+            "/p:PublishTrimmed=false"
+            "/p:PublishReadyToRun=false"
+            "/p:GenerateAppxPackageOnBuild=true"
+          )
+
+          & msbuild "src/FluentBrowser/FluentBrowser.csproj" @msbuildArguments
 
           if ($LASTEXITCODE -ne 0) {
             throw "MSIX build failed."
@@ -112,21 +162,9 @@ jobs:
 
       - name: Export public certificate
         shell: pwsh
-        env:
-          PFX_PASSWORD: ${{ secrets.WINDOWS_PFX_PASSWORD }}
         run: |
-          $password = ConvertTo-SecureString `
-            $env:PFX_PASSWORD -AsPlainText -Force
-
-          $cert = Import-PfxCertificate `
-            -FilePath "$env:PFX_PATH" `
-            -CertStoreLocation Cert:\CurrentUser\My `
-            -Password $password
-
-          Export-Certificate `
-            -Cert $cert `
-            -FilePath "$env:GITHUB_WORKSPACE/artifacts/FluentBrowser.cer" |
-            Out-Null
+          $certificate = Get-Item "Cert:\CurrentUser\My\$env:PACKAGE_CERT_THUMBPRINT"
+          Export-Certificate -Cert $certificate -FilePath "$env:GITHUB_WORKSPACE/artifacts/FluentBrowser.cer" | Out-Null
 
       - name: Generate App Installer file
         if: github.event_name == 'release'
