@@ -7,9 +7,9 @@ namespace FluentBrowser;
 public sealed class SuggestionClick
 {
     [Key(0)]
-    public string GroupId { get; init; } = "";
+    public string GroupId { get; set; } = "";
     [Key(1)]
-    public string CandidateId { get; init; } = "";
+    public string CandidateId { get; set; } = "";
     [Key(2)]
     public DateTimeOffset Timestamp { get; init; }
 }
@@ -18,15 +18,15 @@ public sealed class SuggestionClick
 public sealed class SuggestionImpression
 {
     [Key(0)]
-    public string GroupId { get; init; } = "";
+    public string GroupId { get; set; } = "";
     [Key(1)]
-    public string Query { get; init; } = "";
+    public string Query { get; set; } = "";
     [Key(2)]
-    public string CandidateId { get; init; } = "";
+    public string CandidateId { get; set; } = "";
     [Key(3)]
-    public string Display { get; init; } = "";
+    public string Display { get; set; } = "";
     [Key(4)]
-    public string Uri { get; init; } = "";
+    public string Uri { get; set; } = "";
 
     [Key(5)]
     public int Position { get; init; }
