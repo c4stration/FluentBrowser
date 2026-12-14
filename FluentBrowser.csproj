@@ -51,7 +51,7 @@
     <PackageReference Include="Microsoft.Graphics.Win2D" Version="1.4.0" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.2705" />
-    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.4.0" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.5.4-experimental" />
     <PackageReference Include="Rh.MessageFormat" Version="1.2.0" />
     <ProjectReference Include="..\..\WinUI3Localizer\WinUI3Localizer\WinUI3Localizer.csproj" />
     <PackageReference Include="Microsoft.ML" Version="6.0.0" />

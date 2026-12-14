@@ -1,4 +1,4 @@
-using FluentBrowser.Pages;
+﻿using FluentBrowser.Pages;
 
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -769,6 +769,8 @@ public sealed partial class MainWindow
             },
             IsHitTestVisible = true
         };
+
+        SetAudioButtonForeground(audioButton, muted: false);
 
         Grid.SetColumn(iconGrid, 0);
         Grid.SetColumn(title, 2);

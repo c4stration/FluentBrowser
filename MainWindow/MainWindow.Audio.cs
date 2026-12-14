@@ -1,7 +1,6 @@
-using Microsoft.UI.Input;
+﻿using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Media;
 using Microsoft.Web.WebView2.Core;
 
 using System;
@@ -44,6 +43,15 @@ public sealed partial class MainWindow
             UpdateTabAudioButton(audioButton, core);
             UpdateAudioButton();
         };
+    }
+
+    private static void SetAudioButtonForeground(Button button, bool muted)
+    {
+        button.SetThemeResourceBinding(
+            Control.ForegroundProperty,
+            muted
+                ? "TextControlButtonForeground"
+                : "AccentFillColorDefaultBrush");
     }
 
     private void CancelTabAudio(WebView2 webView)
@@ -100,9 +108,7 @@ public sealed partial class MainWindow
             UpdateTabAudioButton(audioButton, core);
             UpdateAudioButton();
         }
-        catch (OperationCanceledException)
-        {
-        }
+        catch (OperationCanceledException) { }
     }
 
     private void AudioToggleButton_Click(
@@ -352,15 +358,12 @@ public sealed partial class MainWindow
 
         SetAddressBarTrailingButtonVisible(AudioToggleButton, show);
 
+        SetAudioButtonForeground(AudioToggleButton, muted);
+
         if (!show)
             return;
 
         AudioToggleButton.Content = muted ? "\uE74F" : "\uE767";
-        AudioToggleButton.Foreground =
-            (Brush)Application.Current.Resources[
-                muted
-                    ? "TextControlButtonForeground"
-                    : "AccentTextFillColorPrimaryBrush"];
     }
 
     private void UpdateTabAudioButton(
@@ -376,11 +379,7 @@ public sealed partial class MainWindow
         if (button.Content is FontIcon icon)
             icon.Glyph = core.IsMuted ? "\uE74F" : "\uE767";
 
-        button.Foreground =
-            (Brush)Application.Current.Resources[
-                core.IsMuted
-                    ? "TextControlButtonForeground"
-                    : "AccentTextFillColorPrimaryBrush"];
+        SetAudioButtonForeground(button, core.IsMuted);
     }
 
     private void ConfigureMediaAndPageHandlers(
