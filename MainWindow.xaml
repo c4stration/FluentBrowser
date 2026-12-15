@@ -34,7 +34,6 @@
         </Grid.RowDefinitions>
 
         <Grid x:Name="BrowserChrome" Canvas.ZIndex="1">
-
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
@@ -1505,51 +1504,56 @@
         <!--  CURRENT TAB CONTENT  -->
         <ContentPresenter x:Name="CurrentTabContent" Grid.Row="1" />
 
-        <TeachingTip
-            x:Name="FindOnPageTeachingTip"
-            Width="550"
-            MaxWidth="Infinity"
-            Closed="FindOnPageTeachingTip_Closed"
-            IsLightDismissEnabled="False"
-            PlacementMargin="69"
-            PreferredPlacement="Top"
-            Style="{StaticResource TeachingTipStyleWithoutCloseButton}">
+        <StackPanel
+            x:Name="FindPanel"
+            Grid.Row="1"
+            Margin="8,8,24,8"
+            Padding="4,8"
+            HorizontalAlignment="Right"
+            VerticalAlignment="Top"
+            Background="{ThemeResource FlyoutPresenterBackground}"
+            BorderBrush="{ThemeResource FlyoutBorderThemeBrush}"
+            BorderThickness="{ThemeResource FlyoutBorderThemeThickness}"
+            CornerRadius="{ThemeResource OverlayCornerRadius}"
+            Orientation="Horizontal"
+            Shadow="{StaticResource SharedShadow}"
+            Translation="0,0,16"
+            Visibility="Collapsed">
+
+            <StackPanel.RenderTransform>
+                <TranslateTransform x:Name="FindPanelTransform" />
+            </StackPanel.RenderTransform>
+
+            <StackPanel Margin="4,0,8,0" Orientation="Horizontal">
+                <Button
+                    x:Name="FindPreviousButton"
+                    Padding="6,7"
+                    BorderThickness="1,1,0,1"
+                    Click="FindPreviousButton_Click"
+                    CornerRadius="4,0,0,4"
+                    IsEnabled="False">
+                    <FontIcon FontSize="16" Glyph="&#xE70E;" />
+                </Button>
+
+                <Rectangle Width="1" Fill="{ThemeResource ControlElevationBorderBrush}" />
+
+                <Button
+                    x:Name="FindNextButton"
+                    Margin="0,-1"
+                    Padding="6,7"
+                    BorderThickness="0,1,1,1"
+                    Click="FindNextButton_Click"
+                    CornerRadius="0,4,4,0"
+                    IsEnabled="False">
+                    <FontIcon FontSize="16" Glyph="&#xE70D;" />
+                </Button>
+            </StackPanel>
 
             <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-
-                <StackPanel Margin="0,0,8,0" Orientation="Horizontal">
-                    <Button
-                        x:Name="FindPreviousButton"
-                        Padding="6,7"
-                        BorderThickness="1,1,0,1"
-                        Click="FindPreviousButton_Click"
-                        CornerRadius="4,0,0,4"
-                        IsEnabled="False">
-                        <FontIcon FontSize="16" Glyph="&#xE70E;" />
-                    </Button>
-
-                    <Rectangle Width="1" Fill="{ThemeResource ControlElevationBorderBrush}" />
-
-                    <Button
-                        x:Name="FindNextButton"
-                        Margin="0,-1"
-                        Padding="6,7"
-                        BorderThickness="0,1,1,1"
-                        Click="FindNextButton_Click"
-                        CornerRadius="0,4,4,0"
-                        IsEnabled="False">
-                        <FontIcon FontSize="16" Glyph="&#xE70D;" />
-                    </Button>
-                </StackPanel>
-
                 <AutoSuggestBox
                     x:Name="FindOnPageBox"
                     Grid.Column="1"
+                    Width="300"
                     Margin="0,0,8,0"
                     l:Uids.Uid="FindOnPageBox"
                     GotFocus="FindOnPageBox_GotFocus"
@@ -1576,43 +1580,51 @@
                     IsHitTestVisible="False"
                     Style="{ThemeResource CaptionTextBlockStyle}"
                     Visibility="Collapsed" />
-
-                <StackPanel
-                    Grid.Column="2"
-                    Orientation="Horizontal"
-                    Spacing="6">
-                    <Button
-                        Padding="8"
-                        CornerRadius="{ThemeResource ControlCornerRadius}"
-                        Style="{ThemeResource AppBarButtonStyle}">
-                        <Button.Flyout>
-                            <MenuFlyout Placement="Bottom">
-                                <ToggleMenuFlyoutItem
-                                    x:Name="FindMatchCaseItem"
-                                    l:Uids.Uid="MatchCase"
-                                    Click="FindMatchCase_Click"
-                                    IsChecked="False" />
-                                <ToggleMenuFlyoutItem
-                                    x:Name="FindMatchWordItem"
-                                    l:Uids.Uid="MatchWord"
-                                    Click="FindMatchWord_Click"
-                                    IsChecked="False" />
-                            </MenuFlyout>
-                        </Button.Flyout>
-
-                        <FontIcon FontSize="14" Glyph="&#xE71C;" />
-                    </Button>
-
-                    <Button
-                        Padding="8"
-                        Click="CloseFindTeachingTip_Click"
-                        CornerRadius="{ThemeResource ControlCornerRadius}"
-                        Style="{ThemeResource AppBarButtonStyle}">
-                        <FontIcon FontSize="14" Glyph="&#xE711;" />
-                    </Button>
-                </StackPanel>
             </Grid>
-        </TeachingTip>
+
+            <TextBlock
+                x:Name="FindStatusBox"
+                Margin="5"
+                HorizontalAlignment="Left"
+                VerticalAlignment="Center"
+                FontSize="15" />
+
+            <StackPanel
+                Grid.Column="2"
+                Orientation="Horizontal"
+                Spacing="6">
+                <Button
+                    Padding="8"
+                    CornerRadius="{ThemeResource ControlCornerRadius}"
+                    Style="{ThemeResource AppBarButtonStyle}">
+                    <Button.Flyout>
+                        <MenuFlyout Placement="Bottom">
+                            <ToggleMenuFlyoutItem
+                                x:Name="FindMatchCaseItem"
+                                l:Uids.Uid="MatchCase"
+                                Click="FindMatchCase_Click"
+                                IsChecked="False" />
+                            <ToggleMenuFlyoutItem
+                                x:Name="FindMatchWordItem"
+                                l:Uids.Uid="MatchWord"
+                                Click="FindMatchWord_Click"
+                                IsChecked="False" />
+                        </MenuFlyout>
+                    </Button.Flyout>
+
+                    <FontIcon FontSize="14" Glyph="&#xE71C;" />
+                </Button>
+
+                <Button
+                    Margin="0,0,4,0"
+                    Padding="8"
+                    Click="CloseFind_Click"
+                    CornerRadius="{ThemeResource ControlCornerRadius}"
+                    Style="{ThemeResource AppBarButtonStyle}">
+                    <FontIcon FontSize="14" Glyph="&#xE711;" />
+                </Button>
+            </StackPanel>
+        </StackPanel>
 
         <Border
             x:Name="StatusBarBorder"

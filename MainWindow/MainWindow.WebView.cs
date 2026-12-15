@@ -623,6 +623,16 @@ public sealed partial class MainWindow
                     webView,
                     audioButton,
                     favicon);
+
+                EnsureFindEventsHooked(coreTab);
+
+                if (ReferenceEquals(SelectedTab, coreTab) &&
+                    !IsCustomPageDisplayed(coreTab) &&
+                    coreTab.Find.IsPanelVisible &&
+                    !string.IsNullOrEmpty(coreTab.Find.Term))
+                {
+                    _ = StartOrUpdateFindAsync(coreTab);
+                }
             }
 
             await InitializeZoomHandlingAsync(webView);

@@ -1,32 +1,277 @@
 ﻿using CommunityToolkit.WinUI;
+using FluentBrowser.Shared;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.Web.WebView2.Core;
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Windows.System;
-using FluentBrowser.Shared;
 
 namespace FluentBrowser;
 
 public sealed partial class MainWindow
 {
-    private string _findTerm = string.Empty;
-    private bool _findCaseSensitive;
-    private bool _findMatchWord;
-    private bool _findEventsHooked;
-    private int _findMatchCount;
-    private int _findActiveIndex;
+    private sealed class TabFindState
+    {
+        public bool IsPanelVisible { get; set; }
+        public string Term { get; set; } = string.Empty;
+        public bool IsCaseSensitive { get; set; }
+        public bool IsMatchWord { get; set; }
+        public int MatchCount { get; set; }
+        public int ActiveIndex { get; set; }
+        public Thickness CountMargin { get; set; } = new(0, 0, 48, 0);
+    }
+
+    private readonly HashSet<WebView2> _findEventWebViews = [];
+
+    private Storyboard? _findPanelAnimation;
+    private double _findPanelOpenStartPoint;
+    private bool _suppressFindTextChange;
+
+    private static bool IsCustomPageDisplayed(BrowserTab tab) =>
+        tab.ErrorPage is not null ||
+        tab.Content is not WebView2 ||
+        !ReferenceEquals(tab.Content, tab.WebView) ||
+        IsInternalPageDisplayed(tab);
+
+    private void SuppressFindForCustomPage(BrowserTab tab)
+    {
+        if (!IsCustomPageDisplayed(tab))
+            return;
+
+        tab.Find.IsPanelVisible = false;
+        tab.Find.MatchCount = 0;
+        tab.Find.ActiveIndex = 0;
+
+        _ = StopFindAsync(tab);
+
+        if (!ReferenceEquals(SelectedTab, tab))
+            return;
+
+        SetFindPanelVisibilityImmediate(false);
+        ApplyFindStateToUI(tab.Find);
+        FindCountTextBlock.Visibility = Visibility.Collapsed;
+    }
 
     private void FindMenuItem_Click(object sender, RoutedEventArgs e) =>
         ShowFindOnPage();
 
+    private Storyboard CreateFindPanelAnimation(
+        double from,
+        double to,
+        EasingMode easingMode)
+    {
+        var animation = new DoubleAnimation
+        {
+            From = from,
+            To = to,
+            Duration = new Duration(TimeSpan.FromMilliseconds(300)),
+            EasingFunction = new ExponentialEase
+            {
+                EasingMode = easingMode,
+                Exponent = 6
+            }
+        };
+
+        Storyboard.SetTarget(animation, FindPanelTransform);
+        Storyboard.SetTargetProperty(animation, "Y");
+
+        var storyboard = new Storyboard();
+        storyboard.Children.Add(animation);
+
+        return storyboard;
+    }
+
+    private void SetFindPanelVisibilityImmediate(bool visible)
+    {
+        _findPanelAnimation?.Stop();
+        _findPanelAnimation = null;
+        FindPanelTransform.Y = 0;
+
+        if (!visible)
+        {
+            FindPanel.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        FindPanel.Visibility = Visibility.Visible;
+        FindPanel.Measure(new Windows.Foundation.Size(
+            double.PositiveInfinity,
+            double.PositiveInfinity));
+
+        if (FindPanel.DesiredSize.Height > 0)
+            _findPanelOpenStartPoint = -FindPanel.DesiredSize.Height;
+    }
+
+    private void OpenFindPanel(bool animate = true)
+    {
+        if (!animate)
+        {
+            SetFindPanelVisibilityImmediate(true);
+            return;
+        }
+
+        if (FindPanel.Visibility == Visibility.Visible &&
+            _findPanelAnimation is null)
+        {
+            return;
+        }
+
+        _findPanelAnimation?.Stop();
+
+        FindPanel.Visibility = Visibility.Visible;
+
+        FindPanel.Measure(new Windows.Foundation.Size(
+            double.PositiveInfinity,
+            double.PositiveInfinity));
+
+        _findPanelOpenStartPoint = -FindPanel.DesiredSize.Height;
+        FindPanelTransform.Y = _findPanelOpenStartPoint;
+
+        var animation = CreateFindPanelAnimation(
+            _findPanelOpenStartPoint,
+            0,
+            EasingMode.EaseOut);
+
+        _findPanelAnimation = animation;
+
+        animation.Completed += (_, _) =>
+        {
+            if (!ReferenceEquals(_findPanelAnimation, animation))
+                return;
+
+            animation.Stop();
+            FindPanelTransform.Y = 0;
+            _findPanelAnimation = null;
+        };
+
+        animation.Begin();
+    }
+
+    private void HideFindPanel(bool animate = true)
+    {
+        if (!animate)
+        {
+            SetFindPanelVisibilityImmediate(false);
+            return;
+        }
+
+        if (FindPanel.Visibility == Visibility.Collapsed)
+            return;
+
+        _findPanelAnimation?.Stop();
+
+        FindPanelTransform.Y = 0;
+
+        var animation = CreateFindPanelAnimation(
+            0,
+            _findPanelOpenStartPoint,
+            EasingMode.EaseIn);
+
+        _findPanelAnimation = animation;
+
+        animation.Completed += (_, _) =>
+        {
+            if (!ReferenceEquals(_findPanelAnimation, animation))
+                return;
+
+            animation.Stop();
+
+            FindPanel.Visibility = Visibility.Collapsed;
+            FindPanelTransform.Y = 0;
+            _findPanelAnimation = null;
+        };
+
+        animation.Begin();
+    }
+
+    private void SyncFindPanelWithSelectedTab()
+    {
+        if (SelectedTab is not BrowserTab tab)
+        {
+            SetFindPanelVisibilityImmediate(false);
+            ApplyFindStateToUI(null);
+            return;
+        }
+
+        TabFindState state = tab.Find;
+
+        if (IsCustomPageDisplayed(tab))
+        {
+            SuppressFindForCustomPage(tab);
+            return;
+        }
+
+        if (state.IsPanelVisible)
+            OpenFindPanel(animate: false);
+        else
+            HideFindPanel(animate: false);
+
+        ApplyFindStateToUI(state);
+    }
+
+    private void ApplyFindStateToUI(TabFindState? state)
+    {
+        bool previousSuppress = _suppressFindTextChange;
+        _suppressFindTextChange = true;
+
+        try
+        {
+            string term = state?.Term ?? string.Empty;
+
+            if (!string.Equals(
+                    FindOnPageBox.Text,
+                    term,
+                    StringComparison.Ordinal))
+            {
+                FindOnPageBox.Text = term;
+            }
+
+            FindMatchCaseItem.IsChecked = state?.IsCaseSensitive ?? false;
+            FindMatchWordItem.IsChecked = state?.IsMatchWord ?? false;
+
+            Thickness countMargin =
+                state?.CountMargin ?? new Thickness(0, 0, 48, 0);
+
+            FindCountTextBlock.Margin = countMargin;
+            FindCountTextBlock.Visibility =
+                string.IsNullOrEmpty(term)
+                    ? Visibility.Collapsed
+                    : Visibility.Visible;
+
+            UpdateFindCount(state);
+            UpdateFindNavigationButtons(state);
+            FindStatusBox.Text = string.Empty;
+        }
+        finally
+        {
+            _suppressFindTextChange = previousSuppress;
+        }
+    }
+
     private void ShowFindOnPage()
     {
-        FindOnPageTeachingTip.IsOpen = true;
+        BrowserTab? tab = SelectedTab;
 
-        EnsureFindEventsHooked();
+        if (tab is null)
+        {
+            SetFindPanelVisibilityImmediate(false);
+            return;
+        }
+
+        if (IsCustomPageDisplayed(tab))
+        {
+            SuppressFindForCustomPage(tab);
+            return;
+        }
+
+        tab.Find.IsPanelVisible = true;
+        EnsureFindEventsHooked(tab);
+        ApplyFindStateToUI(tab.Find);
+        OpenFindPanel();
 
         _ = DispatcherQueue.TryEnqueue(async () =>
         {
@@ -38,95 +283,175 @@ public sealed partial class MainWindow
                 textBox.SelectAll();
             }
 
-            await StartOrUpdateFindAsync();
+            await StartOrUpdateFindAsync(tab);
         });
     }
 
-    private void CloseFindTeachingTip_Click(object sender, RoutedEventArgs e) =>
+    private void CloseFind_Click(object sender, RoutedEventArgs e) =>
         CloseFindOnPage();
 
     private void CloseFindOnPage()
     {
-        FindOnPageTeachingTip.IsOpen = false;
-        _ = StopFindAsync();
+        BrowserTab? tab = SelectedTab;
+
+        if (tab is not null)
+            tab.Find.IsPanelVisible = false;
+
+        HideFindPanel();
+        _ = StopFindAsync(tab);
     }
 
     private void FindOnPageTeachingTip_Closed(
         TeachingTip sender,
         TeachingTipClosedEventArgs args) =>
-        _ = StopFindAsync();
+        _ = StopFindAsync(SelectedTab);
 
-    private void EnsureFindEventsHooked()
+    private void EnsureFindEventsHooked(BrowserTab? tab)
     {
-        if (_findEventsHooked)
+        if (tab?.WebView is not { } webView ||
+            webView.CoreWebView2 is not { } core ||
+            !_findEventWebViews.Add(webView))
+        {
+            return;
+        }
+
+        core.Find.MatchCountChanged += (sender, args) =>
+            Find_MatchCountChanged(tab, webView, sender, args);
+
+        core.Find.ActiveMatchIndexChanged += (sender, args) =>
+            Find_ActiveMatchIndexChanged(tab, webView, sender, args);
+    }
+
+    private static bool IsFindEventCurrent(BrowserTab tab, WebView2 webView) =>
+        !tab.IsClosed && ReferenceEquals(tab.WebView, webView);
+
+    private void Find_MatchCountChanged(
+        BrowserTab tab,
+        WebView2 webView,
+        CoreWebView2Find sender,
+        object args)
+    {
+        if (!IsFindEventCurrent(tab, webView))
             return;
 
-        if (SelectedWebView?.CoreWebView2 is not { } core)
+        TabFindState state = tab.Find;
+        state.MatchCount = sender.MatchCount;
+
+        if (state.MatchCount <= 0)
+            state.ActiveIndex = 0;
+
+        UpdateFindUIForTab(tab, state);
+    }
+
+    private void Find_ActiveMatchIndexChanged(
+        BrowserTab tab,
+        WebView2 webView,
+        CoreWebView2Find sender,
+        object args)
+    {
+        if (!IsFindEventCurrent(tab, webView))
             return;
 
-        core.Find.MatchCountChanged += Find_MatchCountChanged;
-        core.Find.ActiveMatchIndexChanged += Find_ActiveMatchIndexChanged;
-        _findEventsHooked = true;
+        TabFindState state = tab.Find;
+        state.ActiveIndex = sender.ActiveMatchIndex;
+
+        UpdateFindUIForTab(tab, state);
     }
 
-    private void Find_MatchCountChanged(CoreWebView2Find sender, object args)
+    private void UpdateFindUIForTab(BrowserTab tab, TabFindState state)
     {
-        _findMatchCount = sender.MatchCount;
-        UpdateFindCount();
-        UpdateFindNavigationButtons();
+        if (!ReferenceEquals(SelectedTab, tab))
+            return;
+
+        UpdateFindCount(state);
+        UpdateFindNavigationButtons(state);
     }
 
-    private void Find_ActiveMatchIndexChanged(CoreWebView2Find sender, object args)
+    private void RefreshFindStatusFromCore(BrowserTab tab)
     {
-        _findActiveIndex = sender.ActiveMatchIndex;
-        UpdateFindCount();
-        UpdateFindNavigationButtons();
+        if (tab.WebView?.CoreWebView2 is not { } core)
+            return;
+
+        TabFindState state = tab.Find;
+        state.MatchCount = core.Find.MatchCount;
+        state.ActiveIndex = core.Find.ActiveMatchIndex;
+
+        UpdateFindUIForTab(tab, state);
     }
 
-    private void UpdateFindCount()
+    private void UpdateFindCount(TabFindState? state = null)
     {
-        FindCountTextBlock.Text = string.IsNullOrEmpty(_findTerm) ||
-                                  _findMatchCount == 0 ||
-                                  _findActiveIndex < 1
-            ? "0/0"
-            : $"{_findActiveIndex}/{_findMatchCount}";
+        state ??= SelectedTab?.Find;
+
+        FindCountTextBlock.Text =
+            state is { MatchCount: > 0 } &&
+            !string.IsNullOrEmpty(state.Term) &&
+            state.ActiveIndex >= 1
+                ? $"{state.ActiveIndex}/{state.MatchCount}"
+                : "0/0";
     }
 
-    private void UpdateFindNavigationButtons()
+    private void UpdateFindNavigationButtons(TabFindState? state = null)
     {
-        bool hasMatches = _findMatchCount > 0;
+        state ??= SelectedTab?.Find;
+
+        bool hasMatches =
+            state is { MatchCount: > 0 } &&
+            !string.IsNullOrEmpty(state.Term);
+
         FindPreviousButton.IsEnabled = hasMatches;
         FindNextButton.IsEnabled = hasMatches;
     }
 
-    private async Task StopFindAsync()
+    private async Task StopFindAsync(BrowserTab? tab = null)
     {
-        try
+        tab ??= SelectedTab;
+
+        if (tab?.WebView?.CoreWebView2 is { } core)
         {
-            if (SelectedWebView?.CoreWebView2 is { } core)
+            try
+            {
                 core.Find.Stop();
-        }
-        catch (Exception ex)
-        {
-            System.Diagnostics.Debug.WriteLine($"StopFind failed: {ex}");
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"StopFind failed: {ex}");
+            }
         }
 
-        _findMatchCount = 0;
-        _findActiveIndex = 0;
-        UpdateFindNavigationButtons();
+        if (tab is not null)
+        {
+            tab.Find.MatchCount = 0;
+            tab.Find.ActiveIndex = 0;
+        }
+
+        if (tab is null || ReferenceEquals(tab, SelectedTab))
+        {
+            UpdateFindCount(tab?.Find);
+            UpdateFindNavigationButtons(tab?.Find);
+        }
+
         await Task.CompletedTask;
     }
 
-    private async Task StartOrUpdateFindAsync()
+    private async Task StartOrUpdateFindAsync(BrowserTab? tab = null)
     {
-        if (SelectedWebView?.CoreWebView2 is not { } core)
-            return;
+        tab ??= SelectedTab;
 
-        EnsureFindEventsHooked();
-
-        if (string.IsNullOrEmpty(_findTerm))
+        if (tab is null ||
+            IsCustomPageDisplayed(tab) ||
+            tab.WebView?.CoreWebView2 is not { } core)
         {
-            await StopFindAsync();
+            return;
+        }
+
+        TabFindState state = tab.Find;
+
+        EnsureFindEventsHooked(tab);
+
+        if (string.IsNullOrEmpty(state.Term))
+        {
+            await StopFindAsync(tab);
             return;
         }
 
@@ -135,13 +460,15 @@ public sealed partial class MainWindow
             CoreWebView2FindOptions options =
                 core.Environment.CreateFindOptions();
 
-            options.FindTerm = _findTerm;
-            options.IsCaseSensitive = _findCaseSensitive;
-            options.ShouldMatchWord = _findMatchWord;
+            options.FindTerm = state.Term;
+            options.IsCaseSensitive = state.IsCaseSensitive;
+            options.ShouldMatchWord = state.IsMatchWord;
             options.ShouldHighlightAllMatches = true;
             options.SuppressDefaultFindDialog = true;
 
             await core.Find.StartAsync(options);
+
+            RefreshFindStatusFromCore(tab);
         }
         catch (Exception ex)
         {
@@ -153,23 +480,35 @@ public sealed partial class MainWindow
         AutoSuggestBox sender,
         AutoSuggestBoxTextChangedEventArgs args)
     {
+        if (_suppressFindTextChange)
+            return;
+
         if (args.Reason != AutoSuggestionBoxTextChangeReason.UserInput &&
             args.Reason != AutoSuggestionBoxTextChangeReason.ProgrammaticChange)
         {
             return;
         }
 
-        _findTerm = sender.Text ?? string.Empty;
+        BrowserTab? tab = SelectedTab;
 
-        UpdateFindCount();
+        if (tab is null || IsCustomPageDisplayed(tab))
+            return;
 
-        await StartOrUpdateFindAsync();
+        tab.Find.Term = sender.Text ?? string.Empty;
+        tab.Find.IsPanelVisible = true;
+
+        UpdateFindCount(tab.Find);
+
+        await StartOrUpdateFindAsync(tab);
     }
 
     private void FindOnPageBox_TextPropertyChanged(
         DependencyObject sender,
         DependencyProperty dp)
     {
+        if (_suppressFindTextChange)
+            return;
+
         if (sender is AutoSuggestBox box)
         {
             FindCountTextBlock.Visibility =
@@ -183,38 +522,51 @@ public sealed partial class MainWindow
         AutoSuggestBox sender,
         AutoSuggestBoxQuerySubmittedEventArgs args)
     {
-        _findTerm = args.QueryText ?? sender.Text ?? string.Empty;
-        await StartOrUpdateFindAsync();
+        if (_suppressFindTextChange || SelectedTab is not BrowserTab tab)
+            return;
+
+        tab.Find.Term = args.QueryText ?? sender.Text ?? string.Empty;
+        await StartOrUpdateFindAsync(tab);
     }
 
     private void FindOnPageBox_GotFocus(object sender, RoutedEventArgs e)
     {
-        FindCountTextBlock.Margin = new Thickness(0, 0, 84, 0);
+        if (SelectedTab is not BrowserTab tab)
+            return;
+
+        tab.Find.CountMargin = new Thickness(0, 0, 84, 0);
+        FindCountTextBlock.Margin = tab.Find.CountMargin;
     }
 
     private void FindOnPageBox_LostFocus(object sender, RoutedEventArgs e)
     {
-        FindCountTextBlock.Margin = new Thickness(0, 0, 48, 0);
+        if (SelectedTab is not BrowserTab tab)
+            return;
+
+        tab.Find.CountMargin = new Thickness(0, 0, 48, 0);
+        FindCountTextBlock.Margin = tab.Find.CountMargin;
     }
 
     private void FindOnPageBox_KeyDown(object sender, KeyRoutedEventArgs e)
     {
-        if (e.Key == VirtualKey.Enter)
+        if (e.Key != VirtualKey.Enter || SelectedTab is not BrowserTab tab)
+            return;
+
+        bool shift =
+            (GetKeyState(VirtualKey.Shift) & 0x8000) != 0;
+
+        if (tab.WebView?.CoreWebView2 is { } core &&
+            !string.IsNullOrEmpty(tab.Find.Term))
         {
-            bool shift =
-                (GetKeyState(VirtualKey.Shift) & 0x8000) != 0;
+            if (shift)
+                core.Find.FindPrevious();
+            else
+                core.Find.FindNext();
 
-            if (SelectedWebView?.CoreWebView2 is { } core &&
-                !string.IsNullOrEmpty(_findTerm))
-            {
-                if (shift)
-                    core.Find.FindPrevious();
-                else
-                    core.Find.FindNext();
-            }
-
-            e.Handled = true;
+            RefreshFindStatusFromCore(tab);
         }
+
+        e.Handled = true;
     }
 
     private void FindOnPageBox_KeyDownHandled(
@@ -230,35 +582,49 @@ public sealed partial class MainWindow
 
     private void FindNextButton_Click(object sender, RoutedEventArgs e)
     {
-        if (SelectedWebView?.CoreWebView2 is { } core &&
-            !string.IsNullOrEmpty(_findTerm))
+        if (SelectedTab is not BrowserTab tab)
+            return;
+
+        if (tab.WebView?.CoreWebView2 is { } core &&
+            !string.IsNullOrEmpty(tab.Find.Term))
         {
             core.Find.FindNext();
+            RefreshFindStatusFromCore(tab);
         }
     }
 
     private void FindPreviousButton_Click(object sender, RoutedEventArgs e)
     {
-        if (SelectedWebView?.CoreWebView2 is { } core &&
-            !string.IsNullOrEmpty(_findTerm))
+        if (SelectedTab is not BrowserTab tab)
+            return;
+
+        if (tab.WebView?.CoreWebView2 is { } core &&
+            !string.IsNullOrEmpty(tab.Find.Term))
         {
             core.Find.FindPrevious();
+            RefreshFindStatusFromCore(tab);
         }
     }
 
     private async void FindMatchCase_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is ToggleMenuFlyoutItem item)
-            _findCaseSensitive = item.IsChecked;
+        if (_suppressFindTextChange || SelectedTab is not BrowserTab tab)
+            return;
 
-        await StartOrUpdateFindAsync();
+        if (sender is ToggleMenuFlyoutItem item)
+            tab.Find.IsCaseSensitive = item.IsChecked;
+
+        await StartOrUpdateFindAsync(tab);
     }
 
     private async void FindMatchWord_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is ToggleMenuFlyoutItem item)
-            _findMatchWord = item.IsChecked;
+        if (_suppressFindTextChange || SelectedTab is not BrowserTab tab)
+            return;
 
-        await StartOrUpdateFindAsync();
+        if (sender is ToggleMenuFlyoutItem item)
+            tab.Find.IsMatchWord = item.IsChecked;
+
+        await StartOrUpdateFindAsync(tab);
     }
 }

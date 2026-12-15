@@ -40,11 +40,11 @@
                         <TextBlock
                             x:Name="FavoritesTitle"
                             l:Uids.Uid="FavoritesTitle"
-                            Style="{ThemeResource TitleTextBlockStyle}" />
+                            Style="{ThemeResource BodyLargeStrongTextBlockStyle}" />
 
                         <ListView
                             x:Name="FavoritesListView"
-                            Margin="0,18"
+                            Margin="0,12"
                             ItemsSource="{x:Bind Favorites, Mode=OneWay}"
                             SelectionMode="None">
 

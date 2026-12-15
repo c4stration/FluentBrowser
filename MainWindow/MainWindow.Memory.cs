@@ -414,6 +414,7 @@ public sealed partial class MainWindow
         RemoveLoadProgressTracking(webView);
         _zoomFactors.Remove(webView);
         _webViewShortcutTokens.Remove(webView);
+        _findEventWebViews.Remove(webView);
 
         _navigationUris.Remove(webView);
         _downloadNavigations.Remove(webView);

@@ -258,6 +258,7 @@ public sealed partial class MainWindow
 
         tab.Content = page;
         tab.ErrorPage = null;
+        SuppressFindForCustomPage(tab);
         ApplyInternalPageTabHeader(tab, page);
 
         if (tab.WebView is WebView2 webView)
@@ -800,6 +801,15 @@ public sealed partial class MainWindow
 
                 UpdateNavigationButtons();
                 UpdateAddressBar(webView);
+
+                if (args.IsSuccess &&
+                    !IsCustomPageDisplayed(tab) &&
+                    tab.Find.IsPanelVisible &&
+                    FindPanel.Visibility == Visibility.Visible &&
+                    !string.IsNullOrEmpty(tab.Find.Term))
+                {
+                    await StartOrUpdateFindAsync(tab);
+                }
             }
             catch (TaskCanceledException)
             {
@@ -1015,6 +1025,7 @@ public sealed partial class MainWindow
                     : webView.Source?.AbsoluteUri ?? string.Empty;
 
         tab.ErrorPage = new CantOpenPage(errorStatus, url);
+        SuppressFindForCustomPage(tab);
 
         if (tab.ErrorPage is CantOpenPage errorPage)
         {

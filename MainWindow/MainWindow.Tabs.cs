@@ -39,6 +39,7 @@ public sealed partial class MainWindow
         public bool AddressBarSelectionSaved { get; set; }
         public FrameworkElement? HistoryPage { get; set; }
         public string? HistoryPageUri { get; set; }
+        public TabFindState Find { get; } = new();
 
         public Dictionary<string, FrameworkElement> InternalPages { get; } =
             new(StringComparer.OrdinalIgnoreCase);
@@ -221,6 +222,8 @@ public sealed partial class MainWindow
         {
             SaveAddressBarSelection(previousFocusTab);
         }
+
+        SyncFindPanelWithSelectedTab();
 
         int selectionVersion = ++_addressBarTabSelectionVersion;
 

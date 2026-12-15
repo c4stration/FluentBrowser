@@ -41,6 +41,8 @@
             </ResourceDictionary.ThemeDictionaries>
             <!--  Other app resources here  -->
 
+            <ThemeShadow x:Name="SharedShadow" />
+
             <x:Double x:Key="TeachingTipMinWidth">550</x:Double>
 
             <Style x:Key="AppBarButtonStyle" TargetType="Button">
