@@ -10,6 +10,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Windows.ApplicationModel.DataTransfer;
 using Windows.Storage.Streams;
 using WinUI3Localizer;
 
@@ -65,12 +66,11 @@ public sealed partial class MainWindow
                     (_, _) =>
                     {
                         var package =
-                            new Windows.ApplicationModel.DataTransfer.DataPackage();
+                            new DataPackage();
 
                         package.SetText(target.LinkUri);
 
-                        Windows.ApplicationModel.DataTransfer.Clipboard
-                            .SetContent(package);
+                        Clipboard.SetContent(package);
                     }));
 
             menu.Items.Add(new MenuFlyoutSeparator());
@@ -82,6 +82,8 @@ public sealed partial class MainWindow
             AddImageContextMenuItems(menu, args, target.SourceUri);
             menu.Items.Add(new MenuFlyoutSeparator());
         }
+
+        var content = Clipboard.GetContent();
 
         if (target.IsEditable)
         {
@@ -149,6 +151,18 @@ public sealed partial class MainWindow
 
             pasteItem.IsEnabled = pasteCommand is not null;
             menu.Items.Add(pasteItem);
+
+            var pasteAsPlainTextItem = Helpers.CreateContextMenuItem(
+                LocalizerExtensions.GetLocalizedString("PlainPaste"),
+                "\uE77F",
+                async (_, _) => await PasteAsPlainTextAsync(core),
+                "Ctrl+Shift+V");
+
+            if (content.Contains(StandardDataFormats.Html) ||
+                content.Contains(StandardDataFormats.Rtf))
+            {
+                menu.Items.Add(pasteAsPlainTextItem);
+            }
 
             var deleteItem = Helpers.CreateContextMenuItem(
                 LocalizerExtensions.GetLocalizedString("Delete"),
@@ -226,6 +240,23 @@ public sealed partial class MainWindow
         {
             deferral.Complete();
         }
+    }
+
+    private static async Task PasteAsPlainTextAsync(CoreWebView2 core)
+    {
+        var clipboard =
+            Clipboard.GetContent();
+
+        if (!clipboard.Contains(
+                StandardDataFormats.Text))
+        {
+            return;
+        }
+
+        string text = await clipboard.GetTextAsync();
+
+        await core.ExecuteScriptAsync(
+            $"document.execCommand('insertText', false, {System.Text.Json.JsonSerializer.Serialize(text)});");
     }
 
     private static void SetContextMenuItemFlowDirection(
@@ -314,13 +345,11 @@ public sealed partial class MainWindow
                 (string)Application.Current.Resources["CopyPath"],
                 (_, _) =>
                 {
-                    var package =
-                        new Windows.ApplicationModel.DataTransfer.DataPackage();
+                    var package = new DataPackage();
 
                     package.SetText(imageUri);
 
-                    Windows.ApplicationModel.DataTransfer.Clipboard
-                        .SetContent(package);
+                    Clipboard.SetContent(package);
                 }));
 
         menu.Items.Add(

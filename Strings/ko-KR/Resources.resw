@@ -843,4 +843,7 @@
   <data name="TrackingPreventionLevel_Strict.Content" xml:space="preserve">
     <value>엄격</value>
   </data>
+  <data name="PlainPaste" xml:space="preserve">
+    <value>일반 텍스트로 붙여넣기</value>
+  </data>
 </root>

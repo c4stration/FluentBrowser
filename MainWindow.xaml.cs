@@ -36,6 +36,7 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        UpdateTabContextCloseDirectionText();
 
         _settings = ApplicationData.Current.LocalSettings;
         _searchSuggestionProvider = new SearchSuggestionProvider(_httpClient);
@@ -130,6 +131,8 @@ public sealed partial class MainWindow : Window
         object? sender,
         LanguageChangedEventArgs e)
     {
+        UpdateTabContextCloseDirectionText();
+
         foreach (DownloadItem item in Downloads)
             item.UpdateLocalizedStatus();
 
@@ -144,6 +147,17 @@ public sealed partial class MainWindow : Window
                 tab.Title.Text = LocalizerExtensions.GetLocalizedString("StartTitle");
             }
         }
+    }
+
+    internal void UpdateTabContextCloseDirectionText()
+    {
+        string resourceKey =
+            App.CurrentFlowDirection == FlowDirection.RightToLeft
+                ? "TabContextCloseLeft"
+                : "TabContextCloseRight";
+
+        TabContextCloseRightMenuItem.Text =
+            LocalizerExtensions.GetLocalizedString(resourceKey);
     }
 
     private void trainML(object sender, RoutedEventArgs e)

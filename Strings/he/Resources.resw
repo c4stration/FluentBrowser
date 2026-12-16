@@ -127,7 +127,7 @@
     <value>שפת תצוגה</value>
   </data>
   <data name="DisplayLanguage.Description" xml:space="preserve">
-    <value>אין ערובה לדיוק של 100% בתרגומים. הטקסטים המתורגמים בשפות מסוימות מסופקים באמצעות תרגום אוטומטי או על ידי תורמים מהקהילה. אבל מכיוון שאתם משתמשים באנגלית, אין צורך לדאוג לכך!</value>
+    <value>אין ערובה לדיוק של 100% בתרגומים. הטקסטים המתורגמים בשפות מסוימות מסופקים באמצעות תרגום אוטומטי או על ידי תורמים מהקהילה.</value>
   </data>
   <data name="SettingsTitle.Text" xml:space="preserve">
     <value>הגדרות</value>
@@ -247,7 +247,7 @@
     <value>חומר רקע</value>
   </data>
   <data name="BackdropMaterial.Description" xml:space="preserve">
-    <value>בחר את חומר הרקע של חלון היישום</value>
+    <value>חומר הרקע של חלון היישום</value>
   </data>
   <data name="Mica.Content" xml:space="preserve">
     <value>Mica</value>
@@ -347,13 +347,13 @@
     <value>מנוע חיפוש</value>
   </data>
   <data name="SearchEngine.Description" xml:space="preserve">
-    <value>בחר באיזה מנוע חיפוש להשתמש לחיפושים ולהצעות</value>
+    <value>מנוע החיפוש לשימוש בחיפושים ובהצעות</value>
   </data>
   <data name="WebTheme.Header" xml:space="preserve">
     <value>ערכת נושא של דף האינטרנט</value>
   </data>
   <data name="WebTheme.Description" xml:space="preserve">
-    <value>בחר את ערכת הנושא לשימוש בדפי אינטרנט</value>
+    <value>ערכת הנושא של דפי האינטרנט</value>
   </data>
   <data name="FollowAppTheme.Content" xml:space="preserve">
     <value>עקוב אחר ערכת נושא של האפליקציה</value>
@@ -480,7 +480,7 @@
     <value>אופן ההפעלה</value>
   </data>
   <data name="StartupBehavior.Description" xml:space="preserve">
-    <value>בחר מה יקרה כשהדפדפן יופעל</value>
+    <value>הפעולה בעת הפעלת הדפדפן</value>
   </data>
   <data name="ContinueSession.Content" xml:space="preserve">
     <value>המשך מהמקום שבו הפסקת</value>
@@ -519,7 +519,7 @@
     <value>עוד</value>
   </data>
   <data name="SelectAll" xml:space="preserve">
-    <value>בחר הכל</value>
+    <value>בחירת הכל</value>
   </data>
   <data name="Cut" xml:space="preserve">
     <value>גזור</value>
@@ -594,7 +594,7 @@
     <value>יישור הכתובת</value>
   </data>
   <data name="AddressBarAlignment.Description" xml:space="preserve">
-    <value>בחר את יישור הטקסט בשורת הכתובת</value>
+    <value>יישור הטקסט בשורת הכתובת</value>
   </data>
   <data name="LeftAlignment" xml:space="preserve">
     <value>שמאל</value>
@@ -789,7 +789,7 @@
     <value>זהות הדפדפן</value>
   </data>
   <data name="BrowserIdentity.Description" xml:space="preserve">
-    <value>בחר אם אתרים יזהו את הדפדפן שלך כ-Microsoft Edge או כ-Google Chrome</value>
+    <value>האם אתרים יזהו את הדפדפן שלך כ-Microsoft Edge או כ-Google Chrome</value>
   </data>
   <data name="PasteAndGo" xml:space="preserve">
     <value>הדבק ועבור אל {0}</value>
@@ -856,5 +856,11 @@
   </data>
   <data name="TrackingPreventionLevel_Strict.Content" xml:space="preserve">
     <value>קפדני</value>
+  </data>
+  <data name="TabContextCloseLeft" xml:space="preserve">
+    <value>סגירת כרטיסיות משמאל</value>
+  </data>
+  <data name="PlainPaste" xml:space="preserve">
+    <value>הדבקה כטקסט פשוט</value>
   </data>
 </root>

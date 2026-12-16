@@ -858,4 +858,7 @@
   <data name="TrackingPreventionLevel_Strict.Content" xml:space="preserve">
     <value>Streng</value>
   </data>
+  <data name="PlainPaste" xml:space="preserve">
+    <value>Als unformatierten Text einfügen</value>
+  </data>
 </root>

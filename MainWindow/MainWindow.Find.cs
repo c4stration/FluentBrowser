@@ -22,7 +22,6 @@ public sealed partial class MainWindow
         public bool IsMatchWord { get; set; }
         public int MatchCount { get; set; }
         public int ActiveIndex { get; set; }
-        public Thickness CountMargin { get; set; } = new(0, 0, 48, 0);
     }
 
     private readonly HashSet<WebView2> _findEventWebViews = [];
@@ -30,6 +29,7 @@ public sealed partial class MainWindow
     private Storyboard? _findPanelAnimation;
     private double _findPanelOpenStartPoint;
     private bool _suppressFindTextChange;
+    private bool _isFindOnPageBoxFocused;
 
     private static bool IsCustomPageDisplayed(BrowserTab tab) =>
         tab.ErrorPage is not null ||
@@ -108,19 +108,15 @@ public sealed partial class MainWindow
 
     private void OpenFindPanel(bool animate = true)
     {
-        if (!animate)
+        if (!animate ||
+            (FindPanel.Visibility == Visibility.Visible &&
+            _findPanelAnimation is null))
         {
-            SetFindPanelVisibilityImmediate(true);
+            if (!animate)
+                SetFindPanelVisibilityImmediate(true);
+
             return;
         }
-
-        if (FindPanel.Visibility == Visibility.Visible &&
-            _findPanelAnimation is null)
-        {
-            return;
-        }
-
-        _findPanelAnimation?.Stop();
 
         FindPanel.Visibility = Visibility.Visible;
 
@@ -153,14 +149,14 @@ public sealed partial class MainWindow
 
     private void HideFindPanel(bool animate = true)
     {
-        if (!animate)
+        if (!animate ||
+            FindPanel.Visibility == Visibility.Collapsed)
         {
-            SetFindPanelVisibilityImmediate(false);
+            if (!animate)
+                SetFindPanelVisibilityImmediate(false);
+
             return;
         }
-
-        if (FindPanel.Visibility == Visibility.Collapsed)
-            return;
 
         _findPanelAnimation?.Stop();
 
@@ -233,10 +229,9 @@ public sealed partial class MainWindow
             FindMatchCaseItem.IsChecked = state?.IsCaseSensitive ?? false;
             FindMatchWordItem.IsChecked = state?.IsMatchWord ?? false;
 
-            Thickness countMargin =
-                state?.CountMargin ?? new Thickness(0, 0, 48, 0);
-
-            FindCountTextBlock.Margin = countMargin;
+            FindCountTextBlock.Margin = _isFindOnPageBoxFocused
+                ? new Thickness(0, 0, 84, 0)
+                : new Thickness(0, 0, 50, 0);
             FindCountTextBlock.Visibility =
                 string.IsNullOrEmpty(term)
                     ? Visibility.Collapsed
@@ -268,6 +263,11 @@ public sealed partial class MainWindow
             return;
         }
 
+        if (_findPanelAnimation is not null)
+        {
+            return;
+        }
+
         tab.Find.IsPanelVisible = true;
         EnsureFindEventsHooked(tab);
         ApplyFindStateToUI(tab.Find);
@@ -292,19 +292,19 @@ public sealed partial class MainWindow
 
     private void CloseFindOnPage()
     {
+        if (_findPanelAnimation is not null)
+        {
+            return;
+        }
+
         BrowserTab? tab = SelectedTab;
 
         if (tab is not null)
             tab.Find.IsPanelVisible = false;
 
         HideFindPanel();
-        _ = StopFindAsync(tab);
+        _ = StopFindAsync(tab, preserveStatus: true);
     }
-
-    private void FindOnPageTeachingTip_Closed(
-        TeachingTip sender,
-        TeachingTipClosedEventArgs args) =>
-        _ = StopFindAsync(SelectedTab);
 
     private void EnsureFindEventsHooked(BrowserTab? tab)
     {
@@ -331,8 +331,11 @@ public sealed partial class MainWindow
         CoreWebView2Find sender,
         object args)
     {
-        if (!IsFindEventCurrent(tab, webView))
+        if (!IsFindEventCurrent(tab, webView) ||
+            !tab.Find.IsPanelVisible)
+        {
             return;
+        }
 
         TabFindState state = tab.Find;
         state.MatchCount = sender.MatchCount;
@@ -403,7 +406,7 @@ public sealed partial class MainWindow
         FindNextButton.IsEnabled = hasMatches;
     }
 
-    private async Task StopFindAsync(BrowserTab? tab = null)
+    private async Task StopFindAsync(BrowserTab? tab = null, bool preserveStatus = false)
     {
         tab ??= SelectedTab;
 
@@ -419,13 +422,14 @@ public sealed partial class MainWindow
             }
         }
 
-        if (tab is not null)
+        if (tab is not null && !preserveStatus)
         {
             tab.Find.MatchCount = 0;
             tab.Find.ActiveIndex = 0;
         }
 
-        if (tab is null || ReferenceEquals(tab, SelectedTab))
+        if (!preserveStatus &&
+            (tab is null || ReferenceEquals(tab, SelectedTab)))
         {
             UpdateFindCount(tab?.Find);
             UpdateFindNavigationButtons(tab?.Find);
@@ -441,9 +445,7 @@ public sealed partial class MainWindow
         if (tab is null ||
             IsCustomPageDisplayed(tab) ||
             tab.WebView?.CoreWebView2 is not { } core)
-        {
             return;
-        }
 
         TabFindState state = tab.Find;
 
@@ -480,11 +482,8 @@ public sealed partial class MainWindow
         AutoSuggestBox sender,
         AutoSuggestBoxTextChangedEventArgs args)
     {
-        if (_suppressFindTextChange)
-            return;
-
-        if (args.Reason != AutoSuggestionBoxTextChangeReason.UserInput &&
-            args.Reason != AutoSuggestionBoxTextChangeReason.ProgrammaticChange)
+        if (_suppressFindTextChange ||
+            args.Reason != AutoSuggestionBoxTextChangeReason.UserInput)
         {
             return;
         }
@@ -531,20 +530,14 @@ public sealed partial class MainWindow
 
     private void FindOnPageBox_GotFocus(object sender, RoutedEventArgs e)
     {
-        if (SelectedTab is not BrowserTab tab)
-            return;
-
-        tab.Find.CountMargin = new Thickness(0, 0, 84, 0);
-        FindCountTextBlock.Margin = tab.Find.CountMargin;
+        _isFindOnPageBoxFocused = true;
+        FindCountTextBlock.Margin = new Thickness(0, 0, 84, 0);
     }
 
     private void FindOnPageBox_LostFocus(object sender, RoutedEventArgs e)
     {
-        if (SelectedTab is not BrowserTab tab)
-            return;
-
-        tab.Find.CountMargin = new Thickness(0, 0, 48, 0);
-        FindCountTextBlock.Margin = tab.Find.CountMargin;
+        _isFindOnPageBoxFocused = false;
+        FindCountTextBlock.Margin = new Thickness(0, 0, 50, 0);
     }
 
     private void FindOnPageBox_KeyDown(object sender, KeyRoutedEventArgs e)

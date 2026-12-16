@@ -303,7 +303,8 @@ public static class Helpers
         {
             Data = (Geometry)XamlBindingHelper.ConvertValue(
                 typeof(Geometry),
-                icon)
+                icon),
+            FlowDirection = FlowDirection.LeftToRight
         };
     }
 

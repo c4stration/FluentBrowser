@@ -245,25 +245,24 @@
 
                         <MenuFlyoutSeparator />
 
-                        <MenuFlyoutItem
+                        <SplitMenuFlyoutItem
                             l:Uids.Uid="TabContextClose"
                             Click="TabContextMenu_Click"
                             Tag="close">
-                            <MenuFlyoutItem.Icon>
+                            <SplitMenuFlyoutItem.Icon>
                                 <FontIcon Glyph="&#xE711;" />
-                            </MenuFlyoutItem.Icon>
-                        </MenuFlyoutItem>
+                            </SplitMenuFlyoutItem.Icon>
 
-                        <MenuFlyoutItem
-                            l:Uids.Uid="TabContextCloseOther"
-                            Click="TabContextMenu_Click"
-                            Tag="closeOther" />
+                            <MenuFlyoutItem
+                                l:Uids.Uid="TabContextCloseOther"
+                                Click="TabContextMenu_Click"
+                                Tag="closeOther" />
 
-                        <MenuFlyoutItem
-                            l:Uids.Uid="TabContextCloseRight"
-                            Click="TabContextMenu_Click"
-                            Tag="closeRight" />
-
+                            <MenuFlyoutItem
+                                x:Name="TabContextCloseRightMenuItem"
+                                Click="TabContextMenu_Click"
+                                Tag="closeRight" />
+                        </SplitMenuFlyoutItem>
                     </MenuFlyout>
 
                     <Style TargetType="TabViewItem">

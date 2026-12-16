@@ -847,4 +847,7 @@
   <data name="TrackingPreventionLevel_Strict.Content" xml:space="preserve">
     <value>严格</value>
   </data>
+  <data name="PlainPaste" xml:space="preserve">
+    <value>粘贴为纯文本</value>
+  </data>
 </root>

@@ -858,4 +858,7 @@
   <data name="TrackingPreventionLevel_Strict.Content" xml:space="preserve">
     <value>Суворий</value>
   </data>
+  <data name="PlainPaste" xml:space="preserve">
+    <value>Вставити як звичайний текст</value>
+  </data>
 </root>

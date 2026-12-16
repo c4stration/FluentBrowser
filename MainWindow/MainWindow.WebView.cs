@@ -607,8 +607,7 @@ public sealed partial class MainWindow
 
             RegisterCertificateHandling(webView, core);
 
-            core.Settings.AreDefaultScriptDialogsEnabled =
-                false;
+            core.Settings.AreDefaultScriptDialogsEnabled = false;
 
             core.DocumentTitleChanged += (_, _) =>
             {
@@ -625,14 +624,6 @@ public sealed partial class MainWindow
                     favicon);
 
                 EnsureFindEventsHooked(coreTab);
-
-                if (ReferenceEquals(SelectedTab, coreTab) &&
-                    !IsCustomPageDisplayed(coreTab) &&
-                    coreTab.Find.IsPanelVisible &&
-                    !string.IsNullOrEmpty(coreTab.Find.Term))
-                {
-                    _ = StartOrUpdateFindAsync(coreTab);
-                }
             }
 
             await InitializeZoomHandlingAsync(webView);
@@ -853,6 +844,7 @@ public sealed partial class MainWindow
 
         core.Settings.IsStatusBarEnabled = false;
         core.Settings.AreBrowserAcceleratorKeysEnabled = false;
+        core.Settings.AreDefaultScriptDialogsEnabled = false;
 
         ConfigureDownloadHandlers(core, webView);
         ConfigureDiagnostics(core);

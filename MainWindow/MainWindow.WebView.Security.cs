@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.Web.WebView2.Core;
 using System;
+using System.Diagnostics;
 using System.Threading.Tasks;
 using Windows.Foundation;
 
@@ -129,6 +130,14 @@ public sealed partial class MainWindow
         core.ScriptDialogOpening += async (_, args) =>
         {
             var deferral = args.GetDeferral();
+
+            if (args.Kind == CoreWebView2ScriptDialogKind.Beforeunload)
+            {
+                Debug.WriteLine("beforeunload"); // TODO: add an actual dialog
+                // the problem is that beforeunload only fires when we're trying to navigate away, not when we're trying to close the tab
+                // this is incredibly annoying
+                // https://github.com/MicrosoftEdge/WebView2Feedback/issues/3217
+            }
 
             try
             {

@@ -856,4 +856,7 @@
   <data name="TrackingPreventionLevel_Strict.Content" xml:space="preserve">
     <value>Strict</value>
   </data>
+  <data name="PlainPaste" xml:space="preserve">
+    <value>Paste as plain text</value>
+  </data>
 </root>

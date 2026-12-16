@@ -855,4 +855,10 @@
   <data name="TrackingPreventionLevel_Strict.Content" xml:space="preserve">
     <value>صارم</value>
   </data>
+  <data name="TabContextCloseLeft" xml:space="preserve">
+    <value>إغلاق علامات التبويب إلى اليسار</value>
+  </data>
+  <data name="PlainPaste" xml:space="preserve">
+    <value>لصق كنص عادي</value>
+  </data>
 </root>

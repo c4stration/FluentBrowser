@@ -268,6 +268,8 @@ namespace FluentBrowser
 
             if (MainWindow is MainWindow window)
             {
+                window.UpdateTabContextCloseDirectionText();
+
                 window.MainTabView.Margin =
                     CurrentFlowDirection == FlowDirection.RightToLeft
                         ? new Thickness(152, 0, 0, 0)
