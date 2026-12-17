@@ -22,6 +22,7 @@ I haven't thought of a name for this one yet, so "FluentBrowser" is just a place
 | Add search suggestions                                      |   ✅   |
 | Add personalized suggestions                                |   🚧   | I don’t know anymore man.
 | Add pinned tabs                                             |   🟨   | Is this even possible? Probably not!
+| “Recently viewed” section in Start                          |   🟨   | Safari.
 | Vertical tabs                                               |   ❌   | Could use a `NavigationView`, but that’s just not fun at all.
 | Add a start (home) page                                     |   ✅   |
 | Favorites/Bookmarks bar                                     |   ✅   | Should I call it a favorites bar or a bookmarks bar?
