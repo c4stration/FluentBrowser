@@ -20,7 +20,9 @@ I haven't thought of a name for this one yet, so "FluentBrowser" is just a place
 | Add privacy-related stuff like hiding your IP               |   ❌   | Just copy them from Safari. Yes, I know. Wanna fight about it?
 | Add "inspect element"                                       |   🟧   | You know, like the pane
 | Add search suggestions                                      |   ✅   |
-| Add personalized suggestions                                |   🚧   | This feature is currently being worked on. Planning to add ML-based ranking like how Edge does it. No, it's not expensive, I promise
+| Add personalized suggestions                                |   🚧   | I don’t know anymore man.
+| Add pinned tabs                                             |   🟨   | Is this even possible? Probably not!
+| Vertical tabs                                               |   ❌   | Could use a `NavigationView`, but that’s just not fun at all.
 | Add a start (home) page                                     |   ✅   |
 | Favorites/Bookmarks bar                                     |   ✅   | Should I call it a favorites bar or a bookmarks bar?
 | Add settings                                                |   ✅   |
@@ -34,8 +36,8 @@ I haven't thought of a name for this one yet, so "FluentBrowser" is just a place
 | Duplicate tab                                               |   ✅   |
 | Middle click to close tabs                                  |   ✅   | I don't know why I added this, it's already, and officially implemented in TabViews
 | Add native error pages                                      |   ✅   |
-| Cache favicons                                              |   ✅   | Sorry, I meant caching it locally on disk, not in RAM
-| Fix the white FLASHBANG when navigating between tabs        |   ✅   | BOOM!
-| Add a proper determinate progress bar when loading websites |   ✅   | This was hard to do
+| Cache favicons                                              |   ✅   |
+| Fix the white FLASHBANG when navigating between tabs        |   ✅   |
+| Add a proper determinate progress bar when loading websites |   ✅   |
 | Polish everything                                           |   ❌   |
 | Optimize everything                                         |   ❌   |
