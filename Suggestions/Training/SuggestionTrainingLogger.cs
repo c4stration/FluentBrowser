@@ -487,8 +487,7 @@ internal static class SuggestionTrainingLogFormat
                     new ReadOnlySequence<byte>(
                         data.AsMemory(recordOffset, length)));
 
-                T? value = MessagePackSerializer.Deserialize<T>(
-                    ref reader,
+                T? value = reader.Deserialize<T>(
                     MessagePackData.Options);
 
                 if (!reader.End)
@@ -520,8 +519,7 @@ internal static class SuggestionTrainingLogFormat
         {
             try
             {
-                T? value = MessagePackSerializer.Deserialize<T>(
-                    ref reader,
+                T? value = reader.Deserialize<T>(
                     MessagePackData.Options);
 
                 if (value is not null)

@@ -12,7 +12,6 @@ using System.IO.Hashing;
 using System.Linq;
 using System.Net.Http;
 using System.Text;
-using MessagePack.Resolvers;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -37,8 +36,7 @@ public sealed partial class MainWindow
     private readonly SemaphoreSlim _faviconIndexLock = new(1, 1);
     private bool _faviconIndexLoaded;
     private static readonly MessagePackSerializerOptions _faviconIndexOptions =
-        StandardResolver.Options.WithSecurity(
-            MessagePackSecurity.UntrustedData);
+        MessagePackSerializerOptions.Default;
 
     public event EventHandler? FaviconCacheChanged;
 

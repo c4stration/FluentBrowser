@@ -655,6 +655,9 @@
   <data name="DefaultOption.Text" xml:space="preserve">
     <value>（既定）</value>
   </data>
+  <data name="RecommendedOption.Text" xml:space="preserve">
+    <value>（おすすめ）</value>
+  </data>
   <data name="ImageInfoHeader.Text" xml:space="preserve">
     <value>画像情報</value>
   </data>

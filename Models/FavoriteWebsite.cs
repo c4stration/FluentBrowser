@@ -1,5 +1,6 @@
 using MessagePack;
-using MessagePack.Formatters;
+using SerializerFoundation;
+using System;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
 using System.Collections.ObjectModel;
@@ -132,97 +133,149 @@ public sealed class FavoriteWebsite : INotifyPropertyChanged
     public event PropertyChangedEventHandler? PropertyChanged;
 }
 
-internal sealed class FavoriteWebsiteMessagePackFormatter : IMessagePackFormatter<FavoriteWebsite?>
+internal sealed partial class FavoriteWebsiteMessagePackFormatterFactory : MessagePackFormatterFactory
 {
+#if NET9_0_OR_GREATER
+    public override object? CreateFormatter<TWriteBuffer, TReadBuffer>(Type type)
+#else
+    public object? CreateFormatter<TWriteBuffer, TReadBuffer>(Type type)
+        where TWriteBuffer : struct, IWriteBuffer
+        where TReadBuffer : struct, IReadBuffer
+#endif
+        => type == typeof(FavoriteWebsite)
+            ? new FavoriteWebsiteMessagePackFormatter<TWriteBuffer, TReadBuffer>()
+            : null;
+}
+
+internal sealed partial class FavoriteWebsiteMessagePackFormatter<TWriteBuffer, TReadBuffer>
+    : IMessagePackFormatter<TWriteBuffer, TReadBuffer, FavoriteWebsite?>
+    where TWriteBuffer : struct, IWriteBuffer
+    where TReadBuffer : struct, IReadBuffer
+{
+    private IMessagePackFormatter<TWriteBuffer, TReadBuffer, ObservableCollection<FavoriteWebsite>>
+        _favoritesFormatter = null!;
+
+    public void Initialize(MessagePackFormatterResolver resolver)
+    {
+        _favoritesFormatter = resolver
+            .GetFormatter<TWriteBuffer, TReadBuffer, ObservableCollection<FavoriteWebsite>>();
+    }
+
     public void Serialize(
-        ref MessagePackWriter writer,
-        FavoriteWebsite? value,
-        MessagePackSerializerOptions options)
+        ref TWriteBuffer buffer,
+        ref SerializeState state,
+        FavoriteWebsite? value)
     {
         if (value is null)
         {
-            writer.WriteNil();
+            buffer.WriteNil();
             return;
         }
 
-        writer.WriteArrayHeader(2);
-        writer.Write(value.Name);
+        buffer.WriteArrayHeader(2);
+        buffer.WriteString(value.Name);
 
         if (value.IsFolder)
         {
-            options.Resolver
-                .GetFormatterWithVerify<ObservableCollection<FavoriteWebsite>>()
-                .Serialize(ref writer, value.ContainedFavorites, options);
+            state.Enter();
+            try
+            {
+                _favoritesFormatter.Serialize(
+                    ref buffer,
+                    ref state,
+                    value.ContainedFavorites);
+            }
+            finally
+            {
+                state.Exit();
+            }
         }
         else
         {
-            writer.Write(value.Url);
+            buffer.WriteString(value.Url);
         }
     }
 
-    public FavoriteWebsite? Deserialize(
-        ref MessagePackReader reader,
-        MessagePackSerializerOptions options)
+    public void Deserialize(
+        ref TReadBuffer buffer,
+        ref DeserializeState state,
+        ref FavoriteWebsite? value)
     {
-        if (reader.TryReadNil())
+        if (buffer.TryReadNil())
             throw new MessagePackSerializationException(
                 "A favorite cannot be deserialized from nil.");
 
-        int fieldCount = reader.ReadArrayHeader();
+        int fieldCount = buffer.ReadArrayHeader(ref state);
 
-        return fieldCount switch
+        if (fieldCount == 2)
         {
-            2 => DeserializeCompact(ref reader, options),
-            4 => DeserializeLegacy(ref reader, options),
-            _ => throw new MessagePackSerializationException(
-                $"A favorite must contain 2 or 4 fields, but contained {fieldCount}.")
-        };
-    }
+            string name = buffer.ReadString() ?? string.Empty;
 
-    private static FavoriteWebsite DeserializeCompact(
-        ref MessagePackReader reader,
-        MessagePackSerializerOptions options)
-    {
-        string name = reader.ReadString() ?? string.Empty;
+            if (!buffer.TryPeek(out byte nextCode))
+                throw new MessagePackSerializationException(
+                    "A favorite is missing its URL or child list.");
 
-        if (reader.NextMessagePackType == MessagePackType.Array)
-        {
-            ObservableCollection<FavoriteWebsite> containedFavorites = options.Resolver
-                .GetFormatterWithVerify<ObservableCollection<FavoriteWebsite>>()
-                .Deserialize(ref reader, options) ?? [];
-
-            return new FavoriteWebsite
+            if (MessagePackCode.ToMessagePackType(nextCode) == MessagePackType.Array)
             {
-                Name = name,
-                IsFolder = true,
-                ContainedFavorites = containedFavorites
-            };
+                ObservableCollection<FavoriteWebsite> children =
+                    DeserializeChildren(ref buffer, ref state);
+
+                value = new FavoriteWebsite
+                {
+                    Name = name,
+                    IsFolder = true,
+                    ContainedFavorites = children
+                };
+            }
+            else
+            {
+                value = new FavoriteWebsite
+                {
+                    Name = name,
+                    Url = buffer.ReadString() ?? string.Empty
+                };
+            }
+
+            return;
         }
 
-        return new FavoriteWebsite
+        if (fieldCount == 4)
         {
-            Name = name,
-            Url = reader.ReadString() ?? string.Empty
-        };
+            string name = buffer.ReadString() ?? string.Empty;
+            string url = buffer.ReadString() ?? string.Empty;
+            bool isFolder = buffer.ReadBoolean();
+            ObservableCollection<FavoriteWebsite> children =
+                DeserializeChildren(ref buffer, ref state);
+
+            value = new FavoriteWebsite
+            {
+                Name = name,
+                Url = url,
+                IsFolder = isFolder,
+                ContainedFavorites = children
+            };
+            return;
+        }
+
+        throw new MessagePackSerializationException(
+            $"A favorite must contain 2 or 4 fields, but contained {fieldCount}.");
     }
 
-    private static FavoriteWebsite DeserializeLegacy(
-        ref MessagePackReader reader,
-        MessagePackSerializerOptions options)
+    private ObservableCollection<FavoriteWebsite> DeserializeChildren(
+        ref TReadBuffer buffer,
+        ref DeserializeState state)
     {
-        string name = reader.ReadString() ?? string.Empty;
-        string url = reader.ReadString() ?? string.Empty;
-        bool isFolder = reader.ReadBoolean();
-        ObservableCollection<FavoriteWebsite> containedFavorites = options.Resolver
-            .GetFormatterWithVerify<ObservableCollection<FavoriteWebsite>>()
-            .Deserialize(ref reader, options) ?? [];
-
-        return new FavoriteWebsite
+        var children = new ObservableCollection<FavoriteWebsite>();
+        state.Enter();
+        try
         {
-            Name = name,
-            Url = url,
-            IsFolder = isFolder,
-            ContainedFavorites = containedFavorites
-        };
+            _favoritesFormatter.Deserialize(ref buffer, ref state, ref children);
+        }
+        finally
+        {
+            state.Exit();
+        }
+
+        return children;
     }
 }

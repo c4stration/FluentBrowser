@@ -1106,9 +1106,10 @@ public sealed partial class SettingsPage : Page, IDisposable
     {
         TrackingPreventionComboBox.SelectedIndex = TrackingPreventionService.GetLevel() switch
         {
-            TrackingPreventionService.Basic => 0,
-            TrackingPreventionService.Strict => 2,
-            _ => 1
+            TrackingPreventionService.None => 0,
+            TrackingPreventionService.Basic => 1,
+            TrackingPreventionService.Strict => 3,
+            _ => 2
         };
     }
 
@@ -1121,8 +1122,9 @@ public sealed partial class SettingsPage : Page, IDisposable
 
         string level = TrackingPreventionComboBox.SelectedIndex switch
         {
-            0 => TrackingPreventionService.Basic,
-            2 => TrackingPreventionService.Strict,
+            0 => TrackingPreventionService.None,
+            1 => TrackingPreventionService.Basic,
+            3 => TrackingPreventionService.Strict,
             _ => TrackingPreventionService.Balanced
         };
 

@@ -655,6 +655,9 @@
   <data name="DefaultOption.Text" xml:space="preserve">
     <value>（默认）</value>
   </data>
+  <data name="RecommendedOption.Text" xml:space="preserve">
+    <value>（推荐）</value>
+  </data>
   <data name="ImageInfoHeader.Text" xml:space="preserve">
     <value>图片信息</value>
   </data>

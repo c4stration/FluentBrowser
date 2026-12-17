@@ -664,6 +664,9 @@
   <data name="DefaultOption.Text" xml:space="preserve">
     <value> (По умолчанию)</value>
   </data>
+  <data name="RecommendedOption.Text" xml:space="preserve">
+    <value> (Рекомендуется)</value>
+  </data>
   <data name="ImageInfoHeader.Text" xml:space="preserve">
     <value>Сведения об изображении</value>
   </data>

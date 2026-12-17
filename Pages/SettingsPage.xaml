@@ -486,11 +486,9 @@
                             <controls:SettingsCard l:Uids.Uid="BrowserIdentity">
                                 <ComboBox x:Name="BrowserIdentityComboBox" SelectionChanged="BrowserIdentityComboBox_SelectionChanged">
                                     <ComboBoxItem>
-                                        <ComboBoxItem.Content>
-                                            <TextBlock>
-                                                <Run Text="Edge" /><Run l:Uids.Uid="DefaultOption" />
-                                            </TextBlock>
-                                        </ComboBoxItem.Content>
+                                        <TextBlock>
+                                            <Run Text="Edge" /><Run l:Uids.Uid="DefaultOption" />
+                                        </TextBlock>
                                     </ComboBoxItem>
                                     <ComboBoxItem Content="Chrome" />
                                 </ComboBox>
@@ -507,9 +505,15 @@
                         </controls:SettingsCard.HeaderIcon>
 
                         <ComboBox x:Name="TrackingPreventionComboBox" SelectionChanged="TrackingPreventionComboBox_SelectionChanged">
-                            <ComboBoxItem l:Uids.Uid="TrackingPreventionLevel_Basic.Content" />
-                            <ComboBoxItem l:Uids.Uid="TrackingPreventionLevel_Balanced.Content" />
-                            <ComboBoxItem l:Uids.Uid="TrackingPreventionLevel_Strict.Content" />
+                            <!--  reusing resources lol  -->
+                            <ComboBoxItem l:Uids.Uid="NoneBackgroundOption" />
+                            <ComboBoxItem l:Uids.Uid="TrackingPreventionLevel_Basic" />
+                            <ComboBoxItem>
+                                <TextBlock>
+                                    <Run l:Uids.Uid="TrackingPreventionLevel_Balanced" /><Run l:Uids.Uid="RecommendedOption" />
+                                </TextBlock>
+                            </ComboBoxItem>
+                            <ComboBoxItem l:Uids.Uid="TrackingPreventionLevel_Strict" />
                         </ComboBox>
                     </controls:SettingsCard>
 

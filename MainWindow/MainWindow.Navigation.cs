@@ -256,13 +256,21 @@ public sealed partial class MainWindow
         if (tab.HistoryPage is not FrameworkElement page)
             return;
 
+        if (tab.WebView is WebView2 webView)
+        {
+            if (webView.Source is Uri currentUri && IsHttpUri(currentUri))
+                tab.LastKnownUrl = currentUri.AbsoluteUri;
+
+            CleanupWebViewTracking(webView);
+            webView.Tag = null;
+            webView.Close();
+            tab.WebView = null;
+        }
+
         tab.Content = page;
         tab.ErrorPage = null;
         SuppressFindForCustomPage(tab);
         ApplyInternalPageTabHeader(tab, page);
-
-        if (tab.WebView is WebView2 webView)
-            webView.Visibility = Visibility.Collapsed;
 
         if (!ReferenceEquals(SelectedTab, tab))
             return;

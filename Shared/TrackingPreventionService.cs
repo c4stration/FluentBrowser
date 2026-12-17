@@ -8,6 +8,7 @@ namespace FluentBrowser.Shared;
 internal static class TrackingPreventionService
 {
     public const string SettingName = "TrackingPreventionLevel";
+    public const string None = "None";
     public const string Basic = "Basic";
     public const string Balanced = "Balanced";
     public const string Strict = "Strict";
@@ -17,6 +18,7 @@ internal static class TrackingPreventionService
     {
         return (ApplicationData.Current.LocalSettings.Values[SettingName] as string) switch
         {
+            None => None,
             Basic => Basic,
             Strict => Strict,
             _ => Balanced
@@ -25,8 +27,9 @@ internal static class TrackingPreventionService
 
     public static CoreWebView2TrackingPreventionLevel GetCoreLevel(string? level = null)
     {
-        return ((level ?? GetLevel())) switch
+        return (level ?? GetLevel()) switch
         {
+            None => CoreWebView2TrackingPreventionLevel.None,
             Basic => CoreWebView2TrackingPreventionLevel.Basic,
             Strict => CoreWebView2TrackingPreventionLevel.Strict,
             _ => CoreWebView2TrackingPreventionLevel.Balanced

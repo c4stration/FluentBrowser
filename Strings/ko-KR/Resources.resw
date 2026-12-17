@@ -651,6 +651,9 @@
   <data name="DefaultOption.Text" xml:space="preserve">
     <value> (기본값)</value>
   </data>
+  <data name="RecommendedOption.Text" xml:space="preserve">
+    <value> (권장)</value>
+  </data>
   <data name="ImageInfoHeader.Text" xml:space="preserve">
     <value>이미지 정보</value>
   </data>

@@ -663,6 +663,9 @@
   <data name="DefaultOption.Text" xml:space="preserve">
     <value> (الافتراضي)</value>
   </data>
+  <data name="RecommendedOption.Text" xml:space="preserve">
+    <value> (موصى به)</value>
+  </data>
   <data name="ImageInfoHeader.Text" xml:space="preserve">
     <value>معلومات الصورة</value>
   </data>

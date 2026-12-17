@@ -665,6 +665,9 @@
   <data name="DefaultOption.Text" xml:space="preserve">
     <value> (ค่าเริ่มต้น)</value>
   </data>
+  <data name="RecommendedOption.Text" xml:space="preserve">
+    <value> (แนะนำ)</value>
+  </data>
   <data name="ImageInfoHeader.Text" xml:space="preserve">
     <value>ข้อมูลรูปภาพ</value>
   </data>

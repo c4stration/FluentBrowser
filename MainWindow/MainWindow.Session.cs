@@ -1,5 +1,4 @@
 ﻿using MessagePack;
-using MessagePack.Resolvers;
 using FluentBrowser.Pages;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -18,8 +17,7 @@ public sealed partial class MainWindow
         Paths.DataFile("BrowserSession.msgpack");
 
     private static readonly MessagePackSerializerOptions _browserSessionOptions =
-        StandardResolver.Options.WithSecurity(
-            MessagePackSecurity.UntrustedData);
+        MessagePackSerializerOptions.Default;
 
     private void InitializeStartup()
     {

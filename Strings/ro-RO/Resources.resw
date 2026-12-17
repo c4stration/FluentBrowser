@@ -651,6 +651,9 @@
   <data name="DefaultOption.Text" xml:space="preserve">
     <value> (Implicit)</value>
   </data>
+  <data name="RecommendedOption.Text" xml:space="preserve">
+    <value> (Recomandat)</value>
+  </data>
   <data name="ImageInfoHeader.Text" xml:space="preserve">
     <value>Informații despre imagine</value>
   </data>

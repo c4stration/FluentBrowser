@@ -665,6 +665,9 @@
   <data name="DefaultOption.Text" xml:space="preserve">
     <value> (ברירת מחדל)</value>
   </data>
+  <data name="RecommendedOption.Text" xml:space="preserve">
+    <value> (מומלץ)</value>
+  </data>
   <data name="ImageInfoHeader.Text" xml:space="preserve">
     <value>פרטי תמונה</value>
   </data>

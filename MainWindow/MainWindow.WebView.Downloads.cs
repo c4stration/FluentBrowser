@@ -1,6 +1,5 @@
 using FluentBrowser.Shared;
 using MessagePack;
-using MessagePack.Resolvers;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -32,8 +31,7 @@ public sealed partial class MainWindow
     private readonly SemaphoreSlim _downloadHistoryLock = new(1, 1);
 
     private static readonly MessagePackSerializerOptions _downloadHistoryOptions =
-        ContractlessStandardResolver.Options.WithSecurity(
-            MessagePackSecurity.UntrustedData);
+        new(MessagePackFormatterFactory.Default.WithContractless());
     private bool _downloadIconActivated;
 
     private void ConfigureDownloadHandlers(
