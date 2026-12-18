@@ -897,4 +897,13 @@
   <data name="InvalidShortcutDescription" xml:space="preserve">
     <value>A shortcut should start with Windows key, Ctrl, Alt or Shift and contain another key.</value>
   </data>
+  <data name="LeaveThisPageTitle" xml:space="preserve">
+    <value>Leave this page?</value>
+  </data>
+  <data name="LeaveThisPageDescription" xml:space="preserve">
+    <value>Changes you made may not be saved.</value>
+  </data>
+  <data name="Leave" xml:space="preserve">
+    <value>Leave</value>
+  </data>
 </root>

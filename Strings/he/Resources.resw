@@ -884,4 +884,13 @@
   <data name="InvalidShortcutDescription" xml:space="preserve">
     <value>קיצור הדרך חייב להתחיל במקש Windows,‏ Ctrl,‏ Alt או Shift ולכלול מקש נוסף.</value>
   </data>
+  <data name="LeaveThisPageTitle" xml:space="preserve">
+    <value>לעזוב את הדף הזה?</value>
+  </data>
+  <data name="LeaveThisPageDescription" xml:space="preserve">
+    <value>ייתכן שהשינויים שביצעת לא יישמרו.</value>
+  </data>
+  <data name="Leave" xml:space="preserve">
+    <value>יציאה</value>
+  </data>
 </root>

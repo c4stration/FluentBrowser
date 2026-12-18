@@ -867,4 +867,13 @@
   <data name="InvalidShortcutDescription" xml:space="preserve">
     <value>O comandă rapidă trebuie să înceapă cu tasta Windows, Ctrl, Alt sau Shift și să conțină încă o tastă.</value>
   </data>
+  <data name="LeaveThisPageTitle" xml:space="preserve">
+    <value>Părăsiți această pagină?</value>
+  </data>
+  <data name="LeaveThisPageDescription" xml:space="preserve">
+    <value>Este posibil ca modificările făcute să nu fie salvate.</value>
+  </data>
+  <data name="Leave" xml:space="preserve">
+    <value>Părăsiți</value>
+  </data>
 </root>

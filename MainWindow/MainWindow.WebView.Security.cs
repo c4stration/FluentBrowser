@@ -6,6 +6,7 @@ using System;
 using System.Diagnostics;
 using System.Threading.Tasks;
 using Windows.Foundation;
+using WinUI3Localizer;
 
 namespace FluentBrowser;
 
@@ -131,12 +132,11 @@ public sealed partial class MainWindow
         {
             var deferral = args.GetDeferral();
 
+            bool accepted = false;
+
             if (args.Kind == CoreWebView2ScriptDialogKind.Beforeunload)
             {
-                Debug.WriteLine("beforeunload"); // TODO: add an actual dialog
-                // the problem is that beforeunload only fires when we're trying to navigate away, not when we're trying to close the tab
-                // this is incredibly annoying
-                // https://github.com/MicrosoftEdge/WebView2Feedback/issues/3217
+                Debug.WriteLine("beforeunload");
             }
 
             try
@@ -161,36 +161,45 @@ public sealed partial class MainWindow
 
                 var messageBlock = new TextBlock
                 {
-                    Text = args.Message,
+                    Text = args.Kind == CoreWebView2ScriptDialogKind.Beforeunload &&
+                           string.IsNullOrWhiteSpace(args.Message)
+                        ? LocalizerExtensions.GetLocalizedString("LeaveThisPageDescription")
+                        : args.Message,
                     TextWrapping = TextWrapping.Wrap
                 };
 
                 var dialog = new ContentDialog
                 {
-                    Title = null,
+                    Title =
+                        args.Kind == CoreWebView2ScriptDialogKind.Beforeunload
+                            ? LocalizerExtensions.GetLocalizedString("LeaveThisPageTitle")
+                            : null,
                     Content =
                         args.Kind == CoreWebView2ScriptDialogKind.Prompt
                             ? new StackPanel
                             {
                                 Spacing = 12,
-                                Children =
-                                {
-                                messageBlock,
-                                textBox!
+                                Children = {
+                                    messageBlock,
+                                    textBox!
                                 }
                             }
                             : messageBlock,
 
-                    PrimaryButtonText = "OK",
+                    PrimaryButtonText =
+                        args.Kind == CoreWebView2ScriptDialogKind.Beforeunload
+                            ? LocalizerExtensions.GetLocalizedString("Leave")
+                            : "OK",
                     DefaultButton = ContentDialogButton.Primary,
                     XamlRoot = webView.XamlRoot,
                     Style = (Style)Application.Current.Resources["FixedContentDialogStyle"],
                 };
 
                 if (args.Kind is CoreWebView2ScriptDialogKind.Confirm
-                    or CoreWebView2ScriptDialogKind.Prompt)
+                    or CoreWebView2ScriptDialogKind.Prompt
+                    or CoreWebView2ScriptDialogKind.Beforeunload)
                 {
-                    dialog.CloseButtonText = "Cancel";
+                    dialog.CloseButtonText = LocalizerExtensions.GetLocalizedString("Cancel");
                 }
 
                 var result = await dialog.ShowAsync();
@@ -204,11 +213,19 @@ public sealed partial class MainWindow
                     }
 
                     args.Accept();
+                    accepted = true;
                 }
             }
             finally
             {
                 deferral.Complete();
+
+                if (args.Kind == CoreWebView2ScriptDialogKind.Beforeunload &&
+                    !accepted &&
+                    webView.Tag is BrowserTab tab)
+                {
+                    tab.PendingCloseNavigationCanceled?.TrySetResult(true);
+                }
             }
         };
     }

@@ -130,8 +130,12 @@ public sealed partial class MainWindow
     {
         try
         {
-            if (tab.IsClosed || IsInternalPageDisplayed(tab))
+            if (tab.IsClosed ||
+                tab.IsClosePending ||
+                IsInternalPageDisplayed(tab))
+            {
                 return;
+            }
 
             WebView2? webView = tab.WebView;
             if (webView is null)

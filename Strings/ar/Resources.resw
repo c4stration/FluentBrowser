@@ -882,4 +882,13 @@
   <data name="InvalidShortcutDescription" xml:space="preserve">
     <value>يجب أن يبدأ الاختصار بمفتاح Windows أو Ctrl أو Alt أو Shift وأن يتضمن مفتاحًا آخر.</value>
   </data>
+  <data name="LeaveThisPageTitle" xml:space="preserve">
+    <value>هل تريد مغادرة هذه الصفحة؟</value>
+  </data>
+  <data name="LeaveThisPageDescription" xml:space="preserve">
+    <value>قد لا يتم حفظ التغييرات التي أجريتها.</value>
+  </data>
+  <data name="Leave" xml:space="preserve">
+    <value>مغادرة</value>
+  </data>
 </root>

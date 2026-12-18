@@ -582,6 +582,9 @@ public sealed partial class MainWindow
     {
         webView.NavigationStarting += (_, args) =>
         {
+            if (tab.IsClosePending)
+                return;
+
             Debug.WriteLine(
                 $"Tab {tab.ExtensionTabId} navigation starting: {args.Uri}");
 
@@ -637,6 +640,7 @@ public sealed partial class MainWindow
             try
             {
                 if (tab.IsClosed ||
+                    tab.IsClosePending ||
                     !ReferenceEquals(tab.WebView, webView))
                 {
                     return;

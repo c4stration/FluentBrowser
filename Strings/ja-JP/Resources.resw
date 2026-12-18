@@ -871,4 +871,13 @@
   <data name="InvalidShortcutDescription" xml:space="preserve">
     <value>ショートカットは、Windowsキー、Ctrl、Alt、またはShiftキーのいずれかで始まり、別のキーを含める必要があります。</value>
   </data>
+  <data name="LeaveThisPageTitle" xml:space="preserve">
+    <value>このページから移動しますか？</value>
+  </data>
+  <data name="LeaveThisPageDescription" xml:space="preserve">
+    <value>変更内容が保存されない可能性があります。</value>
+  </data>
+  <data name="Leave" xml:space="preserve">
+    <value>移動</value>
+  </data>
 </root>

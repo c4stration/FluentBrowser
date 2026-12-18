@@ -881,4 +881,13 @@
   <data name="InvalidShortcutDescription" xml:space="preserve">
     <value>ปุ่มลัดต้องเริ่มต้นด้วยปุ่ม Windows, Ctrl, Alt หรือ Shift และมีปุ่มอื่นอีกหนึ่งปุ่ม</value>
   </data>
+  <data name="LeaveThisPageTitle" xml:space="preserve">
+    <value>ออกจากหน้านี้ใช่ไหม?</value>
+  </data>
+  <data name="LeaveThisPageDescription" xml:space="preserve">
+    <value>การเปลี่ยนแปลงที่คุณทำอาจไม่ได้รับการบันทึก</value>
+  </data>
+  <data name="Leave" xml:space="preserve">
+    <value>ออก</value>
+  </data>
 </root>

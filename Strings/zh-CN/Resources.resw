@@ -871,4 +871,13 @@
   <data name="InvalidShortcutDescription" xml:space="preserve">
     <value>快捷键必须以 Windows 键、Ctrl、Alt 或 Shift 键开头，并且至少包含另一个按键。</value>
   </data>
+  <data name="LeaveThisPageTitle" xml:space="preserve">
+    <value>离开此页面？</value>
+  </data>
+  <data name="LeaveThisPageDescription" xml:space="preserve">
+    <value>您所做的更改可能不会被保存。</value>
+  </data>
+  <data name="Leave" xml:space="preserve">
+    <value>离开</value>
+  </data>
 </root>

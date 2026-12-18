@@ -867,4 +867,13 @@
   <data name="InvalidShortcutDescription" xml:space="preserve">
     <value>快速鍵必須以 Windows 鍵、Ctrl、Alt 或 Shift 鍵開頭，並且至少包含另一個按鍵。</value>
   </data>
+  <data name="LeaveThisPageTitle" xml:space="preserve">
+    <value>離開此頁面？</value>
+  </data>
+  <data name="LeaveThisPageDescription" xml:space="preserve">
+    <value>您所做的變更可能不會儲存。</value>
+  </data>
+  <data name="Leave" xml:space="preserve">
+    <value>離開</value>
+  </data>
 </root>

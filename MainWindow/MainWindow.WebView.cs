@@ -611,8 +611,12 @@ public sealed partial class MainWindow
 
             core.DocumentTitleChanged += (_, _) =>
             {
-                if (!ReferenceEquals(tab.Content, tab.HistoryPage))
+                if (!tab.IsClosed &&
+                    !tab.IsClosePending &&
+                    !ReferenceEquals(tab.Content, tab.HistoryPage))
+                {
                     tab.Title.Text = core.DocumentTitle;
+                }
             };
 
             if (webView.Tag is BrowserTab coreTab)

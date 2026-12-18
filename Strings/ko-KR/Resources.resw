@@ -867,4 +867,13 @@
   <data name="InvalidShortcutDescription" xml:space="preserve">
     <value>바로 가기는 Windows 키, Ctrl, Alt 또는 Shift 키로 시작하고 다른 키를 하나 더 포함해야 합니다.</value>
   </data>
+  <data name="LeaveThisPageTitle" xml:space="preserve">
+    <value>이 페이지를 나가시겠습니까?</value>
+  </data>
+  <data name="LeaveThisPageDescription" xml:space="preserve">
+    <value>변경사항이 저장되지 않을 수 있습니다.</value>
+  </data>
+  <data name="Leave" xml:space="preserve">
+    <value>나가기</value>
+  </data>
 </root>

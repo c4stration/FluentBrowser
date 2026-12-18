@@ -882,4 +882,13 @@
   <data name="InvalidShortcutDescription" xml:space="preserve">
     <value>Сполучення клавіш має починатися з клавіші Windows, Ctrl, Alt або Shift і містити ще одну клавішу.</value>
   </data>
+  <data name="LeaveThisPageTitle" xml:space="preserve">
+    <value>Залишити цю сторінку?</value>
+  </data>
+  <data name="LeaveThisPageDescription" xml:space="preserve">
+    <value>Внесені зміни можуть не зберегтися.</value>
+  </data>
+  <data name="Leave" xml:space="preserve">
+    <value>Залишити</value>
+  </data>
 </root>

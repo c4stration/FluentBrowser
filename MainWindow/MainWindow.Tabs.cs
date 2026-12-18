@@ -28,6 +28,8 @@ public sealed partial class MainWindow
         public Button AudioButton { get; }
         public Image Favicon { get; }
         public bool IsClosed { get; set; }
+        public bool IsClosePending { get; set; }
+        public TaskCompletionSource<bool>? PendingCloseNavigationCanceled { get; set; }
         public bool IsInitializing { get; set; } = true;
         public bool WasDiscarded { get; set; }
         public DateTime LastDeactivatedUtc { get; set; } = DateTime.UtcNow;
@@ -98,6 +100,8 @@ public sealed partial class MainWindow
     private const int MaxClosedTabs = 25;
 
     private readonly Stack<ClosedTab> _closedTabs = [];
+    private readonly Queue<TabViewItem> _pendingTabCloses = [];
+    private bool _processingTabCloses;
 
     private bool _compactTabWidth;
 
@@ -132,21 +136,208 @@ public sealed partial class MainWindow
     {
         if (tab.Tag is not BrowserTab browserTab)
         {
-            Debug.WriteLine("Closing an untracked tab.");
+            Debug.WriteLine("closing untracked tab");
             MainTabView.TabItems.Remove(tab);
             return;
         }
 
+        if (browserTab.IsClosed || browserTab.IsClosePending)
+            return;
+
+        browserTab.IsClosePending = true;
+        _pendingTabCloses.Enqueue(tab);
+
+        if (!_processingTabCloses)
+            _ = ProcessPendingTabClosesAsync();
+    }
+
+    private async Task ProcessPendingTabClosesAsync()
+    {
+        if (_processingTabCloses)
+            return;
+
+        _processingTabCloses = true;
+
+        try
+        {
+            while (_pendingTabCloses.Count > 0)
+            {
+                TabViewItem tab = _pendingTabCloses.Dequeue();
+                await CloseTabAsync(tab);
+            }
+        }
+        finally
+        {
+            _processingTabCloses = false;
+
+            if (_pendingTabCloses.Count > 0)
+                _ = ProcessPendingTabClosesAsync();
+        }
+    }
+
+    private async Task CloseTabAsync(TabViewItem tab)
+    {
+        if (tab.Tag is not BrowserTab browserTab ||
+            browserTab.IsClosed)
+        {
+            return;
+        }
+
+        TabNavigationSnapshot? snapshot =
+            CaptureNavigationSnapshot(browserTab);
+
+        if (browserTab.WebView?.CoreWebView2 is not { } core)
+        {
+            FinalizeCloseTab(tab, browserTab, snapshot);
+            return;
+        }
+
+        var beforeUnloadCanceled = new TaskCompletionSource<bool>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+
+        browserTab.PendingCloseNavigationCanceled = beforeUnloadCanceled;
+
+        var contentLoading =
+            new TaskCompletionSource<CoreWebView2ContentLoadingEventArgs>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var navigationCompleted =
+            new TaskCompletionSource<CoreWebView2NavigationCompletedEventArgs>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
+
+        ulong? closeNavigationId = null;
+
+        // I'M ALBERT EINSTEIN
+        void OnNavigationStarting(
+            object sender,
+            CoreWebView2NavigationStartingEventArgs args)
+        {
+            if (string.Equals(
+                    args.Uri,
+                    "about:blank",
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                closeNavigationId = args.NavigationId;
+            }
+        }
+
+        void OnContentLoading(
+            object sender,
+            CoreWebView2ContentLoadingEventArgs args)
+        {
+            if (closeNavigationId == args.NavigationId)
+                contentLoading.TrySetResult(args);
+        }
+
+        void OnNavigationCompleted(
+            object sender,
+            CoreWebView2NavigationCompletedEventArgs args)
+        {
+            if (closeNavigationId == args.NavigationId)
+                navigationCompleted.TrySetResult(args);
+        }
+
+        core.NavigationStarting += OnNavigationStarting;
+        core.ContentLoading += OnContentLoading;
+        core.NavigationCompleted += OnNavigationCompleted;
+
+        try
+        {
+            Debug.WriteLine(
+                $"requesting closure of host tab {browserTab.ExtensionTabId}");
+
+            core.Navigate("about:blank");
+
+            Task outcome = await Task.WhenAny(
+                contentLoading.Task,
+                navigationCompleted.Task,
+                beforeUnloadCanceled.Task);
+
+            if (outcome == beforeUnloadCanceled.Task)
+            {
+                Debug.WriteLine(
+                    $"tab close canceled by user for host tab " +
+                    $"{browserTab.ExtensionTabId}");
+
+                return;
+            }
+
+            if (outcome == navigationCompleted.Task)
+            {
+                CoreWebView2NavigationCompletedEventArgs result =
+                    await navigationCompleted.Task;
+
+                if (!result.IsSuccess)
+                {
+                    Debug.WriteLine(
+                        $"tab close navigation failed for host tab " +
+                        $"{browserTab.ExtensionTabId}");
+
+                    return;
+                }
+            }
+            else
+            {
+                CoreWebView2ContentLoadingEventArgs result =
+                    await contentLoading.Task;
+
+                if (result.IsErrorPage)
+                {
+                    CoreWebView2NavigationCompletedEventArgs completedResult =
+                        await navigationCompleted.Task;
+
+                    if (!completedResult.IsSuccess)
+                    {
+                        Debug.WriteLine(
+                            $"tab close navigation failed for host tab " +
+                            $"{browserTab.ExtensionTabId}");
+
+                        return;
+                    }
+                }
+            }
+
+            FinalizeCloseTab(tab, browserTab, snapshot);
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine(
+                $"failed to close host tab {browserTab.ExtensionTabId}: {ex}");
+        }
+        finally
+        {
+            core.NavigationStarting -= OnNavigationStarting;
+            core.ContentLoading -= OnContentLoading;
+            core.NavigationCompleted -= OnNavigationCompleted;
+
+            if (ReferenceEquals(
+                    browserTab.PendingCloseNavigationCanceled,
+                    beforeUnloadCanceled))
+            {
+                browserTab.PendingCloseNavigationCanceled = null;
+            }
+
+            if (!browserTab.IsClosed)
+                browserTab.IsClosePending = false;
+        }
+    }
+
+    private void FinalizeCloseTab(
+        TabViewItem tab,
+        BrowserTab browserTab,
+        TabNavigationSnapshot? snapshot)
+    {
         Debug.WriteLine(
             $"closing host tab {browserTab.ExtensionTabId}; " +
             $"has web view: {browserTab.WebView is not null}.");
 
         browserTab.IsClosed = true;
+        browserTab.IsClosePending = false;
 
         if (ReferenceEquals(_addressBarFocusTab, browserTab))
             _addressBarFocusTab = null;
 
-        if (CaptureNavigationSnapshot(browserTab) is { } snapshot)
+        if (snapshot is not null)
         {
             PushClosedTab(new ClosedTab(
                 snapshot,
@@ -195,6 +386,7 @@ public sealed partial class MainWindow
         browserTab.ErrorPage = null;
         browserTab.InternalPages.Clear();
         browserTab.WebHistoryAfterInternalPage.Clear();
+
         tab.Tag = null;
         tab.Header = null;
 
@@ -208,9 +400,7 @@ public sealed partial class MainWindow
         }
 
         if (MainTabView.TabItems.Count == 0)
-        {
             Close();
-        }
     }
 
     private void MainTabView_SelectionChanged(
