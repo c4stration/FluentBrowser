@@ -14,18 +14,18 @@ jobs:
 
     steps:
       - name: Check out FluentBrowser
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           path: src/FluentBrowser
 
       - name: Check out WinUI3Localizer
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: c4stration/WinUI3Localizer
           path: WinUI3Localizer
 
       - name: Set up .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 8.0.419
           cache: true
@@ -36,7 +36,7 @@ jobs:
             WinUI3Localizer/**/packages.lock.json
 
       - name: Set up MSBuild
-        uses: microsoft/setup-msbuild@v2
+        uses: microsoft/setup-msbuild@v3
 
       - name: Prepare package version
         shell: pwsh
@@ -198,7 +198,7 @@ jobs:
 
       - name: Upload build artifacts
         if: github.event_name == 'workflow_dispatch'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: FluentBrowser-x64
           path: |
