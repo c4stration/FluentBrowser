@@ -879,4 +879,22 @@
   <data name="PlainPaste" xml:space="preserve">
     <value>Paste as plain text</value>
   </data>
+  <data name="ActivationShortcut" xml:space="preserve">
+    <value>Activation shortcut</value>
+  </data>
+  <data name="ActivationShortcutDescription.Text" xml:space="preserve">
+    <value>Press a combination of keys to change this shortcut.</value>
+  </data>
+  <data name="Reset" xml:space="preserve">
+    <value>Reset</value>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="InvalidShortcut" xml:space="preserve">
+    <value>Invalid shortcut!</value>
+  </data>
+  <data name="InvalidShortcutDescription" xml:space="preserve">
+    <value>A shortcut should start with Windows key, Ctrl, Alt or Shift and contain another key.</value>
+  </data>
 </root>

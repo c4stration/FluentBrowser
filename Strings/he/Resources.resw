@@ -866,4 +866,22 @@
   <data name="PlainPaste" xml:space="preserve">
     <value>הדבקה כטקסט פשוט</value>
   </data>
+  <data name="ActivationShortcut" xml:space="preserve">
+    <value>קיצור דרך להפעלה</value>
+  </data>
+  <data name="ActivationShortcutDescription.Text" xml:space="preserve">
+    <value>לחץ על צירוף מקשים כדי לשנות את קיצור הדרך הזה.</value>
+  </data>
+  <data name="Reset" xml:space="preserve">
+    <value>איפוס</value>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>ניקוי</value>
+  </data>
+  <data name="InvalidShortcut" xml:space="preserve">
+    <value>קיצור דרך לא חוקי</value>
+  </data>
+  <data name="InvalidShortcutDescription" xml:space="preserve">
+    <value>קיצור הדרך חייב להתחיל במקש Windows,‏ Ctrl,‏ Alt או Shift ולכלול מקש נוסף.</value>
+  </data>
 </root>

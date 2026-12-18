@@ -853,4 +853,22 @@
   <data name="PlainPaste" xml:space="preserve">
     <value>書式なしで貼り付け</value>
   </data>
+  <data name="ActivationShortcut" xml:space="preserve">
+    <value>アクティブ化のショートカット</value>
+  </data>
+  <data name="ActivationShortcutDescription.Text" xml:space="preserve">
+    <value>キーの組み合わせを押して、このショートカットを変更します。</value>
+  </data>
+  <data name="Reset" xml:space="preserve">
+    <value>リセット</value>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>クリア</value>
+  </data>
+  <data name="InvalidShortcut" xml:space="preserve">
+    <value>無効なショートカット！</value>
+  </data>
+  <data name="InvalidShortcutDescription" xml:space="preserve">
+    <value>ショートカットは、Windowsキー、Ctrl、Alt、またはShiftキーのいずれかで始まり、別のキーを含める必要があります。</value>
+  </data>
 </root>

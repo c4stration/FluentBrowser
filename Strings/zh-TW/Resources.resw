@@ -849,4 +849,22 @@
   <data name="PlainPaste" xml:space="preserve">
     <value>貼上為純文字</value>
   </data>
+  <data name="ActivationShortcut" xml:space="preserve">
+    <value>啟用快速鍵</value>
+  </data>
+  <data name="ActivationShortcutDescription.Text" xml:space="preserve">
+    <value>按下組合鍵以變更此快速鍵。</value>
+  </data>
+  <data name="Reset" xml:space="preserve">
+    <value>重設</value>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>清除</value>
+  </data>
+  <data name="InvalidShortcut" xml:space="preserve">
+    <value>快速鍵無效！</value>
+  </data>
+  <data name="InvalidShortcutDescription" xml:space="preserve">
+    <value>快速鍵必須以 Windows 鍵、Ctrl、Alt 或 Shift 鍵開頭，並且至少包含另一個按鍵。</value>
+  </data>
 </root>

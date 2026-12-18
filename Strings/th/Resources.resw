@@ -863,4 +863,22 @@
   <data name="PlainPaste" xml:space="preserve">
     <value>วางเป็นข้อความธรรมดา</value>
   </data>
+  <data name="ActivationShortcut" xml:space="preserve">
+    <value>ปุ่มลัดสำหรับเปิดใช้งาน</value>
+  </data>
+  <data name="ActivationShortcutDescription.Text" xml:space="preserve">
+    <value>กดปุ่มพร้อมกันเพื่อเปลี่ยนปุ่มลัดนี้</value>
+  </data>
+  <data name="Reset" xml:space="preserve">
+    <value>รีเซ็ต</value>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>ล้าง</value>
+  </data>
+  <data name="InvalidShortcut" xml:space="preserve">
+    <value>ปุ่มลัดไม่ถูกต้อง!</value>
+  </data>
+  <data name="InvalidShortcutDescription" xml:space="preserve">
+    <value>ปุ่มลัดต้องเริ่มต้นด้วยปุ่ม Windows, Ctrl, Alt หรือ Shift และมีปุ่มอื่นอีกหนึ่งปุ่ม</value>
+  </data>
 </root>

@@ -10,6 +10,8 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using Windows.System;
 
+using WinUI3Localizer;
+
 namespace FluentBrowser.Controls;
 
 public sealed partial class ShortcutControl : UserControl, IDisposable
@@ -49,7 +51,7 @@ public sealed partial class ShortcutControl : UserControl, IDisposable
             nameof(AllowDisable),
             typeof(bool),
             typeof(ShortcutControl),
-            new PropertyMetadata(false, OnAllowDisableChanged));
+            new PropertyMetadata(false));
 
     public static readonly DependencyProperty HasConflictProperty =
         DependencyProperty.Register(
@@ -102,13 +104,13 @@ public sealed partial class ShortcutControl : UserControl, IDisposable
 
         _shortcutDialog = new ContentDialog
         {
-            Title = "Activation shortcut",
             Content = _dialogContent,
-            PrimaryButtonText = "Save",
-            CloseButtonText = "Cancel",
             DefaultButton = ContentDialogButton.Primary,
             Style = (Style)Application.Current.Resources["FixedContentDialogStyle"],
         };
+
+        UpdateDialogLocalizedText();
+        Localizer.Get().LanguageChanged += OnLanguageChanged;
 
         _shortcutDialog.Opened += ShortcutDialog_Opened;
         _shortcutDialog.Closing += ShortcutDialog_Closing;
@@ -118,7 +120,6 @@ public sealed partial class ShortcutControl : UserControl, IDisposable
         Unloaded += ShortcutControl_Unloaded;
 
         UpdatePreview();
-        UpdateAllowDisableDescription();
         UpdateConflictState();
     }
 
@@ -129,16 +130,6 @@ public sealed partial class ShortcutControl : UserControl, IDisposable
         if (sender is ShortcutControl control)
         {
             control.UpdatePreview();
-        }
-    }
-
-    private static void OnAllowDisableChanged(
-        DependencyObject sender,
-        DependencyPropertyChangedEventArgs args)
-    {
-        if (sender is ShortcutControl control)
-        {
-            control.UpdateAllowDisableDescription();
         }
     }
 
@@ -157,7 +148,6 @@ public sealed partial class ShortcutControl : UserControl, IDisposable
         RoutedEventArgs e)
     {
         UpdatePreview();
-        UpdateAllowDisableDescription();
         UpdateConflictState();
     }
 
@@ -171,6 +161,25 @@ public sealed partial class ShortcutControl : UserControl, IDisposable
         {
             _shortcutDialog.Hide();
         }
+    }
+
+    private void OnLanguageChanged(
+        object? sender,
+        LanguageChangedEventArgs e)
+    {
+        UpdateDialogLocalizedText();
+    }
+
+    private void UpdateDialogLocalizedText()
+    {
+        _shortcutDialog.Title =
+            LocalizerExtensions.GetLocalizedString("ActivationShortcut");
+        _shortcutDialog.PrimaryButtonText =
+            LocalizerExtensions.GetLocalizedString("SaveButton");
+        _shortcutDialog.CloseButtonText =
+            LocalizerExtensions.GetLocalizedString("Cancel");
+
+        _dialogContent.UpdateLocalizedText();
     }
 
     private async void OpenDialogButton_Click(
@@ -280,10 +289,6 @@ public sealed partial class ShortcutControl : UserControl, IDisposable
         _dialogContent.IsError =
             !empty &&
             !valid;
-        _dialogContent.IsWarningAltGr =
-            _draftSettings.Keys.Any(IsControlKey) &&
-            _draftSettings.Keys.Any(IsAltKey) &&
-            _draftSettings.Keys.Any(key => !IsModifier(key));
         _dialogContent.HasConflict = HasConflict;
         _dialogContent.ConflictMessage = ConflictDescription;
 
@@ -330,11 +335,6 @@ public sealed partial class ShortcutControl : UserControl, IDisposable
             configured
                 ? string.Join(" + ", keys.Select(key => key.Text))
                 : "Not set");
-    }
-
-    private void UpdateAllowDisableDescription()
-    {
-        _dialogContent.SetAllowDisableDescription(AllowDisable);
     }
 
     private void UpdateConflictState()
@@ -797,6 +797,7 @@ public sealed partial class ShortcutControl : UserControl, IDisposable
         _shortcutDialog.Closing -= ShortcutDialog_Closing;
         _shortcutDialog.PrimaryButtonClick -=
             ShortcutDialog_PrimaryButtonClick;
+        Localizer.Get().LanguageChanged -= OnLanguageChanged;
 
         _dialogContent.ResetClick -= DialogContent_ResetClick;
         _dialogContent.ClearClick -= DialogContent_ClearClick;

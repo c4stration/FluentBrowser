@@ -863,4 +863,22 @@
   <data name="PlainPaste" xml:space="preserve">
     <value>Вставить как обычный текст</value>
   </data>
+  <data name="ActivationShortcut" xml:space="preserve">
+    <value>Сочетание клавиш активации</value>
+  </data>
+  <data name="ActivationShortcutDescription.Text" xml:space="preserve">
+    <value>Нажмите сочетание клавиш, чтобы изменить это сочетание клавиш.</value>
+  </data>
+  <data name="Reset" xml:space="preserve">
+    <value>Сбросить</value>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>Очистить</value>
+  </data>
+  <data name="InvalidShortcut" xml:space="preserve">
+    <value>Недопустимое сочетание клавиш!</value>
+  </data>
+  <data name="InvalidShortcutDescription" xml:space="preserve">
+    <value>Сочетание клавиш должно начинаться с клавиши Windows, Ctrl, Alt или Shift и содержать ещё одну клавишу.</value>
+  </data>
 </root>

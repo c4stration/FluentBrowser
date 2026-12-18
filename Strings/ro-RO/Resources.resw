@@ -849,4 +849,22 @@
   <data name="PlainPaste" xml:space="preserve">
     <value>Lipire ca text simplu</value>
   </data>
+  <data name="ActivationShortcut" xml:space="preserve">
+    <value>Comandă rapidă de activare</value>
+  </data>
+  <data name="ActivationShortcutDescription.Text" xml:space="preserve">
+    <value>Apasă o combinație de taste pentru a modifica această comandă rapidă.</value>
+  </data>
+  <data name="Reset" xml:space="preserve">
+    <value>Resetează</value>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>Șterge</value>
+  </data>
+  <data name="InvalidShortcut" xml:space="preserve">
+    <value>Comandă rapidă nevalidă!</value>
+  </data>
+  <data name="InvalidShortcutDescription" xml:space="preserve">
+    <value>O comandă rapidă trebuie să înceapă cu tasta Windows, Ctrl, Alt sau Shift și să conțină încă o tastă.</value>
+  </data>
 </root>

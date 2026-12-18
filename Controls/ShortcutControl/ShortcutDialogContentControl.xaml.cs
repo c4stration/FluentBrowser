@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using WinUI3Localizer;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
@@ -14,13 +15,6 @@ public sealed partial class ShortcutDialogContentControl : UserControl
     public static readonly DependencyProperty IsErrorProperty =
         DependencyProperty.Register(
             nameof(IsError),
-            typeof(bool),
-            typeof(ShortcutDialogContentControl),
-            new PropertyMetadata(false));
-
-    public static readonly DependencyProperty IsWarningAltGrProperty =
-        DependencyProperty.Register(
-            nameof(IsWarningAltGr),
             typeof(bool),
             typeof(ShortcutDialogContentControl),
             new PropertyMetadata(false));
@@ -45,12 +39,6 @@ public sealed partial class ShortcutDialogContentControl : UserControl
         set => SetValue(IsErrorProperty, value);
     }
 
-    public bool IsWarningAltGr
-    {
-        get => (bool)GetValue(IsWarningAltGrProperty);
-        set => SetValue(IsWarningAltGrProperty, value);
-    }
-
     public bool HasConflict
     {
         get => (bool)GetValue(HasConflictProperty);
@@ -70,7 +58,22 @@ public sealed partial class ShortcutDialogContentControl : UserControl
     {
         InitializeComponent();
 
+        UpdateLocalizedText();
         SetKeys(Array.Empty<ShortcutKey>());
+    }
+
+    public void UpdateLocalizedText()
+    {
+        string description = LocalizerExtensions.GetLocalizedString("ActivationShortcutDescription");
+
+        DescriptionTextBlock.Text = description;
+        NoKeysText.Text = description;
+
+        ClearText.Text = LocalizerExtensions.GetLocalizedString("Clear");
+        ResetText.Text = LocalizerExtensions.GetLocalizedString("Reset");
+
+        InvalidShortcutBar.Title = LocalizerExtensions.GetLocalizedString("InvalidShortcut");
+        InvalidShortcutBar.Message = LocalizerExtensions.GetLocalizedString("InvalidShortcutDescription");
     }
 
     public void SetKeys(IEnumerable<ShortcutKey> keys)
@@ -98,15 +101,6 @@ public sealed partial class ShortcutDialogContentControl : UserControl
             hasKeys
                 ? Visibility.Visible
                 : Visibility.Collapsed;
-    }
-
-    public void SetAllowDisableDescription(
-        bool allowDisable)
-    {
-        DescriptionTextBlock.Text =
-            allowDisable
-                ? "Press a combination of keys to change this shortcut. Right-click to remove the key combination."
-                : "Press a combination of keys to change this shortcut.";
     }
 
     private void ResetBtn_Click(

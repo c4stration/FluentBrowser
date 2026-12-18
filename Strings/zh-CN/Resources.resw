@@ -853,4 +853,22 @@
   <data name="PlainPaste" xml:space="preserve">
     <value>粘贴为纯文本</value>
   </data>
+  <data name="ActivationShortcut" xml:space="preserve">
+    <value>激活快捷键</value>
+  </data>
+  <data name="ActivationShortcutDescription.Text" xml:space="preserve">
+    <value>按下组合键以更改此快捷键。</value>
+  </data>
+  <data name="Reset" xml:space="preserve">
+    <value>重置</value>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>清除</value>
+  </data>
+  <data name="InvalidShortcut" xml:space="preserve">
+    <value>快捷键无效！</value>
+  </data>
+  <data name="InvalidShortcutDescription" xml:space="preserve">
+    <value>快捷键必须以 Windows 键、Ctrl、Alt 或 Shift 键开头，并且至少包含另一个按键。</value>
+  </data>
 </root>
