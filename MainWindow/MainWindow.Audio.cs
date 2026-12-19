@@ -423,7 +423,11 @@ public sealed partial class MainWindow
                 args);
 
         core.FaviconChanged += async (_, _) =>
+        {
             await UpdateFaviconAsync(tab);
+            if (core.Source == tab.LastKnownUrl)
+                UpdateCurrentNavigationHistoryTitle(tab, core);
+        };
 
         core.HistoryChanged += (_, _) =>
         {

@@ -350,8 +350,20 @@
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"
                         Click="BackButton_Click"
+                        ContextCanceled="BackButton_ContextCanceled"
+                        ContextRequested="BackButton_ContextRequested"
                         CornerRadius="{ThemeResource ControlCornerRadius}"
                         Style="{StaticResource AppBarButtonStyle}">
+                        <Button.Resources>
+                            <MenuFlyout x:Key="BackButtonFlyout">
+                                <MenuFlyoutItem Text="Title">
+                                    <MenuFlyoutItem.Icon>
+                                        <ImageIcon Source="/Assets/Testing/favicon.png" />
+                                    </MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                            </MenuFlyout>
+                        </Button.Resources>
+
                         <ToolTipService.ToolTip>
                             <StackPanel>
                                 <TextBlock
@@ -382,8 +394,20 @@
                         VerticalAlignment="Center"
                         Click="ForwardButton_Click"
                         ClickMode="Release"
+                        ContextCanceled="ForwardButton_ContextCanceled"
+                        ContextRequested="ForwardButton_ContextRequested"
                         CornerRadius="{ThemeResource ControlCornerRadius}"
                         Style="{StaticResource AppBarButtonStyle}">
+                        <Button.Resources>
+                            <MenuFlyout x:Key="ForwardButtonFlyout">
+                                <MenuFlyoutItem Text="Title">
+                                    <MenuFlyoutItem.Icon>
+                                        <ImageIcon Source="/Assets/Testing/favicon.png" />
+                                    </MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                            </MenuFlyout>
+                        </Button.Resources>
+
                         <ToolTipService.ToolTip>
                             <StackPanel>
                                 <TextBlock
@@ -393,6 +417,7 @@
                                 <TextBlock l:Uids.Uid="ForwardButtonTooltipDescription" Style="{ThemeResource CaptionTextBlockStyle}" />
                             </StackPanel>
                         </ToolTipService.ToolTip>
+
                         <AnimatedIcon Width="18" Height="18">
                             <AnimatedIcon.Source>
                                 <a:AnimatedChevronDownSmallVisualSource />
@@ -882,7 +907,7 @@
                                     <Button.Flyout>
                                         <MenuFlyout Opening="ExtensionsFlyout_Opening" Placement="BottomEdgeAlignedRight">
                                             <my:ContentMenuFlyoutItem>
-                                                <Grid Width="400">
+                                                <Grid Width="416">
                                                     <TextBlock
                                                         x:Name="ExtensionsTextBlock"
                                                         l:Uids.Uid="Extensions"
@@ -892,6 +917,7 @@
                                                         x:Name="ExtensionsList"
                                                         MaxHeight="402"
                                                         Margin="0,27,0,0"
+                                                        Padding="0,0,16,0"
                                                         IsItemClickEnabled="False"
                                                         SelectionMode="None">
 

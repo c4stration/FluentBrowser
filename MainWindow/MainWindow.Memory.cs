@@ -408,7 +408,10 @@ public sealed partial class MainWindow
         CancelTabAudio(webView);
 
         if (webView.CoreWebView2 is { } core)
+        {
             _tabMediaPlayback.Remove(core);
+            _webFontDevToolsSessions.Remove(core);
+        }
 
         _loadingWebViews.Remove(webView);
         RemoveLoadProgressTracking(webView);

@@ -1,6 +1,9 @@
 using FluentBrowser.Pages;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.Web.WebView2.Core;
 using System;
 using System.Collections.Generic;
@@ -25,68 +28,66 @@ public sealed partial class MainWindow
 
     private void BackButton_Click(object sender, RoutedEventArgs e)
     {
-        if (TryNavigateBackToInternalPage())
+        if (SelectedTab is not BrowserTab tab)
             return;
 
-        if (SelectedWebView is not { CanGoBack: true } webView)
-            return;
+        NavigateToHistoryIndex(tab, tab.NavigationHistoryIndex - 1);
+    }
 
-        webView.GoBack();
-        webView.Focus(FocusState.Programmatic);
+    private void BackButton_ContextRequested(UIElement sender, ContextRequestedEventArgs e)
+    {
+        e.Handled = true;
+
+        if (sender is FrameworkElement button &&
+            button.Resources["BackButtonFlyout"] is MenuFlyout flyout)
+        {
+            RefreshNavigationHistoryFlyouts();
+            flyout.ShowAt(button, new FlyoutShowOptions
+            {
+                Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft
+            });
+        }
+    }
+
+    private void BackButton_ContextCanceled(UIElement sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement button &&
+            button.Resources["BackButtonFlyout"] is MenuFlyout flyout)
+        {
+            flyout.Hide();
+        }
     }
 
     private void ForwardButton_Click(object sender, RoutedEventArgs e)
     {
-        if (SelectedTab is BrowserTab tab &&
-            tab.HistoryPage is not null)
+        if (SelectedTab is not BrowserTab tab)
+            return;
+
+        NavigateToHistoryIndex(tab, tab.NavigationHistoryIndex + 1);
+    }
+
+    private void ForwardButton_ContextRequested(UIElement sender, ContextRequestedEventArgs e)
+    {
+        e.Handled = true;
+
+        if (sender is FrameworkElement button &&
+            button.Resources["ForwardButtonFlyout"] is MenuFlyout flyout)
         {
-            if (tab.WebHistoryIndex < 0 ||
-                tab.WebHistoryIndex >=
-                    tab.WebHistoryAfterInternalPage.Count - 1)
+            RefreshNavigationHistoryFlyouts();
+            flyout.ShowAt(button, new FlyoutShowOptions
             {
-                return;
-            }
-
-            int targetIndex = tab.WebHistoryIndex + 1;
-            string targetUri =
-                tab.WebHistoryAfterInternalPage[targetIndex];
-
-            if (Uri.TryCreate(
-                    targetUri,
-                    UriKind.Absolute,
-                    out Uri? uri) &&
-                TryGetInternalPageType(uri, out _))
-            {
-                tab.WebHistoryIndex = targetIndex;
-                ShowInternalHistoryEntry(tab, targetUri);
-                return;
-            }
-
-            if (tab.WebView is WebView2 webView)
-            {
-                NavigateToWebHistoryEntry(
-                    tab,
-                    webView,
-                    targetIndex,
-                    targetUri,
-                    1);
-            }
-            else
-            {
-                CreateWebViewForHistoryEntry(
-                    tab,
-                    targetIndex,
-                    targetUri);
-            }
-
-            return;
+                Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft
+            });
         }
+    }
 
-        if (SelectedWebView is not { CanGoForward: true } fallbackWebView)
-            return;
-
-        fallbackWebView.GoForward();
-        fallbackWebView.Focus(FocusState.Programmatic);
+    private void ForwardButton_ContextCanceled(UIElement sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement button &&
+            button.Resources["ForwardButtonFlyout"] is MenuFlyout flyout)
+        {
+            flyout.Hide();
+        }
     }
 
     private void RefreshButton_Click(object sender, RoutedEventArgs e) =>
@@ -94,6 +95,9 @@ public sealed partial class MainWindow
 
     private void Navigate(BrowserTab tab, Uri uri)
     {
+        tab.PendingHistoryNavigationIndex = null;
+        tab.PendingHistoryNavigationPreviousIndex = null;
+
         if (TryGetInternalPageType(uri, out Type? pageType))
         {
             NavigateToInternalPage(tab, pageType);
@@ -117,22 +121,10 @@ public sealed partial class MainWindow
             return;
         }
 
-        if (tab.HistoryPage is not null &&
-            webView.Source is Uri currentUri &&
-            Uri.Compare(
-                currentUri,
-                uri,
-                UriComponents.AbsoluteUri,
-                UriFormat.SafeUnescaped,
-                StringComparison.OrdinalIgnoreCase) == 0)
-        {
-            tab.PendingReloadHistoryEntryUri = uri.AbsoluteUri;
-            webView.Reload();
-        }
+        if (webView.CoreWebView2 is { } core)
+            core.Navigate(uri.AbsoluteUri);
         else
-        {
             webView.Source = uri;
-        }
 
         webView.Focus(FocusState.Programmatic);
     }
@@ -199,21 +191,11 @@ public sealed partial class MainWindow
             return;
         }
 
-        if (tab.HistoryPage is null)
+        if (tab.HistoryPage is null &&
+            tab.Content is not WebView2 &&
+            tab.Content is IDisposable disposable)
         {
-            if (tab.Content is not WebView2 &&
-                tab.Content is IDisposable disposable)
-            {
-                disposable.Dispose();
-            }
-
-            if (tab.WebView?.Source is Uri currentUri &&
-                IsHttpUri(currentUri))
-            {
-                tab.WebHistoryAfterInternalPage.Clear();
-                tab.WebHistoryAfterInternalPage.Add(currentUri.AbsoluteUri);
-                tab.WebHistoryIndex = 0;
-            }
+            disposable.Dispose();
         }
 
         bool createdPage = false;
@@ -227,13 +209,12 @@ public sealed partial class MainWindow
             createdPage = true;
         }
 
-        AddInternalWebHistoryEntry(tab, targetUri);
+        RecordInternalNavigationHistoryEntry(tab, targetUri, pageType);
 
         tab.HistoryPage = page;
         tab.HistoryPageUri = targetUri;
-        tab.PendingWebHistoryMove = 0;
-        tab.PendingReloadHistoryEntryUri = null;
-        tab.PendingHistoryRestoreUri = null;
+        tab.PendingHistoryNavigationIndex = null;
+        tab.PendingHistoryNavigationPreviousIndex = null;
         tab.ErrorPage = null;
         tab.Content = page;
 
@@ -249,6 +230,18 @@ public sealed partial class MainWindow
             _ = LoadSettingsPageExtensionsAsync(settingsPage);
 
         PresentInternalPage(tab);
+    }
+
+    private void RecordInternalNavigationHistoryEntry(
+        BrowserTab tab,
+        string uri,
+        Type pageType)
+    {
+        string title = LocalizerExtensions.GetLocalizedString(
+            pageType == typeof(SettingsPage) ? "SettingsTitle" : "StartTitle");
+        AppendNavigationHistoryEntry(
+            tab, uri, title, pageType == typeof(StartPage) ? "glyph:E734" : "glyph:E713");
+        RefreshNavigationHistoryFlyouts();
     }
 
     private void PresentInternalPage(BrowserTab tab)
@@ -345,93 +338,6 @@ public sealed partial class MainWindow
         PresentInternalPage(tab);
     }
 
-    private void ShowWebHistoryEntry(
-        BrowserTab tab,
-        WebView2 webView)
-    {
-        tab.Content = webView;
-        tab.ErrorPage = null;
-
-        webView.Visibility = ReferenceEquals(SelectedTab, tab)
-            ? Visibility.Visible
-            : Visibility.Collapsed;
-
-        if (!ReferenceEquals(SelectedTab, tab))
-            return;
-
-        CurrentTabContent.Content = webView;
-
-        if (webView.CoreWebView2 is { } core)
-        {
-            tab.Title.Text = core.DocumentTitle;
-            _ = UpdateFaviconAsync(tab);
-            _ = UpdateThemeColorFromPageAsync(webView, core);
-        }
-
-        UpdateAddressBar(webView, force: true);
-        UpdateLoadingUI(webView);
-        UpdateAudioButton();
-        UpdateNavigationButtons();
-        UpdateZoomControls(GetZoomPercentage(webView));
-        FocusWebViewAfterForwardFromInternalPage(webView);
-    }
-
-    private void NavigateToWebHistoryEntry(
-        BrowserTab tab,
-        WebView2 webView,
-        int targetIndex,
-        string targetUri,
-        int historyMove)
-    {
-        if (!Uri.TryCreate(
-                targetUri,
-                UriKind.Absolute,
-                out Uri? target))
-        {
-            return;
-        }
-
-        if (webView.Source is Uri currentUri &&
-            Uri.Compare(
-                currentUri,
-                target,
-                UriComponents.AbsoluteUri,
-                UriFormat.SafeUnescaped,
-                StringComparison.OrdinalIgnoreCase) == 0)
-        {
-            tab.WebHistoryIndex = targetIndex;
-            ShowWebHistoryEntry(tab, webView);
-            return;
-        }
-
-        tab.Content = webView;
-        tab.ErrorPage = null;
-
-        webView.Visibility = ReferenceEquals(SelectedTab, tab)
-            ? Visibility.Visible
-            : Visibility.Collapsed;
-
-        if (ReferenceEquals(SelectedTab, tab))
-            CurrentTabContent.Content = webView;
-
-        tab.PendingWebHistoryMove = historyMove;
-
-        if (historyMove < 0 && webView.CanGoBack)
-        {
-            webView.GoBack();
-        }
-        else if (historyMove > 0 && webView.CanGoForward)
-        {
-            webView.GoForward();
-        }
-        else
-        {
-            webView.Source = target;
-        }
-
-        webView.Focus(FocusState.Programmatic);
-    }
-
     private void ApplyInternalPageTabHeader(BrowserTab tab, FrameworkElement page)
     {
         tab.Title.Text = page switch
@@ -495,23 +401,18 @@ public sealed partial class MainWindow
     private void UpdateNavigationButtons()
     {
         if (SelectedTab is BrowserTab tab &&
-            tab.HistoryPage is not null)
+            tab.NavigationHistory.Count > 0 &&
+            tab.NavigationHistoryIndex >= 0 &&
+            tab.NavigationHistoryIndex < tab.NavigationHistory.Count)
         {
-            BackButton.IsEnabled = tab.WebHistoryIndex > 0;
-
+            BackButton.IsEnabled = tab.NavigationHistoryIndex > 0;
             ForwardButton.IsEnabled =
-                tab.WebHistoryIndex >= 0 &&
-                tab.WebHistoryIndex <
-                    tab.WebHistoryAfterInternalPage.Count - 1;
-
+                tab.NavigationHistoryIndex < tab.NavigationHistory.Count - 1;
             return;
         }
 
-        BackButton.IsEnabled =
-            SelectedWebView?.CanGoBack == true;
-
-        ForwardButton.IsEnabled =
-            SelectedWebView?.CanGoForward == true;
+        BackButton.IsEnabled = SelectedWebView?.CanGoBack == true;
+        ForwardButton.IsEnabled = SelectedWebView?.CanGoForward == true;
     }
 
     private void UpdateLoadingUI(WebView2 webView)
@@ -588,10 +489,9 @@ public sealed partial class MainWindow
             Debug.WriteLine(
                 $"Tab {tab.ExtensionTabId} navigation starting: {args.Uri}");
 
+            RecordNavigationStarting(tab, args);
             tab.LastKnownUrl = args.Uri;
             tab.IsInitializing = false;
-
-            TrackInternalPageHistory(tab, args);
 
             _navigationUris[webView] = args.Uri;
             _downloadNavigations[webView] = new DownloadNavigation(
@@ -654,6 +554,17 @@ public sealed partial class MainWindow
                     args.WebErrorStatus ==
                         CoreWebView2WebErrorStatus.ConnectionAborted;
 
+                if (!isPotentialDownload)
+                {
+                    CompleteNavigationHistoryEntry(
+                        tab,
+                        webView.CoreWebView2,
+                        args.NavigationId,
+                        args.IsSuccess,
+                        args.WebErrorStatus,
+                        discardEntry: false);
+                }
+
                 _loadingWebViews.Remove(webView);
 
                 CompleteLoadingProgress(
@@ -687,9 +598,19 @@ public sealed partial class MainWindow
                             return;
                         }
 
-                        if (IsDownloadNavigation(
-                                webView,
-                                args.NavigationId))
+                        bool isDownload = IsDownloadNavigation(
+                            webView,
+                            args.NavigationId);
+
+                        CompleteNavigationHistoryEntry(
+                            tab,
+                            webView.CoreWebView2,
+                            args.NavigationId,
+                            args.IsSuccess,
+                            args.WebErrorStatus,
+                            discardEntry: isDownload);
+
+                        if (isDownload)
                         {
                             tab.ErrorPage = null;
                         }
@@ -838,163 +759,386 @@ public sealed partial class MainWindow
         };
     }
 
-    private static void TrackInternalPageHistory(
+    private void RecordNavigationStarting(
         BrowserTab tab,
         CoreWebView2NavigationStartingEventArgs args)
     {
-        if (tab.HistoryPage is null)
-            return;
-
-        if (tab.PendingHistoryRestoreUri is string restoreUri)
+        if (args.IsRedirected)
         {
-            tab.PendingHistoryRestoreUri = null;
-
-            if (string.Equals(
-                    args.Uri,
-                    restoreUri,
-                    StringComparison.OrdinalIgnoreCase))
+            if (tab.PendingNavigationId == args.NavigationId &&
+                tab.PendingNavigationEntryId is Guid redirectedEntryId)
             {
-                return;
+                int redirectedIndex = tab.NavigationHistory.FindIndex(
+                    entry => entry.Id == redirectedEntryId);
+
+                if (redirectedIndex >= 0)
+                {
+                    NavigationHistoryEntry entry =
+                        tab.NavigationHistory[redirectedIndex];
+                    tab.NavigationHistory[redirectedIndex] = entry with
+                    {
+                        Uri = args.Uri
+                    };
+                }
+            }
+
+            RefreshNavigationHistoryFlyouts();
+            return;
+        }
+
+        int previousIndex = tab.NavigationHistoryIndex;
+        int? requestedHistoryIndex = tab.PendingHistoryNavigationIndex;
+        int? requestedPreviousIndex = tab.PendingHistoryNavigationPreviousIndex;
+        bool createdEntry = false;
+        int entryIndex;
+
+        tab.PendingHistoryNavigationIndex = null;
+        tab.PendingHistoryNavigationPreviousIndex = null;
+        tab.PendingDiscardedForwardEntries = null;
+
+        if (requestedHistoryIndex is int requestedIndex &&
+            requestedIndex >= 0 &&
+            requestedIndex < tab.NavigationHistory.Count)
+        {
+            entryIndex = requestedIndex;
+            tab.NavigationHistoryIndex = entryIndex;
+            previousIndex = requestedPreviousIndex ?? previousIndex;
+        }
+        else if (args.NavigationKind == CoreWebView2NavigationKind.BackOrForward)
+        {
+            entryIndex = FindNearestNavigationHistoryEntry(
+                tab,
+                args.Uri,
+                tab.NavigationHistoryIndex);
+
+            if (entryIndex >= 0)
+            {
+                tab.NavigationHistoryIndex = entryIndex;
+            }
+            else
+            {
+                tab.PendingDiscardedForwardEntries = tab.NavigationHistory
+                    .Skip(tab.NavigationHistoryIndex + 1)
+                    .ToArray();
+                AppendNavigationHistoryEntry(tab, args.Uri, args.Uri, null);
+                entryIndex = tab.NavigationHistoryIndex;
+                createdEntry = true;
             }
         }
-
-        if (tab.PendingWebHistoryMove != 0)
+        else if (args.NavigationKind == CoreWebView2NavigationKind.Reload &&
+                 tab.NavigationHistoryIndex >= 0 &&
+                 tab.NavigationHistoryIndex < tab.NavigationHistory.Count)
         {
-            tab.WebHistoryIndex = Math.Clamp(
-                tab.WebHistoryIndex + tab.PendingWebHistoryMove,
-                0,
-                tab.WebHistoryAfterInternalPage.Count - 1);
-
-            tab.PendingWebHistoryMove = 0;
-
-            return;
-        }
-
-        if (tab.PendingReloadHistoryEntryUri is not null)
-        {
-            tab.PendingReloadHistoryEntryUri = null;
-            AddInternalWebHistoryEntry(tab, args.Uri);
-            return;
-        }
-
-        if (args.NavigationKind == CoreWebView2NavigationKind.BackOrForward)
-        {
-            return;
-        }
-
-        if (args.NavigationKind != CoreWebView2NavigationKind.NewDocument)
-            return;
-
-        if (args.IsRedirected && tab.WebHistoryIndex >= 0)
-        {
-            tab.WebHistoryAfterInternalPage[tab.WebHistoryIndex] = args.Uri;
-            return;
-        }
-
-        AddInternalWebHistoryEntry(tab, args.Uri);
-    }
-
-    private static void AddInternalWebHistoryEntry(
-        BrowserTab tab,
-        string uri)
-    {
-        if (tab.WebHistoryIndex < tab.WebHistoryAfterInternalPage.Count - 1)
-        {
-            tab.WebHistoryAfterInternalPage.RemoveRange(
-                tab.WebHistoryIndex + 1,
-                tab.WebHistoryAfterInternalPage.Count - tab.WebHistoryIndex - 1);
-        }
-
-        tab.WebHistoryAfterInternalPage.Add(uri);
-        tab.WebHistoryIndex = tab.WebHistoryAfterInternalPage.Count - 1;
-    }
-
-    private bool TryNavigateBackToInternalPage()
-    {
-        if (SelectedTab is not BrowserTab
-            {
-                HistoryPage: not null
-            } tab)
-        {
-            return false;
-        }
-
-        if (tab.WebHistoryIndex <= 0)
-            return true;
-
-        int targetIndex = tab.WebHistoryIndex - 1;
-        string targetUri =
-            tab.WebHistoryAfterInternalPage[targetIndex];
-
-        if (Uri.TryCreate(
-                targetUri,
-                UriKind.Absolute,
-                out Uri? uri) &&
-            TryGetInternalPageType(uri, out _))
-        {
-            tab.WebHistoryIndex = targetIndex;
-            ShowInternalHistoryEntry(tab, targetUri);
-            return true;
-        }
-
-        if (tab.WebView is WebView2 webView)
-        {
-            NavigateToWebHistoryEntry(
-                tab,
-                webView,
-                targetIndex,
-                targetUri,
-                -1);
+            entryIndex = tab.NavigationHistoryIndex;
         }
         else
         {
-            CreateWebViewForHistoryEntry(
-                tab,
-                targetIndex,
-                targetUri);
+            tab.PendingDiscardedForwardEntries = tab.NavigationHistory
+                .Skip(tab.NavigationHistoryIndex + 1)
+                .ToArray();
+
+            AppendNavigationHistoryEntry(tab, args.Uri, args.Uri, null);
+            entryIndex = tab.NavigationHistoryIndex;
+            createdEntry = true;
         }
 
-        return true;
+        tab.PendingNavigationId = args.NavigationId;
+        tab.PendingNavigationEntryId =
+            entryIndex >= 0 && entryIndex < tab.NavigationHistory.Count
+                ? tab.NavigationHistory[entryIndex].Id
+                : null;
+        tab.PendingNavigationPreviousIndex = previousIndex;
+        tab.PendingNavigationCreatedEntry = createdEntry;
+
+        RefreshNavigationHistoryFlyouts();
+        UpdateNavigationButtons();
     }
 
-    private void FocusWebViewAfterForwardFromInternalPage(WebView2 webView)
+    private static int FindNearestNavigationHistoryEntry(
+        BrowserTab tab,
+        string uri,
+        int currentIndex)
     {
-        CancelAddressBarSubmissionFocus();
-        _addressBarUserEditing = false;
+        if (tab.NavigationHistory.Count == 0)
+            return -1;
 
-        webView.Focus(FocusState.Programmatic);
-
-        _ = webView.DispatcherQueue.TryEnqueue(() =>
+        for (int distance = 1; distance < tab.NavigationHistory.Count; distance++)
         {
-            if (IsDisplayedWebView(webView))
-                webView.Focus(FocusState.Programmatic);
-        });
+            int previous = currentIndex - distance;
+            if (previous >= 0 &&
+                string.Equals(
+                    tab.NavigationHistory[previous].Uri,
+                    uri,
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                return previous;
+            }
+
+            int next = currentIndex + distance;
+            if (next < tab.NavigationHistory.Count &&
+                string.Equals(
+                    tab.NavigationHistory[next].Uri,
+                    uri,
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                return next;
+            }
+        }
+
+        return -1;
     }
 
-    private static void NavigateInternalHistoryEntry(
-        WebView2 webView,
-        Uri target)
+    private void CompleteNavigationHistoryEntry(
+        BrowserTab tab,
+        CoreWebView2? core,
+        ulong navigationId,
+        bool isSuccess,
+        CoreWebView2WebErrorStatus webErrorStatus,
+        bool discardEntry)
     {
-        if (webView.Source is Uri currentUri &&
-            Uri.Compare(
-                currentUri,
-                target,
-                UriComponents.AbsoluteUri,
-                UriFormat.SafeUnescaped,
-                StringComparison.OrdinalIgnoreCase) == 0)
+        if (tab.PendingNavigationId != navigationId)
+            return;
+
+        Guid? entryId = tab.PendingNavigationEntryId;
+        int entryIndex = entryId is Guid id
+            ? tab.NavigationHistory.FindIndex(entry => entry.Id == id)
+            : -1;
+
+        if (!isSuccess &&
+            (webErrorStatus == CoreWebView2WebErrorStatus.OperationCanceled ||
+             discardEntry))
         {
-            webView.Reload();
+            if (tab.PendingNavigationCreatedEntry && entryIndex >= 0)
+            {
+                tab.NavigationHistory.RemoveAt(entryIndex);
+
+                if (tab.PendingDiscardedForwardEntries is { Length: > 0 } discarded)
+                    tab.NavigationHistory.InsertRange(entryIndex, discarded);
+            }
+
+            tab.NavigationHistoryIndex = tab.PendingNavigationPreviousIndex;
+        }
+        else if (isSuccess && core is not null && entryIndex >= 0)
+        {
+            NavigationHistoryEntry entry = tab.NavigationHistory[entryIndex];
+            string uri = string.IsNullOrWhiteSpace(core.Source)
+                ? entry.Uri
+                : core.Source;
+
+            tab.NavigationHistory[entryIndex] = entry with
+            {
+                Uri = uri,
+                Title = string.IsNullOrWhiteSpace(core.DocumentTitle)
+                    ? entry.Title
+                    : core.DocumentTitle,
+                FaviconUri = core.FaviconUri
+            };
+        }
+
+        tab.PendingNavigationId = null;
+        tab.PendingNavigationEntryId = null;
+        tab.PendingNavigationPreviousIndex = -1;
+        tab.PendingNavigationCreatedEntry = false;
+        tab.PendingDiscardedForwardEntries = null;
+
+        RefreshNavigationHistoryFlyouts();
+        UpdateNavigationButtons();
+    }
+
+    private void UpdateCurrentNavigationHistoryTitle(
+        BrowserTab tab,
+        CoreWebView2 core)
+    {
+        if (tab.NavigationHistoryIndex < 0 ||
+            tab.NavigationHistoryIndex >= tab.NavigationHistory.Count)
+        {
             return;
         }
 
-        webView.Source = target;
+        NavigationHistoryEntry entry =
+            tab.NavigationHistory[tab.NavigationHistoryIndex];
+        tab.NavigationHistory[tab.NavigationHistoryIndex] = entry with
+        {
+            Title = string.IsNullOrWhiteSpace(core.DocumentTitle)
+                ? entry.Title
+                : core.DocumentTitle,
+            FaviconUri = core.FaviconUri
+        };
+
+        RefreshNavigationHistoryFlyouts();
     }
 
-    private void CancelAddressBarSubmissionFocus()
+    private void UpdateCurrentNavigationHistoryFavicon(
+        BrowserTab tab,
+        CoreWebView2 core)
     {
-        ++_addressBarSubmissionFocusVersion;
-        _pendingAddressBarFocusWebView = null;
-        _addressBarSubmitting = false;
+        if (tab.NavigationHistoryIndex < 0 ||
+            tab.NavigationHistoryIndex >= tab.NavigationHistory.Count)
+        {
+            return;
+        }
+
+        NavigationHistoryEntry entry =
+            tab.NavigationHistory[tab.NavigationHistoryIndex];
+
+        if (string.Equals(
+                entry.FaviconUri,
+                core.FaviconUri,
+                StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        tab.NavigationHistory[tab.NavigationHistoryIndex] = entry with
+        {
+            FaviconUri = core.FaviconUri
+        };
+
+        RefreshNavigationHistoryFlyouts();
+    }
+
+    private static void AppendNavigationHistoryEntry(
+        BrowserTab tab,
+        string uri,
+        string title,
+        string? faviconUri)
+    {
+        if (tab.NavigationHistoryIndex + 1 < tab.NavigationHistory.Count)
+            tab.NavigationHistory.RemoveRange(
+                tab.NavigationHistoryIndex + 1,
+                tab.NavigationHistory.Count - tab.NavigationHistoryIndex - 1);
+
+        tab.NavigationHistory.Add(new NavigationHistoryEntry(
+            uri,
+            string.IsNullOrWhiteSpace(title) ? uri : title,
+            faviconUri));
+        tab.NavigationHistoryIndex = tab.NavigationHistory.Count - 1;
+    }
+
+    private void RefreshNavigationHistoryFlyouts()
+    {
+        if (BackButton.Resources["BackButtonFlyout"] is not MenuFlyout backFlyout ||
+            ForwardButton.Resources["ForwardButtonFlyout"] is not MenuFlyout forwardFlyout)
+            return;
+
+        backFlyout.Items.Clear();
+        forwardFlyout.Items.Clear();
+        if (SelectedTab is not BrowserTab tab ||
+            tab.NavigationHistoryIndex < 0 ||
+            tab.NavigationHistoryIndex >= tab.NavigationHistory.Count)
+        {
+            return;
+        }
+
+        foreach (NavigationHistoryEntry entry in tab.NavigationHistory
+                     .Take(tab.NavigationHistoryIndex).Reverse().Take(12))
+            backFlyout.Items.Add(CreateNavigationHistoryFlyoutItem(tab, entry));
+
+        foreach (NavigationHistoryEntry entry in tab.NavigationHistory
+                     .Skip(tab.NavigationHistoryIndex + 1).Take(12))
+            forwardFlyout.Items.Add(CreateNavigationHistoryFlyoutItem(tab, entry));
+    }
+
+    private MenuFlyoutItem CreateNavigationHistoryFlyoutItem(
+        BrowserTab tab,
+        NavigationHistoryEntry entry)
+    {
+        string title = entry.Title;
+        if (Uri.TryCreate(entry.Uri, UriKind.Absolute, out Uri? entryUri) &&
+            TryGetInternalPageType(entryUri, out Type? pageType) &&
+            pageType is not null)
+        {
+            title = LocalizerExtensions.GetLocalizedString(
+                pageType == typeof(SettingsPage) ? "SettingsTitle" : "StartTitle");
+        }
+
+        var item = new MenuFlyoutItem
+        {
+            Text = title,
+            Tag = entry.Id
+        };
+        if (entry.FaviconUri?.StartsWith("glyph:", StringComparison.Ordinal) == true)
+            item.Icon = new SymbolIcon(entry.FaviconUri == "glyph:E734" ? Symbol.OutlineStar : Symbol.Setting);
+        else if (Uri.TryCreate(entry.FaviconUri, UriKind.Absolute, out Uri? faviconUri))
+            item.Icon = new ImageIcon
+            {
+                Width = 16,
+                Height = 16,
+                Source = new BitmapImage(faviconUri)
+            };
+        item.Click += (_, _) => NavigateToHistoryFlyoutEntry(tab, entry.Id);
+        return item;
+    }
+
+    private void NavigateToHistoryFlyoutEntry(
+        BrowserTab tab,
+        Guid entryId)
+    {
+        int index = tab.NavigationHistory.FindIndex(entry => entry.Id == entryId);
+        NavigateToHistoryIndex(tab, index);
+    }
+
+    private void NavigateToHistoryIndex(BrowserTab tab, int targetIndex)
+    {
+        if (tab.IsClosed ||
+            tab.IsClosePending ||
+            targetIndex < 0 ||
+            targetIndex >= tab.NavigationHistory.Count ||
+            targetIndex == tab.NavigationHistoryIndex)
+        {
+            return;
+        }
+
+        NavigationHistoryEntry targetEntry = tab.NavigationHistory[targetIndex];
+        if (!Uri.TryCreate(
+                targetEntry.Uri,
+                UriKind.Absolute,
+                out Uri? targetUri))
+        {
+            return;
+        }
+
+        int previousIndex = tab.NavigationHistoryIndex;
+
+        if (TryGetInternalPageType(targetUri, out _))
+        {
+            tab.NavigationHistoryIndex = targetIndex;
+            tab.PendingHistoryNavigationIndex = null;
+            tab.PendingHistoryNavigationPreviousIndex = null;
+            ShowInternalHistoryEntry(tab, targetEntry.Uri);
+            RefreshNavigationHistoryFlyouts();
+            UpdateNavigationButtons();
+            return;
+        }
+
+        if (tab.WebView is WebView2 webView &&
+            ReferenceEquals(tab.Content, webView))
+        {
+            tab.NavigationHistoryIndex = targetIndex;
+            tab.PendingHistoryNavigationIndex = targetIndex;
+            tab.PendingHistoryNavigationPreviousIndex = previousIndex;
+
+            if (webView.Source is Uri currentUri &&
+                Uri.Compare(
+                    currentUri,
+                    targetUri,
+                    UriComponents.AbsoluteUri,
+                    UriFormat.SafeUnescaped,
+                    StringComparison.OrdinalIgnoreCase) == 0)
+                webView.Reload();
+            else
+                webView.Source = targetUri;
+
+            webView.Focus(FocusState.Programmatic);
+        }
+        else
+        {
+            tab.PendingHistoryNavigationPreviousIndex = previousIndex;
+            CreateWebViewForHistoryEntry(tab, targetIndex, targetEntry.Uri);
+        }
+
+        RefreshNavigationHistoryFlyouts();
+        UpdateNavigationButtons();
     }
 
     private bool IsDownloadNavigation(WebView2 webView, ulong navigationId) =>
@@ -1061,8 +1205,7 @@ public sealed partial class MainWindow
         }
     }
 
-    private void ConfigureNewWindowHandling(
-        CoreWebView2 core)
+    private void ConfigureNewWindowHandling(CoreWebView2 core)
     {
         core.NewWindowRequested += async (_, args) =>
         {
@@ -1151,4 +1294,5 @@ public sealed partial class MainWindow
             }
         };
     }
+
 }

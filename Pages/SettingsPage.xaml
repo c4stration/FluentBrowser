@@ -642,20 +642,18 @@
                                 <StackPanel Orientation="Vertical">
                                     <TextBlock Margin="0,0,0,5" l:Uids.Uid="LinksText" />
 
-                                    <my:ColumnMajorWrapPanel MaximumColumnWidth="400">
+                                    <my:ColumnMajorWrapPanel VerticalSpacing="-5" MaximumColumnWidth="400">
                                         <HyperlinkButton
                                             l:Uids.Uid="TranslateHyperlink"
                                             NavigateUri="https://crowdin.com/project/fluentbrowser"
                                             Style="{ThemeResource TextBlockButtonStyle}" />
 
                                         <HyperlinkButton
-                                            Margin="0,-5,0,0"
                                             l:Uids.Uid="SourceCodeHyperlink"
                                             NavigateUri="https://github.com/c4stration/FluentBrowser"
                                             Style="{ThemeResource TextBlockButtonStyle}" />
 
                                         <HyperlinkButton
-                                            Margin="0,-5,0,0"
                                             l:Uids.Uid="License"
                                             NavigateUri="https://github.com/c4stration/FluentBrowser/blob/main/LICENSE"
                                             Style="{ThemeResource TextBlockButtonStyle}" />
@@ -666,7 +664,7 @@
                                 <StackPanel Orientation="Vertical">
                                     <TextBlock Margin="0,0,0,5" l:Uids.Uid="Deps" />
 
-                                    <my:ColumnMajorWrapPanel MaximumColumnWidth="400">
+                                    <my:ColumnMajorWrapPanel VerticalSpacing="-5" MaximumColumnWidth="400">
                                         <HyperlinkButton
                                             HorizontalAlignment="Stretch"
                                             HorizontalContentAlignment="Left"
@@ -675,7 +673,6 @@
                                             Style="{ThemeResource TextBlockButtonStyle}" />
 
                                         <HyperlinkButton
-                                            Margin="0,-5,0,0"
                                             HorizontalAlignment="Stretch"
                                             HorizontalContentAlignment="Left"
                                             Content="Windows Community Toolkit"
@@ -683,7 +680,6 @@
                                             Style="{ThemeResource TextBlockButtonStyle}" />
 
                                         <HyperlinkButton
-                                            Margin="0,-5,0,0"
                                             HorizontalAlignment="Stretch"
                                             HorizontalContentAlignment="Left"
                                             Content="Microsoft Edge WebView2"
@@ -691,7 +687,6 @@
                                             Style="{ThemeResource TextBlockButtonStyle}" />
 
                                         <HyperlinkButton
-                                            Margin="0,-5,0,0"
                                             HorizontalAlignment="Stretch"
                                             HorizontalContentAlignment="Left"
                                             Content="System.IO.Hashing"
@@ -699,11 +694,17 @@
                                             Style="{ThemeResource TextBlockButtonStyle}" />
 
                                         <HyperlinkButton
-                                            Margin="0,-5,0,0"
                                             HorizontalAlignment="Stretch"
                                             HorizontalContentAlignment="Left"
                                             Content="MessagePack"
                                             NavigateUri="https://github.com/MessagePack-CSharp/MessagePack-CSharp"
+                                            Style="{ThemeResource TextBlockButtonStyle}" />
+
+                                        <HyperlinkButton
+                                            HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Left"
+                                            Content="MessageFormat"
+                                            NavigateUri="https://github.com/Rheopyrin/Rh.Messageformat"
                                             Style="{ThemeResource TextBlockButtonStyle}" />
                                     </my:ColumnMajorWrapPanel>
                                 </StackPanel>

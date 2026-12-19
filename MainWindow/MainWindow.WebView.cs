@@ -77,6 +77,8 @@ public sealed partial class MainWindow
         "Teng", "Thai", "Vaii", "Visp", "Xsux"
     ];
     private readonly SemaphoreSlim _webFontSettingsLock = new(1, 1);
+    private readonly Dictionary<CoreWebView2, string>
+        _webFontDevToolsSessions = [];
 
     public CoreWebView2Profile? GetBrowserProfile()
     {
@@ -616,6 +618,18 @@ public sealed partial class MainWindow
                     !ReferenceEquals(tab.Content, tab.HistoryPage))
                 {
                     tab.Title.Text = core.DocumentTitle;
+                    UpdateCurrentNavigationHistoryTitle(tab, core);
+                }
+            };
+
+            core.FaviconChanged += (_, _) =>
+            {
+                if (!tab.IsClosed &&
+                    !tab.IsClosePending &&
+                    ReferenceEquals(tab.WebView, webView) &&
+                    !ReferenceEquals(tab.Content, tab.HistoryPage))
+                {
+                    UpdateCurrentNavigationHistoryFavicon(tab, core);
                 }
             };
 
@@ -707,18 +721,45 @@ public sealed partial class MainWindow
         foreach (BrowserTab tab in _browserTabs.Values.ToArray())
         {
             if (tab.WebView?.CoreWebView2 is { } core)
-                await ApplyWebFontFamiliesAsync(core);
+                await ApplyWebFontFamiliesAsync(
+                    core,
+                    replaceExistingSession: true);
         }
     }
 
-    private async Task ApplyWebFontFamiliesAsync(CoreWebView2 core)
+    private async Task ApplyWebFontFamiliesAsync(
+        CoreWebView2 core,
+        bool replaceExistingSession = false)
     {
         await _webFontSettingsLock.WaitAsync();
 
-        string? sessionId = null;
-
         try
         {
+            if (_webFontDevToolsSessions.TryGetValue(
+                    core,
+                    out string? existingSessionId))
+            {
+                if (!replaceExistingSession)
+                    return;
+
+                _webFontDevToolsSessions.Remove(core);
+
+                try
+                {
+                    await core.CallDevToolsProtocolMethodAsync(
+                        "Target.detachFromTarget",
+                        JsonSerializer.Serialize(new
+                        {
+                            sessionId = existingSessionId
+                        }));
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine(
+                        $"failed to replace the web font devtools session: {ex}");
+                }
+            }
+
             var fontFamilies = new Dictionary<string, string>
             {
                 ["standard"] = GetConfiguredFontFamily(
@@ -748,67 +789,61 @@ public sealed partial class MainWindow
                 })
             });
 
-            string targetInfoJson =
-                await core.CallDevToolsProtocolMethodAsync(
-                    "Target.getTargetInfo",
-                    "{}");
+            bool createdSession = !_webFontDevToolsSessions.TryGetValue(
+                core,
+                out string? sessionId);
 
-            using JsonDocument targetInfo =
-                JsonDocument.Parse(targetInfoJson);
+            if (createdSession)
+            {
+                string targetInfoJson =
+                    await core.CallDevToolsProtocolMethodAsync(
+                        "Target.getTargetInfo",
+                        "{}");
 
-            string targetId = targetInfo.RootElement
-                .GetProperty("targetInfo")
-                .GetProperty("targetId")
-                .GetString()
-                ?? throw new InvalidOperationException(
-                    "The WebView2 target ID was not returned.");
+                using JsonDocument targetInfo =
+                    JsonDocument.Parse(targetInfoJson);
 
-            string attachResultJson =
-                await core.CallDevToolsProtocolMethodAsync(
-                    "Target.attachToTarget",
-                    JsonSerializer.Serialize(new
-                    {
-                        targetId,
-                        flatten = true
-                    }));
+                string targetId = targetInfo.RootElement
+                    .GetProperty("targetInfo")
+                    .GetProperty("targetId")
+                    .GetString()
+                    ?? throw new InvalidOperationException("The WebView2 target ID was not returned.");
 
-            using JsonDocument attachResult =
-                JsonDocument.Parse(attachResultJson);
+                string attachResultJson =
+                    await core.CallDevToolsProtocolMethodAsync(
+                        "Target.attachToTarget",
+                        JsonSerializer.Serialize(new
+                        {
+                            targetId,
+                            flatten = true
+                        }));
 
-            sessionId = attachResult.RootElement
-                .GetProperty("sessionId")
-                .GetString();
+                using JsonDocument attachResult =
+                    JsonDocument.Parse(attachResultJson);
 
-            if (string.IsNullOrWhiteSpace(sessionId))
-                throw new InvalidOperationException(
-                    "The WebView2 DevTools session ID was not returned.");
+                sessionId = attachResult.RootElement
+                    .GetProperty("sessionId")
+                    .GetString();
+
+                if (string.IsNullOrWhiteSpace(sessionId))
+                    throw new InvalidOperationException("The WebView2 DevTools session ID was not returned.");
+            }
 
             await core.CallDevToolsProtocolMethodForSessionAsync(
                 sessionId,
                 "Page.setFontFamilies",
                 parameters);
+
+            if (createdSession)
+                _webFontDevToolsSessions[core] = sessionId!;
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"Failed to apply web font families: {ex}");
+            _webFontDevToolsSessions.Remove(core);
+            Debug.WriteLine($"failed to apply web font families: {ex}");
         }
         finally
         {
-            if (!string.IsNullOrWhiteSpace(sessionId))
-            {
-                try
-                {
-                    await core.CallDevToolsProtocolMethodAsync(
-                        "Target.detachFromTarget",
-                        JsonSerializer.Serialize(new { sessionId }));
-                }
-                catch (Exception ex)
-                {
-                    Debug.WriteLine(
-                        $"Failed to detach the font settings DevTools session: {ex}");
-                }
-            }
-
             _webFontSettingsLock.Release();
         }
     }
@@ -943,16 +978,16 @@ public sealed partial class MainWindow
 
     private static string BuildSelectionColorScript(
         Windows.UI.Color accentColor)
-        {
-            string background =
-                $"rgba({accentColor.R}, {accentColor.G}, {accentColor.B}, 1)";
+    {
+        string background =
+            $"rgba({accentColor.R}, {accentColor.G}, {accentColor.B}, 1)";
 
-            return BrowserScriptLoader.Load("Scripts.Browser.selection-color.js")
-                .Replace(
-                    "__SELECTION_BACKGROUND__",
-                    JsonSerializer.Serialize(background),
-                    StringComparison.Ordinal);
-        }
+        return BrowserScriptLoader.Load("Scripts.Browser.selection-color.js")
+            .Replace(
+                "__SELECTION_BACKGROUND__",
+                JsonSerializer.Serialize(background),
+                StringComparison.Ordinal);
+    }
 
     private bool TryHandleWebViewShortcut(string shortcut)
     {
@@ -1254,27 +1289,13 @@ public sealed partial class MainWindow
             {
                 tab.InternalPages[internalUri] = tab.Content;
 
-                if (tab.WebHistoryAfterInternalPage.Count == 0)
-                {
-                    tab.WebHistoryAfterInternalPage.Add(internalUri);
-                    tab.WebHistoryIndex = 0;
-                }
             }
-
-            tab.PendingWebHistoryMove = 0;
-            tab.PendingReloadHistoryEntryUri = null;
-            tab.PendingHistoryRestoreUri = null;
         }
         else
         {
             tab.HistoryPage = null;
             tab.HistoryPageUri = null;
             tab.InternalPages.Clear();
-            tab.WebHistoryAfterInternalPage.Clear();
-            tab.WebHistoryIndex = -1;
-            tab.PendingWebHistoryMove = 0;
-            tab.PendingReloadHistoryEntryUri = null;
-            tab.PendingHistoryRestoreUri = null;
 
             if (tab.Content is IDisposable disposable)
                 disposable.Dispose();
@@ -1336,10 +1357,11 @@ public sealed partial class MainWindow
                 : Visibility.Collapsed
         };
 
-        tab.WebHistoryIndex = targetIndex;
-        tab.PendingHistoryRestoreUri = target.AbsoluteUri;
-        tab.PendingWebHistoryMove = 0;
-        tab.PendingReloadHistoryEntryUri = null;
+        int previousIndex = tab.PendingHistoryNavigationPreviousIndex
+            ?? tab.NavigationHistoryIndex;
+        tab.NavigationHistoryIndex = targetIndex;
+        tab.PendingHistoryNavigationIndex = targetIndex;
+        tab.PendingHistoryNavigationPreviousIndex = previousIndex;
         tab.Content = webView;
         tab.ErrorPage = null;
         tab.WebView = webView;
@@ -1382,9 +1404,8 @@ public sealed partial class MainWindow
         previousWebView.Tag = null;
         previousWebView.Close();
 
-        tab.PendingWebHistoryMove = 0;
-        tab.PendingReloadHistoryEntryUri = null;
-        tab.PendingHistoryRestoreUri = null;
+        tab.PendingHistoryNavigationIndex = null;
+        tab.PendingHistoryNavigationPreviousIndex = null;
         tab.ErrorPage = null;
         tab.WasDiscarded = false;
         tab.IsInitializing = true;

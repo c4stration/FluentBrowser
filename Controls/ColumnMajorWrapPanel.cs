@@ -21,6 +21,13 @@ public sealed class ColumnMajorWrapPanel : Panel
             typeof(ColumnMajorWrapPanel),
             new PropertyMetadata(301d, OnLayoutPropertyChanged));
 
+    public static readonly DependencyProperty VerticalSpacingProperty =
+        DependencyProperty.Register(
+            nameof(VerticalSpacing),
+            typeof(double),
+            typeof(ColumnMajorWrapPanel),
+            new PropertyMetadata(0d, OnLayoutPropertyChanged));
+
     private int _visibleChildCount;
     private int _columnCount = 1;
 
@@ -36,6 +43,12 @@ public sealed class ColumnMajorWrapPanel : Panel
         set => SetValue(MaximumColumnWidthProperty, value);
     }
 
+    public double VerticalSpacing
+    {
+        get => (double)GetValue(VerticalSpacingProperty);
+        set => SetValue(VerticalSpacingProperty, value);
+    }
+
     private static void OnPreferredColumnWidthChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         if (d is ColumnMajorWrapPanel panel)
@@ -47,6 +60,9 @@ public sealed class ColumnMajorWrapPanel : Panel
         if (d is ColumnMajorWrapPanel panel)
             panel.InvalidateMeasure();
     }
+
+    private static double NormalizeSpacing(double value) =>
+        double.IsFinite(value) ? value : 0d;
 
     private double GetColumnWidth(double availableWidth)
     {
@@ -81,14 +97,12 @@ public sealed class ColumnMajorWrapPanel : Panel
         bool infiniteWidth = double.IsInfinity(availableSize.Width);
         double availableWidth = infiniteWidth ? double.PositiveInfinity : availableSize.Width;
 
-        double preferredWidth = PreferredColumnWidth;
-        if (!double.IsFinite(preferredWidth) || preferredWidth < 1)
-            preferredWidth = 240;
-
         double maximumWidth = MaximumColumnWidth;
 
         if (!double.IsFinite(maximumWidth) || maximumWidth < 1)
             maximumWidth = 301d;
+
+        double verticalSpacing = NormalizeSpacing(VerticalSpacing);
 
         _columnCount = infiniteWidth
             ? 1
@@ -129,12 +143,17 @@ public sealed class ColumnMajorWrapPanel : Panel
 
             row++;
 
+            if (row < itemsInColumn)
+                columnHeight += verticalSpacing;
+
             if (row == itemsInColumn)
             {
                 maxColumnHeight = Math.Max(maxColumnHeight, columnHeight);
+
                 column++;
                 row = 0;
                 columnHeight = 0;
+
                 itemsInColumn = itemsPerColumn + (column < extraItems ? 1 : 0);
             }
         }
@@ -154,10 +173,12 @@ public sealed class ColumnMajorWrapPanel : Panel
         {
             for (int i = 0; i < childCount; i++)
                 Children[i].Arrange(new Rect(0, 0, 0, 0));
+
             return finalSize;
         }
 
         double columnWidth = GetColumnWidth(finalSize.Width);
+        double verticalSpacing = NormalizeSpacing(VerticalSpacing);
 
         int itemsPerColumn = _visibleChildCount / _columnCount;
         int extraItems = _visibleChildCount % _columnCount;
@@ -186,12 +207,16 @@ public sealed class ColumnMajorWrapPanel : Panel
             itemY += itemHeight;
             row++;
 
+            if (row < itemsInColumn)
+                itemY += verticalSpacing;
+
             if (row == itemsInColumn)
             {
                 columnX += columnWidth;
                 column++;
                 row = 0;
                 itemY = 0;
+
                 itemsInColumn = itemsPerColumn + (column < extraItems ? 1 : 0);
             }
         }

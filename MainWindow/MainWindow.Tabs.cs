@@ -46,11 +46,15 @@ public sealed partial class MainWindow
         public Dictionary<string, FrameworkElement> InternalPages { get; } =
             new(StringComparer.OrdinalIgnoreCase);
 
-        public List<string> WebHistoryAfterInternalPage { get; } = [];
-        public int WebHistoryIndex { get; set; } = -1;
-        public int PendingWebHistoryMove { get; set; }
-        public string? PendingReloadHistoryEntryUri { get; set; }
-        public string? PendingHistoryRestoreUri { get; set; }
+        public List<NavigationHistoryEntry> NavigationHistory { get; } = [];
+        public int NavigationHistoryIndex { get; set; } = -1;
+        public int? PendingHistoryNavigationIndex { get; set; }
+        public int? PendingHistoryNavigationPreviousIndex { get; set; }
+        public ulong? PendingNavigationId { get; set; }
+        public Guid? PendingNavigationEntryId { get; set; }
+        public int PendingNavigationPreviousIndex { get; set; } = -1;
+        public bool PendingNavigationCreatedEntry { get; set; }
+        public NavigationHistoryEntry[]? PendingDiscardedForwardEntries { get; set; }
         public int ExtensionTabId { get; }
 
         public BrowserTab(
@@ -77,15 +81,29 @@ public sealed partial class MainWindow
 
     private abstract record TabNavigationSnapshot;
 
+    private sealed record NavigationHistoryEntry(
+        Guid Id,
+        string Uri,
+        string Title,
+        string? FaviconUri)
+    {
+        public NavigationHistoryEntry(
+            string uri,
+            string title,
+            string? faviconUri)
+            : this(Guid.NewGuid(), uri, title, faviconUri)
+        {
+        }
+    }
+
     private sealed record WebTabSnapshot(string Url) : TabNavigationSnapshot;
 
-    private sealed record InternalHistoryTabSnapshot(
-        string[] Entries,
-        int CurrentIndex,
-        bool ShowsInternalPage) : TabNavigationSnapshot;
+    private sealed record InternalPageTabSnapshot(string Url) : TabNavigationSnapshot;
 
     private sealed record ClosedTab(
         TabNavigationSnapshot Navigation,
+        NavigationHistoryEntry[] NavigationHistory,
+        int NavigationHistoryIndex,
         int Index);
 
     private bool IsDisplayedWebView(WebView2 webView) =>
@@ -341,6 +359,8 @@ public sealed partial class MainWindow
         {
             PushClosedTab(new ClosedTab(
                 snapshot,
+                [.. browserTab.NavigationHistory],
+                browserTab.NavigationHistoryIndex,
                 MainTabView.TabItems.IndexOf(tab)));
         }
 
@@ -385,7 +405,7 @@ public sealed partial class MainWindow
         browserTab.HistoryPageUri = null;
         browserTab.ErrorPage = null;
         browserTab.InternalPages.Clear();
-        browserTab.WebHistoryAfterInternalPage.Clear();
+        browserTab.NavigationHistory.Clear();
 
         tab.Tag = null;
         tab.Header = null;
@@ -444,6 +464,8 @@ public sealed partial class MainWindow
         }
 
         UpdateTabTitles();
+
+        RefreshNavigationHistoryFlyouts();
 
         if (SelectedTab is not BrowserTab tab)
         {
@@ -801,11 +823,11 @@ public sealed partial class MainWindow
         string url = tab.LastKnownUrl;
         var webView = new WebView2();
 
-        if (tab.HistoryPage is not null)
+        if (tab.NavigationHistoryIndex >= 0 &&
+            tab.NavigationHistoryIndex < tab.NavigationHistory.Count)
         {
-            tab.PendingHistoryRestoreUri = url;
-            tab.PendingWebHistoryMove = 0;
-            tab.PendingReloadHistoryEntryUri = null;
+            tab.PendingHistoryNavigationIndex = tab.NavigationHistoryIndex;
+            tab.PendingHistoryNavigationPreviousIndex = tab.NavigationHistoryIndex;
         }
 
         tab.Content = webView;
@@ -1045,8 +1067,10 @@ public sealed partial class MainWindow
             browserTab.HistoryPage = page;
             browserTab.HistoryPageUri = internalUri;
             browserTab.InternalPages[internalUri] = page;
-            browserTab.WebHistoryAfterInternalPage.Add(internalUri);
-            browserTab.WebHistoryIndex = 0;
+            RecordInternalNavigationHistoryEntry(
+                browserTab,
+                internalUri,
+                pageType);
         }
 
         tab.Tag = browserTab;
@@ -1059,108 +1083,140 @@ public sealed partial class MainWindow
     private static TabNavigationSnapshot? CaptureNavigationSnapshot(
         BrowserTab tab)
     {
-        if (tab.HistoryPage is not null &&
-            tab.WebHistoryAfterInternalPage.Count > 0 &&
-            tab.WebHistoryAfterInternalPage.Any(IsInternalHistoryEntry))
+        if (IsInternalPageDisplayed(tab) && tab.HistoryPageUri is string internalUri)
+            return new InternalPageTabSnapshot(internalUri);
+
+        if (tab.NavigationHistoryIndex >= 0 &&
+            tab.NavigationHistoryIndex < tab.NavigationHistory.Count)
         {
-            return new InternalHistoryTabSnapshot(
-                [.. tab.WebHistoryAfterInternalPage],
-                Math.Clamp(
-                    tab.WebHistoryIndex,
-                    0,
-                    tab.WebHistoryAfterInternalPage.Count - 1),
-                IsInternalPageDisplayed(tab));
+            string currentUri = tab.NavigationHistory[tab.NavigationHistoryIndex].Uri;
+
+            if (Uri.TryCreate(currentUri, UriKind.Absolute, out Uri? uri) &&
+                TryGetInternalPageType(uri, out _))
+            {
+                return new InternalPageTabSnapshot(currentUri);
+            }
+
+            return new WebTabSnapshot(currentUri);
         }
 
-        string url = tab.LastKnownUrl;
-
-        if (string.IsNullOrWhiteSpace(url) &&
-            tab.WebView?.Source is Uri source)
+        if (tab.Content is StartPage or SettingsPage &&
+            GetInternalPageUri(tab.Content) is string pageUri)
         {
-            url = source.AbsoluteUri;
+            return new InternalPageTabSnapshot(pageUri);
         }
 
+        string url = tab.WebView?.Source?.AbsoluteUri ?? tab.LastKnownUrl;
         return string.IsNullOrWhiteSpace(url)
             ? null
             : new WebTabSnapshot(url);
     }
 
-    private static bool IsInternalHistoryEntry(string entry) =>
-        Uri.TryCreate(entry, UriKind.Absolute, out Uri? uri) &&
-        TryGetInternalPageType(uri, out _);
-
-    private TabViewItem CreateTabFromSnapshot(
-        TabNavigationSnapshot snapshot)
+    private static void RestoreNavigationHistory(
+        BrowserTab tab,
+        IReadOnlyList<NavigationHistoryEntry>? entries,
+        int currentIndex,
+        string fallbackUri)
     {
-        if (snapshot is WebTabSnapshot webTab)
-            return CreateNewTab(webTab.Url);
+        tab.NavigationHistory.Clear();
 
-        var historyTab = (InternalHistoryTabSnapshot)snapshot;
+        if (entries is not null && entries.Count > 0)
+            tab.NavigationHistory.AddRange(entries);
 
-        if (!TryGetRetainedInternalPageType(historyTab, out Type? pageType) ||
-            pageType is null)
+        if (tab.NavigationHistory.Count == 0)
         {
-            string? currentUrl = historyTab.Entries
-                .ElementAtOrDefault(historyTab.CurrentIndex);
+            string title = fallbackUri;
+            string? favicon = null;
 
-            return !string.IsNullOrWhiteSpace(currentUrl)
-                ? CreateNewTab(currentUrl)
-                : CreatePageTab(typeof(StartPage));
+            if (Uri.TryCreate(fallbackUri, UriKind.Absolute, out Uri? uri) &&
+                TryGetInternalPageType(uri, out Type? pageType) &&
+                pageType is not null)
+            {
+                title = LocalizerExtensions.GetLocalizedString(
+                    pageType == typeof(SettingsPage) ? "SettingsTitle" : "StartTitle");
+                favicon = pageType == typeof(StartPage)
+                    ? "glyph:E734"
+                    : "glyph:E713";
+            }
+
+            tab.NavigationHistory.Add(new NavigationHistoryEntry(
+                fallbackUri,
+                title,
+                favicon));
+            currentIndex = 0;
         }
 
-        TabViewItem tab = CreatePageTab(pageType);
-        BrowserTab browserTab = (BrowserTab)tab.Tag;
-
-        browserTab.WebHistoryAfterInternalPage.Clear();
-        browserTab.WebHistoryAfterInternalPage.AddRange(historyTab.Entries);
-        browserTab.WebHistoryIndex = Math.Clamp(
-            historyTab.CurrentIndex,
+        tab.NavigationHistoryIndex = Math.Clamp(
+            currentIndex,
             0,
-            historyTab.Entries.Length - 1);
-
-        string currentEntry =
-            browserTab.WebHistoryAfterInternalPage[browserTab.WebHistoryIndex];
-
-        if (!historyTab.ShowsInternalPage &&
-            !IsInternalHistoryEntry(currentEntry))
-        {
-            CreateWebViewForHistoryEntry(
-                browserTab,
-                browserTab.WebHistoryIndex,
-                currentEntry);
-        }
-        else if (IsInternalHistoryEntry(currentEntry))
-        {
-            ShowInternalHistoryEntry(browserTab, currentEntry);
-        }
-
-        if (browserTab.HistoryPage is SettingsPage settingsPage)
-            _ = LoadSettingsPageExtensionsAsync(settingsPage);
-
-        return tab;
+            tab.NavigationHistory.Count - 1);
     }
 
-    private static bool TryGetRetainedInternalPageType(
-        InternalHistoryTabSnapshot snapshot,
-        out Type? pageType)
+    private TabViewItem CreateTabFromSnapshot(
+        TabNavigationSnapshot snapshot,
+        IReadOnlyList<NavigationHistoryEntry>? navigationHistory = null,
+        int navigationHistoryIndex = -1)
     {
-        pageType = null;
-
-        IEnumerable<string> candidates = snapshot.Entries
-            .Take(snapshot.CurrentIndex + 1)
-            .Reverse()
-            .Concat(snapshot.Entries);
-
-        foreach (string entry in candidates)
+        string currentUri = snapshot switch
         {
-            if (Uri.TryCreate(entry, UriKind.Absolute, out Uri? uri) &&
-                TryGetInternalPageType(uri, out pageType))
+            WebTabSnapshot webTab => webTab.Url,
+            InternalPageTabSnapshot internalPage => internalPage.Url,
+            _ => string.Empty
+        };
+
+        if (snapshot is InternalPageTabSnapshot &&
+            Uri.TryCreate(currentUri, UriKind.Absolute, out Uri? internalUri) &&
+            TryGetInternalPageType(internalUri, out Type? pageType) &&
+            pageType is not null)
+        {
+            TabViewItem internalTab = CreatePageTab(pageType);
+            BrowserTab internalBrowserTab = (BrowserTab)internalTab.Tag;
+
+            RestoreNavigationHistory(
+                internalBrowserTab,
+                navigationHistory,
+                navigationHistoryIndex,
+                currentUri);
+
+            string selectedUri =
+                internalBrowserTab.NavigationHistory[internalBrowserTab.NavigationHistoryIndex].Uri;
+
+            if (Uri.TryCreate(selectedUri, UriKind.Absolute, out Uri? selectedInternalUri) &&
+                TryGetInternalPageType(selectedInternalUri, out _))
             {
-                return true;
+                ShowInternalHistoryEntry(internalBrowserTab, selectedUri);
             }
+            else
+            {
+                CreateWebViewForHistoryEntry(
+                    internalBrowserTab,
+                    internalBrowserTab.NavigationHistoryIndex,
+                    selectedUri);
+            }
+
+            return internalTab;
         }
 
-        return false;
+        TabViewItem tab = CreateNewTab(currentUri, initializeNavigation: false);
+        BrowserTab browserTab = (BrowserTab)tab.Tag;
+
+        RestoreNavigationHistory(
+            browserTab,
+            navigationHistory,
+            navigationHistoryIndex,
+            currentUri);
+
+        browserTab.PendingHistoryNavigationIndex = browserTab.NavigationHistoryIndex;
+        browserTab.PendingHistoryNavigationPreviousIndex = browserTab.NavigationHistoryIndex;
+
+        if (browserTab.WebView is WebView2 webView)
+        {
+            _ = InitializeWebViewAsync(
+                webView,
+                new Uri(browserTab.NavigationHistory[browserTab.NavigationHistoryIndex].Uri));
+        }
+
+        return tab;
     }
 
     private Page CreatePageInstance(Type pageType)
@@ -1377,7 +1433,10 @@ public sealed partial class MainWindow
 
         ClosedTab closedTab = _closedTabs.Pop();
 
-        var tab = CreateTabFromSnapshot(closedTab.Navigation);
+        var tab = CreateTabFromSnapshot(
+            closedTab.Navigation,
+            closedTab.NavigationHistory,
+            closedTab.NavigationHistoryIndex);
 
         int index = Math.Clamp(
             closedTab.Index,
@@ -1450,6 +1509,11 @@ public sealed partial class MainWindow
         if (CaptureNavigationSnapshot(source) is not { } snapshot)
             return;
 
-        AddNewTab(CreateTabFromSnapshot(snapshot), true);
+        AddNewTab(
+            CreateTabFromSnapshot(
+                snapshot,
+                source.NavigationHistory,
+                source.NavigationHistoryIndex),
+            true);
     }
 }
