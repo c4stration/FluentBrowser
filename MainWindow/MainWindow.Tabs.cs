@@ -48,6 +48,8 @@ public sealed partial class MainWindow
 
         public List<NavigationHistoryEntry> NavigationHistory { get; } = [];
         public int NavigationHistoryIndex { get; set; } = -1;
+        public int? WebViewNavigationHistoryStartIndex { get; set; }
+        public int NavigationHistorySyncVersion { get; set; }
         public int? PendingHistoryNavigationIndex { get; set; }
         public int? PendingHistoryNavigationPreviousIndex { get; set; }
         public ulong? PendingNavigationId { get; set; }
@@ -87,13 +89,13 @@ public sealed partial class MainWindow
         string Title,
         string? FaviconUri)
     {
+        public long? WebViewHistoryEntryId { get; init; }
+
         public NavigationHistoryEntry(
             string uri,
             string title,
             string? faviconUri)
-            : this(Guid.NewGuid(), uri, title, faviconUri)
-        {
-        }
+            : this(Guid.NewGuid(), uri, title, faviconUri) { }
     }
 
     private sealed record WebTabSnapshot(string Url) : TabNavigationSnapshot;

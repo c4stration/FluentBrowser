@@ -431,12 +431,7 @@ public sealed partial class MainWindow
 
         core.HistoryChanged += (_, _) =>
         {
-            if (ReferenceEquals(
-                    SelectedWebView,
-                    webView))
-            {
-                UpdateNavigationButtons();
-            }
+            _ = SynchronizeNavigationHistoryAsync(tab, webView, core);
         };
 
         core.WindowCloseRequested += (_, _) =>

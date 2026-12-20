@@ -1,4 +1,4 @@
-using FluentBrowser.Pages;
+﻿using FluentBrowser.Pages;
 using FluentBrowser.Shared;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -112,6 +112,7 @@ public sealed partial class MainWindow : Window
         ApplyTitleBarTheme(
             _settings.Values["Theme"] as string ?? "System");
         InitializeFullscreenPointerTracking();
+        InitializeWindowSizePersistence();
 
         Closed += MainWindow_Closed;
 

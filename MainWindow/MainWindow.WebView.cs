@@ -565,9 +565,10 @@ public sealed partial class MainWindow
         bool initializeNavigation = true)
     {
         InitializeThemeHandling();
+        ResetWebViewNavigationHistoryTracking(tab);
 
         RegisterNavigationEvents(
-            tab,
+                    tab,
             webView,
             title,
             progressRing,

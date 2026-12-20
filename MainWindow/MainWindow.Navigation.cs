@@ -9,6 +9,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Text.Json;
 using System.Threading.Tasks;
 using WinUI3Localizer;
 
@@ -30,6 +31,15 @@ public sealed partial class MainWindow
     {
         if (SelectedTab is not BrowserTab tab)
             return;
+
+        if (tab.WebView is WebView2 webView &&
+            ReferenceEquals(tab.Content, webView) &&
+            webView.CoreWebView2 is { CanGoBack: true } core)
+        {
+            core.GoBack();
+            webView.Focus(FocusState.Programmatic);
+            return;
+        }
 
         NavigateToHistoryIndex(tab, tab.NavigationHistoryIndex - 1);
     }
@@ -62,6 +72,15 @@ public sealed partial class MainWindow
     {
         if (SelectedTab is not BrowserTab tab)
             return;
+
+        if (tab.WebView is WebView2 webView &&
+            ReferenceEquals(tab.Content, webView) &&
+            webView.CoreWebView2 is { CanGoForward: true } core)
+        {
+            core.GoForward();
+            webView.Focus(FocusState.Programmatic);
+            return;
+        }
 
         NavigateToHistoryIndex(tab, tab.NavigationHistoryIndex + 1);
     }
@@ -648,6 +667,11 @@ public sealed partial class MainWindow
                         webView,
                         args.NavigationId);
 
+                    _tabMediaPlayback.Remove(core);
+                    CancelTabAudio(webView);
+                    UpdateTabAudioButton(tab.AudioButton, core);
+                    UpdateAudioButton();
+
                     tab.ErrorPage = null;
 
                     bool isDisplayed = IsDisplayedWebView(webView);
@@ -842,6 +866,8 @@ public sealed partial class MainWindow
             createdEntry = true;
         }
 
+        tab.WebViewNavigationHistoryStartIndex ??= entryIndex;
+
         tab.PendingNavigationId = args.NavigationId;
         tab.PendingNavigationEntryId =
             entryIndex >= 0 && entryIndex < tab.NavigationHistory.Count
@@ -852,6 +878,199 @@ public sealed partial class MainWindow
 
         RefreshNavigationHistoryFlyouts();
         UpdateNavigationButtons();
+    }
+
+    private static void ResetWebViewNavigationHistoryTracking(BrowserTab tab)
+    {
+        tab.WebViewNavigationHistoryStartIndex = null;
+        tab.NavigationHistorySyncVersion++;
+
+        for (int i = 0; i < tab.NavigationHistory.Count; i++)
+        {
+            NavigationHistoryEntry entry = tab.NavigationHistory[i];
+
+            if (entry.WebViewHistoryEntryId is not null)
+            {
+                tab.NavigationHistory[i] = entry with
+                {
+                    WebViewHistoryEntryId = null
+                };
+            }
+        }
+    }
+
+    private async Task SynchronizeNavigationHistoryAsync(
+        BrowserTab tab,
+        WebView2 webView,
+        CoreWebView2 core)
+    {
+        if (tab.IsClosed ||
+            tab.IsClosePending ||
+            !ReferenceEquals(tab.WebView, webView) ||
+            tab.WebViewNavigationHistoryStartIndex is not int startIndex)
+        {
+            return;
+        }
+
+        int syncVersion = ++tab.NavigationHistorySyncVersion;
+
+        try
+        {
+            string historyJson =
+                await core.CallDevToolsProtocolMethodAsync(
+                    "Page.getNavigationHistory",
+                    "{}");
+
+            if (tab.IsClosed ||
+                tab.IsClosePending ||
+                !ReferenceEquals(tab.WebView, webView) ||
+                syncVersion != tab.NavigationHistorySyncVersion)
+            {
+                return;
+            }
+
+            using JsonDocument document = JsonDocument.Parse(historyJson);
+            JsonElement root = document.RootElement;
+            int currentNativeIndex = root.GetProperty("currentIndex").GetInt32();
+            JsonElement nativeEntriesElement = root.GetProperty("entries");
+
+            if (nativeEntriesElement.ValueKind != JsonValueKind.Array ||
+                nativeEntriesElement.GetArrayLength() == 0 ||
+                currentNativeIndex < 0 ||
+                currentNativeIndex >= nativeEntriesElement.GetArrayLength())
+            {
+                return;
+            }
+
+            var nativeEntries = nativeEntriesElement
+                .EnumerateArray()
+                .Select(entry => new
+                {
+                    Id = entry.GetProperty("id").GetInt64(),
+                    Uri = entry.GetProperty("url").GetString() ?? string.Empty,
+                    Title = entry.GetProperty("title").GetString() ?? string.Empty
+                })
+                .ToArray();
+
+            long currentNativeEntryId = nativeEntries[currentNativeIndex].Id;
+
+            bool hasPreviousSnapshot = tab.NavigationHistory.Any(
+                entry => entry.WebViewHistoryEntryId is not null);
+
+            bool isNewNativeEntry =
+                hasPreviousSnapshot &&
+                !tab.NavigationHistory.Any(
+                    entry => entry.WebViewHistoryEntryId == currentNativeEntryId);
+
+            bool isRestoringExistingHistoryEntry =
+                tab.PendingNavigationId is not null &&
+                !tab.PendingNavigationCreatedEntry;
+
+            if (isNewNativeEntry && !isRestoringExistingHistoryEntry)
+            {
+                int firstDiscardedIndex = startIndex + currentNativeIndex + 1;
+
+                if (firstDiscardedIndex < tab.NavigationHistory.Count)
+                {
+                    tab.NavigationHistory.RemoveRange(
+                        firstDiscardedIndex,
+                        tab.NavigationHistory.Count - firstDiscardedIndex);
+                }
+            }
+
+            for (int i = 0; i < nativeEntries.Length; i++)
+            {
+                int historyIndex = startIndex + i;
+
+                if (historyIndex < 0)
+                    continue;
+
+                var nativeEntry = nativeEntries[i];
+                string title = string.IsNullOrWhiteSpace(nativeEntry.Title)
+                    ? nativeEntry.Uri
+                    : nativeEntry.Title;
+
+                if (historyIndex < tab.NavigationHistory.Count)
+                {
+                    NavigationHistoryEntry existingEntry =
+                        tab.NavigationHistory[historyIndex];
+
+                    bool sameEntry =
+                        existingEntry.WebViewHistoryEntryId == nativeEntry.Id;
+
+                    bool sameUri = string.Equals(
+                        existingEntry.Uri,
+                        nativeEntry.Uri,
+                        StringComparison.OrdinalIgnoreCase);
+
+                    string? faviconUri = sameEntry
+                        ? existingEntry.FaviconUri
+                        : null;
+
+                    if (i == currentNativeIndex)
+                        faviconUri = core.FaviconUri;
+
+                    tab.NavigationHistory[historyIndex] =
+                        new NavigationHistoryEntry(
+                            sameEntry || sameUri
+                                ? existingEntry.Id
+                                : Guid.NewGuid(),
+                            nativeEntry.Uri,
+                            title,
+                            faviconUri)
+                        {
+                            WebViewHistoryEntryId = nativeEntry.Id
+                        };
+                }
+                else if (historyIndex == tab.NavigationHistory.Count)
+                {
+                    tab.NavigationHistory.Add(
+                        new NavigationHistoryEntry(
+                            nativeEntry.Uri,
+                            title,
+                            i == currentNativeIndex
+                                ? core.FaviconUri
+                                : null)
+                        {
+                            WebViewHistoryEntryId = nativeEntry.Id
+                        });
+                }
+                else
+                {
+                    return;
+                }
+            }
+
+            int currentHistoryIndex = startIndex + currentNativeIndex;
+
+            if (currentHistoryIndex < 0 ||
+                currentHistoryIndex >= tab.NavigationHistory.Count)
+            {
+                return;
+            }
+
+            tab.NavigationHistoryIndex = currentHistoryIndex;
+            tab.LastKnownUrl = nativeEntries[currentNativeIndex].Uri;
+
+            if (IsDisplayedWebView(webView) &&
+                ReferenceEquals(SelectedTab, tab) &&
+                Uri.TryCreate(
+                    tab.LastKnownUrl,
+                    UriKind.Absolute,
+                    out Uri? currentUri))
+            {
+                UpdateAddressBar(currentUri, force: true);
+            }
+
+            RefreshNavigationHistoryFlyouts();
+            UpdateNavigationButtons();
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine(
+                $"Failed to synchronize navigation history for tab " +
+                $"{tab.ExtensionTabId}: {ex}");
+        }
     }
 
     private static int FindNearestNavigationHistoryEntry(
@@ -1111,7 +1330,29 @@ public sealed partial class MainWindow
             return;
         }
 
-        if (tab.WebView is WebView2 webView &&
+        WebView2? webView = tab.WebView as WebView2;
+
+        if (webView is not null &&
+            ReferenceEquals(tab.Content, webView) &&
+            webView.CoreWebView2 is { } core &&
+            targetEntry.WebViewHistoryEntryId is long nativeEntryId)
+        {
+            tab.NavigationHistoryIndex = targetIndex;
+            _ = NavigateToWebViewHistoryEntryAsync(
+                tab,
+                webView,
+                core,
+                nativeEntryId,
+                targetIndex,
+                previousIndex,
+                targetEntry.Uri);
+
+            RefreshNavigationHistoryFlyouts();
+            UpdateNavigationButtons();
+            return;
+        }
+
+        if (webView is not null &&
             ReferenceEquals(tab.Content, webView))
         {
             tab.NavigationHistoryIndex = targetIndex;
@@ -1139,6 +1380,48 @@ public sealed partial class MainWindow
 
         RefreshNavigationHistoryFlyouts();
         UpdateNavigationButtons();
+    }
+
+    private async Task NavigateToWebViewHistoryEntryAsync(
+        BrowserTab tab,
+        WebView2 webView,
+        CoreWebView2 core,
+        long nativeEntryId,
+        int targetIndex,
+        int previousIndex,
+        string targetUri)
+    {
+        try
+        {
+            await core.CallDevToolsProtocolMethodAsync(
+                "Page.navigateToHistoryEntry",
+                JsonSerializer.Serialize(new
+                {
+                    entryId = nativeEntryId
+                }));
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine(
+                $"Failed to navigate to WebView history entry for tab " +
+                $"{tab.ExtensionTabId}: {ex}");
+
+            if (tab.IsClosed ||
+                tab.IsClosePending ||
+                !ReferenceEquals(tab.WebView, webView) ||
+                !Uri.TryCreate(
+                    targetUri,
+                    UriKind.Absolute,
+                    out Uri? uri))
+            {
+                return;
+            }
+
+            tab.NavigationHistoryIndex = previousIndex;
+            tab.PendingHistoryNavigationIndex = targetIndex;
+            tab.PendingHistoryNavigationPreviousIndex = previousIndex;
+            webView.Source = uri;
+        }
     }
 
     private bool IsDownloadNavigation(WebView2 webView, ulong navigationId) =>

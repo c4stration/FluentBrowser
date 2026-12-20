@@ -277,6 +277,9 @@ public sealed partial class MainWindow
         object sender,
         WindowEventArgs args)
     {
+        UpdateLastNormalWindowSize();
+        SaveWindowSize();
+
         ShutdownTabMemoryManagement();
         SaveBrowserSession();
     }
