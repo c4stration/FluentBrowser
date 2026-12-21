@@ -478,9 +478,10 @@ public sealed partial class MainWindow
         if (tab.WasDiscarded)
             RestoreDiscardedTab(tab);
 
-        bool restoreAddressBarFocus = tab.AddressBarFocused;
         bool restoreAddressBarDraft =
-            restoreAddressBarFocus && tab.AddressBarDraft is not null;
+            tab.AddressBarFocused &&
+            (tab.AddressBarDraft is not null || tab.Content is StartPage);
+        bool restoreAddressBarFocus = restoreAddressBarDraft;
 
         _addressBarUserEditing = restoreAddressBarDraft;
 
@@ -558,8 +559,11 @@ public sealed partial class MainWindow
                 {
                     _ = DispatcherQueue.TryEnqueue(() =>
                     {
-                        if (ReferenceEquals(SelectedTab, tab) &&
+                        if (selectionVersion == _addressBarTabSelectionVersion &&
+                            ReferenceEquals(SelectedTab, tab) &&
                             ReferenceEquals(tab.WebView, selectedWebView) &&
+                            !tab.AddressBarFocused &&
+                            !IsAddressBarTextBoxFocused() &&
                             tab.ErrorPage is null &&
                             !ReferenceEquals(tab.Content, tab.HistoryPage))
                         {
@@ -612,7 +616,12 @@ public sealed partial class MainWindow
         {
             _addressBarFocusTab = null;
             _addressBarUserEditing = false;
-            AnimateAddressBar(false);
+
+            ++_addressBarAnimationVersion;
+            _addressBarFocused = false;
+            _addressBarAnimating = false;
+            ResetAddressBarTextTranslation(false);
+
             QueueAddressBarTabSwitchCompletion(selectionVersion);
         }
     }
