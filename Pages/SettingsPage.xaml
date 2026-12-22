@@ -201,7 +201,7 @@
                             </controls:SettingsCard>
 
                             <controls:SettingsCard l:Uids.Uid="FontType_Math">
-                                <controls:SettingsCard.Description>
+                                <!--<controls:SettingsCard.Description>
                                     <my:MathMLControl
                                         x:Name="MathFontPreviewControl"
                                         FontSize="16"
@@ -211,7 +211,7 @@
                                             <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="Transparent" />
                                         </my:MathMLControl.Resources>
                                     </my:MathMLControl>
-                                </controls:SettingsCard.Description>
+                                </controls:SettingsCard.Description>-->
 
                                 <StackPanel Orientation="Horizontal">
                                     <Button

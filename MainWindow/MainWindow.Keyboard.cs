@@ -161,7 +161,7 @@ public sealed partial class MainWindow
                 CoreWebView2PrintDialogKind.Browser));
 
         AddXamlAccelerator(VirtualKey.E, VirtualKeyModifiers.Control, () =>
-            AddressBar.Focus(FocusState.Programmatic));
+            FocusAddressBarOnRequest());
     }
 
     private void AddXamlAccelerator(
@@ -336,7 +336,7 @@ public sealed partial class MainWindow
                 ReopenClosedTab();
                 break;
             case Enums.BrowserShortcut.FocusAddressBar:
-                AddressBar.Focus(FocusState.Programmatic);
+                FocusAddressBarOnRequest();
                 break;
             case Enums.BrowserShortcut.Reload:
                 SelectedWebView?.Reload();
@@ -519,7 +519,7 @@ public sealed partial class MainWindow
 
             if (key == VirtualKey.E)
             {
-                AddressBar.Focus(FocusState.Programmatic);
+                FocusAddressBarOnRequest();
                 return true;
             }
 

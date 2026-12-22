@@ -9,7 +9,6 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
-using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.Web.WebView2.Core;
 using System;
 using System.Collections.Generic;
@@ -40,8 +39,8 @@ public sealed partial class MainWindow
     private WebView2? _pendingAddressBarFocusWebView;
     private BrowserTab? _addressBarFocusTab;
     private bool _addressBarFocused;
+    private bool _addressBarFocusRequested;
     private bool _addressBarAnimating;
-    private bool _addressBarUserEditing;
     private bool _addressBarSubmitting;
     private bool _addressBarContextFlyoutOpen;
     private CancellationTokenSource? _addressBarBlurCancellation;
@@ -195,10 +194,25 @@ public sealed partial class MainWindow
     private bool AreSearchSuggestionsEnabled() =>
         _settings.Values["SearchSuggestions"] as bool? ?? true;
 
+    private void ResetSuggestionSelection()
+    {
+        _suggestionWasChosen = false;
+        _selectedSuggestionTarget = null;
+    }
+
+    private void CancelAddressBarBlur()
+    {
+        _addressBarBlurCancellation?.Cancel();
+        _addressBarBlurCancellation = null;
+    }
+
     private void AddressBar_Loaded(object sender, RoutedEventArgs e)
     {
         AddressBar.LosingFocus -= AddressBar_LosingFocus;
         AddressBar.LosingFocus += AddressBar_LosingFocus;
+
+        AddressBar.GettingFocus -= AddressBar_GettingFocus;
+        AddressBar.GettingFocus += AddressBar_GettingFocus;
 
         FindAddressBarTextHost();
         InitializeSuggestionPopup();
@@ -244,13 +258,14 @@ public sealed partial class MainWindow
 
         if (args.Reason != AutoSuggestionBoxTextChangeReason.UserInput ||
             _addressBarSubmitting)
-        {
             return;
-        }
 
-        _addressBarUserEditing = true;
-        _suggestionWasChosen = false;
-        _selectedSuggestionTarget = null;
+        if (!IsAddressBarTextBoxFocused() &&
+            !_addressBarFocusRequested &&
+            !_addressBarContextFlyoutOpen)
+            return;
+
+        ResetSuggestionSelection();
 
         if (SelectedTab is BrowserTab tab)
         {
@@ -263,15 +278,11 @@ public sealed partial class MainWindow
         if (!AreSearchSuggestionsEnabled())
         {
             ClearSuggestionResults(sender);
-            _selectedSuggestionTarget = null;
-            _suggestionWasChosen = false;
             return;
         }
 
         ++_addressBarFocusVersion;
-
-        _addressBarBlurCancellation?.Cancel();
-        _addressBarBlurCancellation = null;
+        CancelAddressBarBlur();
 
         string query = sender.Text.Trim();
 
@@ -298,11 +309,8 @@ public sealed partial class MainWindow
 
             IReadOnlyList<HistorySuggestion> history = await historyTask;
 
-            if (!IsCurrentSuggestionRequest(
-                    sender, query, requestVersion, cancellation))
-            {
+            if (!IsCurrentSuggestionRequest(sender, query, requestVersion, cancellation))
                 return;
-            }
 
             var historyCandidates = history.Select(item =>
                 new SuggestionCandidate(
@@ -312,8 +320,6 @@ public sealed partial class MainWindow
                     true,
                     item.Title)).ToList();
 
-            // Render local results immediately. The network-backed provider is
-            // still running and updates only its own section when it completes.
             await ApplySafariSuggestionsAsync(
                 sender,
                 query,
@@ -324,47 +330,45 @@ public sealed partial class MainWindow
 
             IReadOnlyList<string> searchSuggestions = await searchTask;
 
-            if (!IsCurrentSuggestionRequest(
-                    sender, query, requestVersion, cancellation))
-            {
+            if (!IsCurrentSuggestionRequest(sender, query, requestVersion, cancellation))
                 return;
-            }
-
-            var searchCandidates = new List<SuggestionCandidate>();
-
-            for (int i = 0; i < searchSuggestions.Count; i++)
-            {
-                string suggestion = searchSuggestions[i];
-
-                if (string.IsNullOrWhiteSpace(suggestion))
-                    continue;
-
-                Uri target = TryCreateAddressUri(
-                    suggestion, out Uri? addressUri) && addressUri is not null
-                    ? addressUri
-                    : _searchSuggestionProvider.CreateSearchUri(
-                        suggestion, GetSearchEngine());
-
-                searchCandidates.Add(new SuggestionCandidate(
-                    suggestion, target, 4000 - i * 250, false));
-            }
 
             await ApplySafariSuggestionsAsync(
                 sender,
                 query,
                 historyCandidates,
-                searchCandidates,
+                BuildSearchSuggestionCandidates(searchSuggestions),
                 requestVersion,
                 cancellation);
         }
-        catch (OperationCanceledException)
-        {
-        }
+        catch (OperationCanceledException) { }
         finally
         {
             if (ReferenceEquals(_suggestionCancellation, cancellation))
                 _suggestionCancellation = null;
         }
+    }
+
+    private List<SuggestionCandidate> BuildSearchSuggestionCandidates(
+        IReadOnlyList<string> searchSuggestions)
+    {
+        var candidates = new List<SuggestionCandidate>();
+
+        for (int i = 0; i < searchSuggestions.Count; i++)
+        {
+            string suggestion = searchSuggestions[i];
+
+            if (string.IsNullOrWhiteSpace(suggestion))
+                continue;
+
+            candidates.Add(new SuggestionCandidate(
+                suggestion,
+                ResolveAddressOrSearchUri(suggestion),
+                4000 - i * 250,
+                false));
+        }
+
+        return candidates;
     }
 
     private async Task<IReadOnlyList<HistorySuggestion>> GetHistorySuggestionsAsync(
@@ -387,10 +391,8 @@ public sealed partial class MainWindow
             TraceAutocompleteTiming(query, "history provider", providerTimer.ElapsedMilliseconds);
             return results;
         }
-        catch (Exception exception)
+        catch (Exception)
         {
-            Debug.WriteLine(
-                $"[Autocomplete] history provider failed ({query}): {exception}");
             return Array.Empty<HistorySuggestion>();
         }
     }
@@ -418,9 +420,7 @@ public sealed partial class MainWindow
         if (VisualTreeHelper.GetChildrenCount(inner) == 0 ||
             VisualTreeHelper.GetChild(inner, 0) is not Grid templateRoot ||
             templateRoot.Children.OfType<Popup>().FirstOrDefault() is not { } popup)
-        {
             return;
-        }
 
         if (popup.Child is Border suggestionContainer &&
             suggestionContainer.FindDescendant<ListView>() is { } suggestionsList)
@@ -444,9 +444,7 @@ public sealed partial class MainWindow
         if (e.Key is not (VirtualKey.Up or VirtualKey.Down) ||
             _addressSuggestionsList is not { } list ||
             !AddressBar.InnerAutoSuggestBox.IsSuggestionListOpen)
-        {
             return;
-        }
 
         int direction = e.Key == VirtualKey.Down ? 1 : -1;
         int index = list.SelectedIndex;
@@ -505,22 +503,24 @@ public sealed partial class MainWindow
         if (!IsCurrentSuggestionRequest(sender, query, requestVersion, cancellation))
             return;
 
+        bool hasCachedRanking =
+            _localRankingRequestVersion == requestVersion &&
+            _localCandidatesForRequest is not null &&
+            _rankedLocalForRequest is not null;
+
         var openUris = MainTabView.TabItems
             .OfType<TabViewItem>()
-            .Select(tab => tab.Tag as BrowserTab)
-            .Where(t => t?.WebView?.Source is Uri)
-            .Select(t => t!.WebView!.Source!)
+            .Select(tab => (tab.Tag as BrowserTab)?.WebView?.Source)
+            .OfType<Uri>()
             .ToList();
 
         List<SuggestionCandidate> localCandidates;
         IReadOnlyList<SuggestionRanker.RankedSuggestion> rankedLocal;
 
-        if (_localRankingRequestVersion == requestVersion &&
-            _localCandidatesForRequest is not null &&
-            _rankedLocalForRequest is not null)
+        if (hasCachedRanking)
         {
-            localCandidates = _localCandidatesForRequest;
-            rankedLocal = _rankedLocalForRequest;
+            localCandidates = _localCandidatesForRequest!;
+            rankedLocal = _rankedLocalForRequest!;
         }
         else
         {
@@ -552,9 +552,7 @@ public sealed partial class MainWindow
         if (rankedLocal.Count == 1 &&
             searchCandidates.Count == 0 &&
             SelectedWebView?.Source is Uri currentUri &&
-            Uri.Compare(rankedLocal[0].Target, currentUri,
-                UriComponents.AbsoluteUri, UriFormat.Unescaped,
-                StringComparison.OrdinalIgnoreCase) == 0)
+            AreUrisEqual(rankedLocal[0].Target, currentUri))
         {
             ClearSuggestions(sender);
             return;
@@ -569,14 +567,9 @@ public sealed partial class MainWindow
 
         if (topHit is not null)
         {
-            SuggestionCandidate topHitCandidate = localCandidates
-                .Where(candidate =>
-                    string.Equals(candidate.Display, topHit.Display, StringComparison.OrdinalIgnoreCase) &&
-                    Uri.Compare(candidate.Target, topHit.Target,
-                        UriComponents.AbsoluteUri, UriFormat.Unescaped,
-                        StringComparison.OrdinalIgnoreCase) == 0)
-                .OrderByDescending(candidate => candidate.Score)
-                .First();
+            SuggestionCandidate topHitCandidate = FindTopHitCandidate(
+                localCandidates,
+                topHit);
 
             displayed.Add((topHitCandidate, topHit.IsOpenTab, AddressSuggestionSection.TopHit));
             items.Add(CreateAddressBarSuggestion(topHitCandidate, query));
@@ -592,11 +585,7 @@ public sealed partial class MainWindow
         }
 
         SuggestionCandidate[] remainingHistoryCandidates = historyCandidates
-            .Where(candidate => topHit is null ||
-                !string.Equals(candidate.Display, topHit.Display, StringComparison.OrdinalIgnoreCase) ||
-                Uri.Compare(candidate.Target, topHit.Target,
-                    UriComponents.AbsoluteUri, UriFormat.Unescaped,
-                    StringComparison.OrdinalIgnoreCase) != 0)
+            .Where(candidate => topHit is null || !IsTopHitCandidate(candidate, topHit))
             .ToArray();
 
         if (remainingHistoryCandidates.Length > 0)
@@ -632,6 +621,28 @@ public sealed partial class MainWindow
             requestVersion,
             cancellation);
     }
+
+    private static SuggestionCandidate FindTopHitCandidate(
+        IEnumerable<SuggestionCandidate> localCandidates,
+        SuggestionRanker.RankedSuggestion topHit) =>
+        localCandidates
+            .Where(candidate => IsTopHitCandidate(candidate, topHit))
+            .OrderByDescending(candidate => candidate.Score)
+            .First();
+
+    private static bool IsTopHitCandidate(
+        SuggestionCandidate candidate,
+        SuggestionRanker.RankedSuggestion topHit) =>
+        string.Equals(candidate.Display, topHit.Display, StringComparison.OrdinalIgnoreCase) &&
+        AreUrisEqual(candidate.Target, topHit.Target);
+
+    private static bool AreUrisEqual(Uri first, Uri second) =>
+        Uri.Compare(
+            first,
+            second,
+            UriComponents.AbsoluteUri,
+            UriFormat.Unescaped,
+            StringComparison.OrdinalIgnoreCase) == 0;
 
     private static AddressBarSuggestion CreateAddressBarSuggestion(
         SuggestionCandidate candidate,
@@ -699,7 +710,7 @@ public sealed partial class MainWindow
         string query,
         string stage,
         long elapsedMilliseconds) =>
-        Debug.WriteLine($"[Autocomplete] {stage}: {elapsedMilliseconds} ms ({query})");
+        Debug.WriteLine($"autocomplete {stage}: {elapsedMilliseconds} ms ({query})");
 
     private static IEnumerable<FavoriteWebsite> EnumerateFavorites(
         IEnumerable<FavoriteWebsite> favorites)
@@ -724,13 +735,13 @@ public sealed partial class MainWindow
         string query)
     {
         string groupId = Guid.NewGuid().ToString("N");
+        string normalizedQuery = query.Trim().ToLowerInvariant();
         int position = 0;
 
         foreach ((SuggestionCandidate candidate, bool isOpenTab, _) in displayed)
         {
             _suggestionTargets[candidate.Display] = candidate.Target;
 
-            string q = query.Trim().ToLowerInvariant();
             string display = candidate.Display.ToLowerInvariant();
             string host = candidate.Target.Host.ToLowerInvariant();
             string title = (candidate.Title ?? string.Empty).ToLowerInvariant();
@@ -750,13 +761,13 @@ public sealed partial class MainWindow
                     IsHistory = candidate.IsHistory ? 1f : 0f,
                     IsOpenTab = isOpenTab ? 1f : 0f,
                     DisplayLength = candidate.Display.Length,
-                    QueryLength = q.Length,
-                    ExactMatch = display == q ? 1f : 0f,
-                    PrefixMatch = display.StartsWith(q, StringComparison.Ordinal) ? 1f : 0f,
-                    HostPrefix = !string.IsNullOrEmpty(q) &&
-                        host.StartsWith(q, StringComparison.Ordinal) ? 1f : 0f,
-                    TitleContains = !string.IsNullOrEmpty(q) &&
-                        title.Contains(q, StringComparison.Ordinal) ? 1f : 0f,
+                    QueryLength = normalizedQuery.Length,
+                    ExactMatch = display == normalizedQuery ? 1f : 0f,
+                    PrefixMatch = display.StartsWith(normalizedQuery, StringComparison.Ordinal) ? 1f : 0f,
+                    HostPrefix = !string.IsNullOrEmpty(normalizedQuery) &&
+                        host.StartsWith(normalizedQuery, StringComparison.Ordinal) ? 1f : 0f,
+                    TitleContains = !string.IsNullOrEmpty(normalizedQuery) &&
+                        title.Contains(normalizedQuery, StringComparison.Ordinal) ? 1f : 0f,
                     Position = position++,
                     Timestamp = DateTimeOffset.UtcNow
                 });
@@ -767,8 +778,8 @@ public sealed partial class MainWindow
         IEnumerable<AddressBarSuggestion> suggestions)
     {
         AddressBarSuggestion[] websiteSuggestions = suggestions
-            .Where(s => s.IsHistory || LooksLikeWebsiteSuggestion(s.Display))
-            .Where(s => IsHttpUri(s.Target))
+            .Where(s => (s.IsHistory || LooksLikeWebsiteSuggestion(s.Display)) &&
+                IsHttpUri(s.Target))
             .ToArray();
 
         try
@@ -781,10 +792,7 @@ public sealed partial class MainWindow
             }));
             TraceAutocompleteTiming("visible suggestions", "favicon loading", timer.ElapsedMilliseconds);
         }
-        catch
-        {
-            // A missing favicon should not affect the suggestion list.
-        }
+        catch { }
     }
 
     private static bool LooksLikeWebsiteSuggestion(string display) =>
@@ -834,12 +842,9 @@ public sealed partial class MainWindow
     {
         ++_addressBarFocusVersion;
         ++_addressBarSubmissionFocusVersion;
-
-        _addressBarBlurCancellation?.Cancel();
-        _addressBarBlurCancellation = null;
+        CancelAddressBarBlur();
 
         _pendingAddressBarUri = null;
-        _addressBarUserEditing = false;
         _addressBarSubmitting = false;
         bool keepAddressBarFocus =
             IsAddressBarTextBoxFocused() &&
@@ -859,9 +864,63 @@ public sealed partial class MainWindow
         ResetAddressBarTextTranslation(keepAddressBarFocus);
     }
 
+    private void ClearAddressBarEditingState(BrowserTab tab)
+    {
+        tab.AddressBarDraft = null;
+        tab.AddressBarFocused = false;
+        tab.AddressBarSelectionStart = 0;
+        tab.AddressBarSelectionLength = 0;
+        tab.AddressBarSelectionSaved = false;
+        _addressBarFocusTab = null;
+    }
+
+    private void ResetAddressBarForNavigationFromInternalPage(
+        BrowserTab tab,
+        Uri target)
+    {
+        CancelAddressBarBlur();
+        CancelSuggestionRequest();
+        ClearSuggestions(AddressBar.InnerAutoSuggestBox);
+        ResetSuggestionSelection();
+        ClearAddressBarEditingState(tab);
+        MoveFocusAwayFromAddressBar(tab);
+        UpdateAddressBar(target, force: true);
+        AnimateAddressBar(false);
+    }
+
     private string GetSearchEngine() =>
         _settings.Values["SearchEngine"] as string
         ?? "Google";
+
+    private Uri CreateSearchUri(string text) =>
+        _searchSuggestionProvider.CreateSearchUri(text, GetSearchEngine());
+
+    private Uri ResolveAddressOrSearchUri(string text) =>
+        TryCreateAddressUri(text, out Uri? addressUri) && addressUri is not null
+            ? addressUri
+            : CreateSearchUri(text);
+
+    private Uri ResolveAddressBarTarget(
+        string text,
+        AddressBarSuggestion? chosenSuggestion)
+    {
+        if (chosenSuggestion is not null)
+            return chosenSuggestion.Target;
+
+        if (_suggestionWasChosen && _selectedSuggestionTarget is Uri selectedTarget)
+            return selectedTarget;
+
+        if (TryCreateAddressUri(text, out Uri? addressUri) && addressUri is not null)
+            return addressUri;
+
+        if (_suggestionTargets.TryGetValue(text, out Uri? suggestedTarget) &&
+            suggestedTarget is not null)
+        {
+            return suggestedTarget;
+        }
+
+        return CreateSearchUri(text);
+    }
 
     private void AddressBar_SuggestionChosen(
         AutoCompleteTextBox control,
@@ -871,9 +930,7 @@ public sealed partial class MainWindow
             return;
 
         _selectedSuggestionTarget = suggestion.Target;
-
         _suggestionWasChosen = true;
-        _addressBarUserEditing = true;
     }
 
     private void AddressBar_QuerySubmitted(
@@ -895,56 +952,33 @@ public sealed partial class MainWindow
 
         if (string.IsNullOrWhiteSpace(text) && chosenSuggestion is null)
         {
-            _suggestionWasChosen = false;
-            _selectedSuggestionTarget = null;
-
+            ResetSuggestionSelection();
             ClearSuggestionResults(sender);
             return;
         }
 
-        Uri target;
+        Uri target = ResolveAddressBarTarget(text, chosenSuggestion);
 
         if (chosenSuggestion is not null)
-        {
-            target = chosenSuggestion.Target;
-        }
-        else if (_suggestionWasChosen &&
-                 _selectedSuggestionTarget is Uri selectedTarget)
-        {
-            target = selectedTarget;
-        }
-        else if (TryCreateAddressUri(text, out Uri? addressUri) &&
-                 addressUri is not null)
-        {
-            target = addressUri;
-        }
-        else if (_suggestionTargets.TryGetValue(text, out Uri? suggestedTarget) &&
-                 suggestedTarget is not null)
-        {
-            target = suggestedTarget;
-        }
-        else
-        {
-            target = _searchSuggestionProvider.CreateSearchUri(
-                text,
-                GetSearchEngine());
-        }
-
-        if (chosenSuggestion is not null &&
-            _suggestionTrainingIds.TryGetValue(
-                chosenSuggestion.Display,
-                out var trainingId))
-        {
-            _ = SuggestionTrainingLogger.LogClickAsync(
-                new SuggestionClick
-                {
-                    GroupId = trainingId.GroupId,
-                    CandidateId = trainingId.CandidateId,
-                    Timestamp = DateTimeOffset.UtcNow
-                });
-        }
+            LogSuggestionClick(chosenSuggestion);
 
         SubmitAddressBarTarget(target);
+    }
+
+    private void LogSuggestionClick(AddressBarSuggestion suggestion)
+    {
+        if (!_suggestionTrainingIds.TryGetValue(
+                suggestion.Display,
+                out var trainingId))
+            return;
+
+        _ = SuggestionTrainingLogger.LogClickAsync(
+            new SuggestionClick
+            {
+                GroupId = trainingId.GroupId,
+                CandidateId = trainingId.CandidateId,
+                Timestamp = DateTimeOffset.UtcNow
+            });
     }
 
     private void SubmitAddressBarText(string text)
@@ -954,31 +988,20 @@ public sealed partial class MainWindow
         if (text.Length == 0)
             return;
 
-        Uri target =
-            TryCreateAddressUri(text, out Uri? addressUri) &&
-            addressUri is not null
-                ? addressUri
-                : _searchSuggestionProvider.CreateSearchUri(
-                    text,
-                    GetSearchEngine());
-
-        SubmitAddressBarTarget(target);
+        SubmitAddressBarTarget(ResolveAddressOrSearchUri(text));
     }
 
     private void SubmitAddressBarTarget(Uri target)
     {
         ++_addressBarFocusVersion;
         ++_addressBarSubmissionFocusVersion;
-
-        _addressBarBlurCancellation?.Cancel();
-        _addressBarBlurCancellation = null;
+        CancelAddressBarBlur();
 
         _addressBarSubmitting = true;
-        _suggestionWasChosen = false;
-        _selectedSuggestionTarget = null;
+        ResetSuggestionSelection();
 
         WebView2? webViewToFocus = SelectedTab?.WebView;
-
+        bool isInternalTarget = IsInternalPageUri(target);
         bool isOnInternalPage = SelectedTab is BrowserTab selectedTab &&
             ReferenceEquals(selectedTab.Content, selectedTab.HistoryPage);
         bool isOnCustomPage = SelectedTab is BrowserTab customPageTab &&
@@ -986,7 +1009,7 @@ public sealed partial class MainWindow
 
         bool waitForSuggestionPopupClose =
             !isOnInternalPage &&
-            !IsInternalPageUri(target) &&
+            !isInternalTarget &&
             webViewToFocus is not null &&
             _addressSuggestionPopup?.IsOpen == true;
 
@@ -997,24 +1020,16 @@ public sealed partial class MainWindow
 
         if (SelectedTab is not BrowserTab tab)
         {
-            _addressBarUserEditing = false;
             _addressBarSubmitting = false;
             return;
         }
 
-        tab.AddressBarDraft = null;
-        tab.AddressBarFocused = false;
-        tab.AddressBarSelectionStart = 0;
-        tab.AddressBarSelectionLength = 0;
-        tab.AddressBarSelectionSaved = false;
-        _addressBarFocusTab = null;
+        ClearAddressBarEditingState(tab);
 
         if (tab.WebView is WebView2 webView &&
             !ReferenceEquals(tab.Content, tab.HistoryPage) &&
-            !IsInternalPageUri(target))
+            !isInternalTarget)
         {
-            _addressBarUserEditing = false;
-
             UpdateAddressBar(target, force: true);
             _pendingAddressBarUri = target;
 
@@ -1025,12 +1040,10 @@ public sealed partial class MainWindow
         }
         else
         {
-            _addressBarUserEditing = false;
-
             Navigate(tab, target);
 
             if (isOnCustomPage &&
-                !IsInternalPageUri(target) &&
+                !isInternalTarget &&
                 tab.WebView is WebView2 replacementWebView)
             {
                 QueueAddressBarSubmissionFocus(replacementWebView);
@@ -1075,17 +1088,69 @@ public sealed partial class MainWindow
         return false;
     }
 
+    // use for every DELIBERATE programmatic focus of the address bar
+    private void FocusAddressBarOnRequest()
+    {
+        _addressBarFocusRequested = true;
+
+        try
+        {
+            AddressBar.Focus(FocusState.Programmatic);
+        }
+        finally
+        {
+            _addressBarFocusRequested = false;
+        }
+    }
+
+    private void AddressBar_GettingFocus(
+        UIElement sender,
+        GettingFocusEventArgs e)
+    {
+        if (e.OldFocusedElement is DependencyObject old &&
+            IsWithinElementTree(old, AddressBar))
+            return;
+
+        if (e.FocusState != FocusState.Programmatic)
+            return;
+
+        if (_addressBarFocusRequested)
+            return;
+
+        if (!e.TryCancel() &&
+            SelectedTab is BrowserTab tab &&
+            tab.ErrorPage is null &&
+            ReferenceEquals(tab.Content, tab.WebView) &&
+            tab.WebView is WebView2 wv)
+        {
+            e.TrySetNewFocusedElement(wv);
+        }
+    }
+
     private void AddressBar_GotFocus(object sender, RoutedEventArgs e)
     {
         if (_addressBarSubmitting)
             return;
 
+        if (!_addressBarFocusRequested &&
+            AddressBar.FocusState == FocusState.Programmatic &&
+            SelectedTab is BrowserTab { AddressBarFocused: false } spuriousTab)
+        {
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                if (ReferenceEquals(SelectedTab, spuriousTab) &&
+                    !spuriousTab.AddressBarFocused)
+                {
+                    MoveFocusAwayFromAddressBar(spuriousTab);
+                }
+            });
+            return;
+        }
+
         _ = LoadFrequentlyVisitedAddressSuggestionsAsync();
 
         ++_addressBarFocusVersion;
-
-        _addressBarBlurCancellation?.Cancel();
-        _addressBarBlurCancellation = null;
+        CancelAddressBarBlur();
 
         BrowserTab? focusedTab = SelectedTab;
         _addressBarFocusTab = focusedTab;
@@ -1096,21 +1161,9 @@ public sealed partial class MainWindow
         if (focusedTab is BrowserTab tab &&
             tab.AddressBarDraft is string draft)
         {
-            SetAddressBarTextWithoutSavingSelection(draft);
-            _addressBarUserEditing = true;
-
-            ++_addressBarAnimationVersion;
-            _addressBarFocused = true;
-            _addressBarAnimating = false;
-
-            FindAddressBarTextHost();
-            ResetAddressBarTextTranslation(true);
-            RestoreAddressBarSelection(tab, draft.Length, 0);
-
+            RestoreAddressBarDraft(tab, draft);
             return;
         }
-
-        _addressBarUserEditing = false;
 
         CancelSuggestionRequest();
 
@@ -1138,6 +1191,19 @@ public sealed partial class MainWindow
         AnimateAddressBar(true);
     }
 
+    private void RestoreAddressBarDraft(BrowserTab tab, string draft)
+    {
+        SetAddressBarTextWithoutSavingSelection(draft);
+
+        ++_addressBarAnimationVersion;
+        _addressBarFocused = true;
+        _addressBarAnimating = false;
+
+        FindAddressBarTextHost();
+        ResetAddressBarTextTranslation(true);
+        RestoreAddressBarSelection(tab, draft.Length, 0);
+    }
+
     private async void AddressBar_LostFocus(object sender, RoutedEventArgs e)
     {
         bool losingFocusToTabView = _addressBarLosingFocusToTabView;
@@ -1157,7 +1223,7 @@ public sealed partial class MainWindow
         int focusVersion = _addressBarFocusVersion;
         int selectionVersion = _addressBarTabSelectionVersion;
 
-        _addressBarBlurCancellation?.Cancel();
+        CancelAddressBarBlur();
 
         var cancellation = new CancellationTokenSource();
         _addressBarBlurCancellation = cancellation;
@@ -1169,29 +1235,14 @@ public sealed partial class MainWindow
             else
                 await Task.Yield();
 
-            if (_suggestionWasChosen ||
-                _selectedSuggestionTarget is not null ||
-                focusVersion != _addressBarFocusVersion ||
-                selectionVersion != _addressBarTabSelectionVersion ||
-                cancellation.IsCancellationRequested ||
-                _addressBarSuppressLostFocus ||
-                !ReferenceEquals(focusTab, SelectedTab) ||
-                !ReferenceEquals(focusTab, _addressBarFocusTab) ||
-                _addressBarContextFlyoutOpen ||
-                IsAddressBarTextBoxFocused() ||
-                (!_addressBarSubmitting && AddressBar.InnerAutoSuggestBox.IsSuggestionListOpen))
-            {
+            if (!CanFinishAddressBarBlur(
+                    focusTab,
+                    focusVersion,
+                    selectionVersion,
+                    cancellation))
                 return;
-            }
 
-            focusTab.AddressBarDraft = null;
-            focusTab.AddressBarFocused = false;
-            focusTab.AddressBarSelectionStart = 0;
-            focusTab.AddressBarSelectionLength = 0;
-            focusTab.AddressBarSelectionSaved = false;
-
-            _addressBarFocusTab = null;
-            _addressBarUserEditing = false;
+            ClearAddressBarEditingState(focusTab);
 
             CancelSuggestionRequest();
             ClearSuggestions(AddressBar.InnerAutoSuggestBox);
@@ -1220,9 +1271,7 @@ public sealed partial class MainWindow
 
             AnimateAddressBar(false);
         }
-        catch (OperationCanceledException)
-        {
-        }
+        catch (OperationCanceledException) { }
         finally
         {
             if (ReferenceEquals(_addressBarBlurCancellation, cancellation))
@@ -1231,6 +1280,23 @@ public sealed partial class MainWindow
             cancellation.Dispose();
         }
     }
+
+    private bool CanFinishAddressBarBlur(
+        BrowserTab focusTab,
+        int focusVersion,
+        int selectionVersion,
+        CancellationTokenSource cancellation) =>
+        !_suggestionWasChosen &&
+        _selectedSuggestionTarget is null &&
+        focusVersion == _addressBarFocusVersion &&
+        selectionVersion == _addressBarTabSelectionVersion &&
+        !cancellation.IsCancellationRequested &&
+        !_addressBarSuppressLostFocus &&
+        ReferenceEquals(focusTab, SelectedTab) &&
+        ReferenceEquals(focusTab, _addressBarFocusTab) &&
+        !_addressBarContextFlyoutOpen &&
+        !IsAddressBarTextBoxFocused() &&
+        (_addressBarSubmitting || !AddressBar.InnerAutoSuggestBox.IsSuggestionListOpen);
 
     private void SetAddressBarTextWithoutSavingSelection(string text)
     {
@@ -1279,9 +1345,7 @@ public sealed partial class MainWindow
             textBox.FocusState == FocusState.Unfocused ||
             _addressBarFocusTab is not BrowserTab tab ||
             !ReferenceEquals(tab, SelectedTab))
-        {
             return;
-        }
 
         SaveAddressBarSelection(tab);
     }
@@ -1293,19 +1357,23 @@ public sealed partial class MainWindow
         if (_addressTextBox is null)
             return;
 
-        int textLength = _addressTextBox.Text.Length;
-        int selectionStart = Math.Clamp(
+        var (selectionStart, selectionLength) = NormalizeSelection(
+            _addressTextBox.Text.Length,
             _addressTextBox.SelectionStart,
-            0,
-            textLength);
-        int selectionLength = Math.Clamp(
-            _addressTextBox.SelectionLength,
-            0,
-            textLength - selectionStart);
+            _addressTextBox.SelectionLength);
 
         tab.AddressBarSelectionStart = selectionStart;
         tab.AddressBarSelectionLength = selectionLength;
         tab.AddressBarSelectionSaved = true;
+    }
+
+    private static (int Start, int Length) NormalizeSelection(
+        int textLength,
+        int start,
+        int length)
+    {
+        int clampedStart = Math.Clamp(start, 0, textLength);
+        return (clampedStart, Math.Clamp(length, 0, textLength - clampedStart));
     }
 
     private void QueueAddressBarSelectionSave(BrowserTab tab, string textAtInput)
@@ -1363,18 +1431,12 @@ public sealed partial class MainWindow
                         StringComparison.Ordinal) ||
                     _addressTextBox is null ||
                     _addressTextBox.FocusState == FocusState.Unfocused)
-                {
                     return;
-                }
 
-                int start = Math.Clamp(
+                var (start, length) = NormalizeSelection(
+                    _addressTextBox.Text.Length,
                     savedSelection.Start,
-                    0,
-                    _addressTextBox.Text.Length);
-                int length = Math.Clamp(
-                    savedSelection.Length,
-                    0,
-                    _addressTextBox.Text.Length - start);
+                    savedSelection.Length);
 
                 _addressTextBox.Select(start, length);
 
@@ -1405,15 +1467,15 @@ public sealed partial class MainWindow
             return;
 
         int textLength = _addressTextBox.Text.Length;
-        int start = tab.AddressBarSelectionSaved
-            ? Math.Clamp(tab.AddressBarSelectionStart, 0, textLength)
-            : Math.Clamp(defaultStart, 0, textLength);
-        int length = tab.AddressBarSelectionSaved
-            ? Math.Clamp(
-                tab.AddressBarSelectionLength,
-                0,
-                textLength - start)
-            : Math.Clamp(defaultLength, 0, textLength - start);
+        var (start, length) = tab.AddressBarSelectionSaved
+            ? NormalizeSelection(
+                textLength,
+                tab.AddressBarSelectionStart,
+                tab.AddressBarSelectionLength)
+            : NormalizeSelection(
+                textLength,
+                defaultStart,
+                defaultLength);
 
         _addressTextBox.Select(start, length);
         SaveAddressBarSelection(tab);
@@ -1428,17 +1490,7 @@ public sealed partial class MainWindow
             if (_addressTextBox is null)
                 return;
 
-            _addressTextBox.SelectionChanged +=
-                AddressBarTextBox_SelectionChanged;
-
-            if (_addressTextBox.ContextFlyout is { } contextFlyout)
-            {
-                contextFlyout.Opening += (_, _) =>
-                    _addressBarContextFlyoutOpen = true;
-
-                contextFlyout.Closed += (_, _) =>
-                    _addressBarContextFlyoutOpen = false;
-            }
+            InitializeAddressTextBox(_addressTextBox);
         }
 
         if (_addressTextHost is not null)
@@ -1449,7 +1501,33 @@ public sealed partial class MainWindow
         if (_addressTextHost is null)
             return;
 
-        var textBox = _addressTextBox;
+        InitializeAddressTextHost(_addressTextBox, _addressTextHost);
+    }
+
+    private void InitializeAddressTextBox(TextBox textBox)
+    {
+        textBox.SelectionChanged += AddressBarTextBox_SelectionChanged;
+
+        if (textBox.ContextFlyout is not { } contextFlyout)
+            return;
+
+        contextFlyout.Opening += (_, _) => _addressBarContextFlyoutOpen = true;
+        contextFlyout.Closed += (_, _) => _addressBarContextFlyoutOpen = false;
+    }
+
+    private void InitializeAddressTextHost(TextBox textBox, ScrollViewer host)
+    {
+        textBox.ContextFlyout = CreateAddressBarContextMenu(textBox);
+
+        ElementCompositionPreview.SetIsTranslationEnabled(host, true);
+        host.IsHitTestVisible = false;
+        host.SizeChanged += (_, _) => UpdateUnfocusedTranslation();
+        textBox.TextChanged += (_, _) => UpdateUnfocusedTranslation();
+        textBox.KeyDown += AddressBarTextBox_KeyDown;
+    }
+
+    private MenuFlyout CreateAddressBarContextMenu(TextBox textBox)
+    {
         var menu = new MenuFlyout();
 
         var cutItem = Helpers.CreateContextMenuItem(
@@ -1476,13 +1554,10 @@ public sealed partial class MainWindow
 
                 tab.AddressBarDraft = textBox.Text;
                 tab.AddressBarFocused = true;
-
                 _addressBarFocusTab = tab;
-                _addressBarUserEditing = true;
 
                 SaveAddressBarSelection(tab);
-
-                AddressBar.Focus(FocusState.Programmatic);
+                FocusAddressBarOnRequest();
             },
             "Ctrl+V");
 
@@ -1525,27 +1600,21 @@ public sealed partial class MainWindow
 
             pasteAndGoText = null;
             pasteAndGoItem.IsEnabled = false;
-
             _addressBarContextFlyoutOpen = true;
 
             try
             {
                 var clipboard = Clipboard.GetContent();
-
-                var clipboardText = clipboard.Contains(StandardDataFormats.Text)
+                string clipboardText = clipboard.Contains(StandardDataFormats.Text)
                     ? GetFirstLine(await clipboard.GetTextAsync())
                     : string.Empty;
-
-                var isUrl =
-                    TryCreateAddressUri(clipboardText, out Uri? uri) &&
-                    uri is not null;
+                bool isUrl = TryCreateAddressUri(clipboardText, out _);
 
                 pasteAndGoText = clipboardText.Length > 0
                     ? clipboardText
                     : null;
 
                 pasteAndGoItem.IsEnabled = pasteAndGoText is not null;
-
                 pasteAndGoItem.Text = string.Format(
                     LocalizerExtensions.GetLocalizedString(
                         isUrl ? "PasteAndGo" : "PasteAndSearch"),
@@ -1563,26 +1632,9 @@ public sealed partial class MainWindow
             }
         };
 
-        menu.Closed += (_, _) =>
-        {
-            _addressBarContextFlyoutOpen = false;
-        };
+        menu.Closed += (_, _) => _addressBarContextFlyoutOpen = false;
 
-        textBox.ContextFlyout = menu;
-
-        ElementCompositionPreview.SetIsTranslationEnabled(
-            _addressTextHost,
-            true);
-
-        _addressTextHost.IsHitTestVisible = false;
-
-        _addressTextHost.SizeChanged +=
-            (_, _) => UpdateUnfocusedTranslation();
-
-        _addressTextBox.TextChanged +=
-            (_, _) => UpdateUnfocusedTranslation();
-
-        _addressTextBox.KeyDown += AddressBarTextBox_KeyDown;
+        return menu;
     }
 
     public void ApplyAddressBarAlignment()
@@ -1616,10 +1668,8 @@ public sealed partial class MainWindow
         if (_addressTextBox is not null)
         {
             _addressTextBox.FlowDirection = direction;
-            TextAlignment alignment = TextAlignment.Left;
-
-            _addressTextBox.TextAlignment = alignment;
-            _addressTextBox.HorizontalTextAlignment = alignment;
+            _addressTextBox.TextAlignment = TextAlignment.Left;
+            _addressTextBox.HorizontalTextAlignment = TextAlignment.Left;
         }
 
         if (_addressTextHost is not null)
@@ -1633,11 +1683,14 @@ public sealed partial class MainWindow
 
         var visual = ElementCompositionPreview.GetElementVisual(_addressTextHost);
         visual.StopAnimation("Translation");
-        visual.Properties.InsertVector3("Translation", Vector3.Zero);
+        SetAddressBarTranslation(visual, 0);
 
         _addressTextHost.ChangeView(0, null, null, true);
         _addressTextHost.IsHitTestVisible = isHitTestVisible;
     }
+
+    private static void SetAddressBarTranslation(Visual visual, float x) =>
+        visual.Properties.InsertVector3("Translation", new Vector3(x, 0, 0));
 
     private bool IsAddressBarCenterAligned() =>
         string.Equals(
@@ -1647,81 +1700,69 @@ public sealed partial class MainWindow
 
     private void AddressBarTextBox_KeyDown(
         object sender,
-        Microsoft.UI.Xaml.Input.KeyRoutedEventArgs e)
+        KeyRoutedEventArgs e)
     {
         if (e.Key == VirtualKey.Escape)
         {
             e.Handled = true;
-
-            ClearSuggestionResults(AddressBar.InnerAutoSuggestBox);
-            _selectedSuggestionTarget = null;
-            _suggestionWasChosen = false;
-
-            _addressBarUserEditing = false;
-
-            if (SelectedTab is BrowserTab escapeTab)
-            {
-                escapeTab.AddressBarDraft = null;
-                escapeTab.AddressBarFocused = true;
-                escapeTab.AddressBarSelectionStart = 0;
-                escapeTab.AddressBarSelectionLength = 0;
-                escapeTab.AddressBarSelectionSaved = false;
-                _addressBarFocusTab = escapeTab;
-
-                if (escapeTab.Content is StartPage)
-                {
-                    ClearAddressBarForStartPage();
-                }
-                else if (TryGetHistoryPageUri(escapeTab, out Uri historyUri))
-                {
-                    SetAddressBarTextWithoutSavingSelection(GetDisplayUri(historyUri));
-                }
-                else if (escapeTab.WebView?.Source is Uri uri)
-                {
-                    SetAddressBarTextWithoutSavingSelection(GetDisplayUri(uri));
-                }
-                else
-                {
-                    SetAddressBarTextWithoutSavingSelection(string.Empty);
-                }
-            }
-
-            FindAddressBarTextHost();
-            _addressTextBox?.SelectAll();
-
-            if (SelectedTab is BrowserTab selectedTab)
-            {
-                selectedTab.AddressBarFocused = true;
-                _addressBarFocusTab = selectedTab;
-                SaveAddressBarSelection(selectedTab);
-            }
-
+            HandleAddressBarEscape();
             return;
         }
 
-        if (e.Key != VirtualKey.Space)
-            return;
-
-        if (_selectedSuggestionTarget is not Uri target ||
-            SelectedTab is not BrowserTab tab)
+        if (e.Key == VirtualKey.Space &&
+            _selectedSuggestionTarget is Uri target &&
+            SelectedTab is BrowserTab tab)
         {
-            return;
+            e.Handled = true;
+            SubmitSelectedSuggestion(tab, target);
+        }
+    }
+
+    private void HandleAddressBarEscape()
+    {
+        ClearSuggestionResults(AddressBar.InnerAutoSuggestBox);
+        ResetSuggestionSelection();
+
+        if (SelectedTab is BrowserTab escapeTab)
+        {
+            escapeTab.AddressBarDraft = null;
+            escapeTab.AddressBarFocused = true;
+            escapeTab.AddressBarSelectionStart = 0;
+            escapeTab.AddressBarSelectionLength = 0;
+            escapeTab.AddressBarSelectionSaved = false;
+            _addressBarFocusTab = escapeTab;
+
+            SetAddressBarTextForTab(escapeTab);
         }
 
-        e.Handled = true;
+        FindAddressBarTextHost();
+        _addressTextBox?.SelectAll();
 
-        _suggestionWasChosen = false;
-        _selectedSuggestionTarget = null;
+        if (SelectedTab is BrowserTab selectedTab)
+        {
+            selectedTab.AddressBarFocused = true;
+            _addressBarFocusTab = selectedTab;
+            SaveAddressBarSelection(selectedTab);
+        }
+    }
 
+    private void SetAddressBarTextForTab(BrowserTab tab)
+    {
+        if (tab.Content is StartPage)
+            ClearAddressBarForStartPage();
+        else if (TryGetHistoryPageUri(tab, out Uri historyUri))
+            SetAddressBarTextWithoutSavingSelection(GetDisplayUri(historyUri));
+        else if (tab.WebView?.Source is Uri uri)
+            SetAddressBarTextWithoutSavingSelection(GetDisplayUri(uri));
+        else
+            SetAddressBarTextWithoutSavingSelection(string.Empty);
+    }
+
+    private void SubmitSelectedSuggestion(BrowserTab tab, Uri target)
+    {
+        ResetSuggestionSelection();
         ClearSuggestionResults(AddressBar.InnerAutoSuggestBox);
-        tab.AddressBarDraft = null;
-        tab.AddressBarFocused = false;
-        tab.AddressBarSelectionStart = 0;
-        tab.AddressBarSelectionLength = 0;
-        tab.AddressBarSelectionSaved = false;
-        _addressBarFocusTab = null;
-        _addressBarUserEditing = false;
-
+        ClearAddressBarEditingState(tab);
         Navigate(tab, target);
     }
 
@@ -1758,9 +1799,7 @@ public sealed partial class MainWindow
 
         var visual = ElementCompositionPreview.GetElementVisual(
             _addressTextHost);
-
         var compositor = visual.Compositor;
-
         int version = ++_addressBarAnimationVersion;
 
         AddressBar.UpdateLayout();
@@ -1786,15 +1825,10 @@ public sealed partial class MainWindow
         float targetX = focused ? 0 : center;
 
         visual.StopAnimation("Translation");
-
-        visual.Properties.InsertVector3(
-            "Translation",
-            new Vector3(startX, 0, 0));
+        SetAddressBarTranslation(visual, startX);
 
         var animation = compositor.CreateVector3KeyFrameAnimation();
-
         animation.Target = "Translation";
-
         animation.InsertKeyFrame(
             1f,
             new Vector3(targetX, 0, 0),
@@ -1802,7 +1836,6 @@ public sealed partial class MainWindow
                 compositor,
                 CompositionEasingFunctionMode.Out,
                 7f));
-
         animation.Duration = TimeSpan.FromMilliseconds(350);
 
         var batch = compositor.CreateScopedBatch(
@@ -1815,9 +1848,7 @@ public sealed partial class MainWindow
             if (version != _addressBarAnimationVersion)
                 return;
 
-            visual.Properties.InsertVector3(
-                "Translation",
-                new Vector3(targetX, 0, 0));
+            SetAddressBarTranslation(visual, targetX);
 
             _addressTextHost.IsHitTestVisible = focused;
             _addressBarAnimating = false;
@@ -1858,9 +1889,7 @@ public sealed partial class MainWindow
         }
 
         visual.StopAnimation("Translation");
-        visual.Properties.InsertVector3(
-            "Translation",
-            new Vector3(CalculateAddressBarCenterTranslation(), 0, 0));
+        SetAddressBarTranslation(visual, CalculateAddressBarCenterTranslation());
 
         _addressTextHost.IsHitTestVisible = false;
     }
@@ -1928,14 +1957,13 @@ public sealed partial class MainWindow
             "settings",
             StringComparison.OrdinalIgnoreCase);
 
+    private bool IsSelectedTabAddressBarEditing =>
+        SelectedTab is BrowserTab { AddressBarFocused: true, AddressBarDraft: not null };
+
     private void UpdateAddressBar(WebView2 webView, bool force = false)
     {
-        if (SelectedTab is BrowserTab focusedTab &&
-            focusedTab.AddressBarFocused &&
-            focusedTab.AddressBarDraft is not null)
-        {
+        if (IsSelectedTabAddressBarEditing)
             return;
-        }
 
         if (SelectedTab?.Content is StartPage)
         {
@@ -1956,12 +1984,8 @@ public sealed partial class MainWindow
 
     private void UpdateAddressBar(Uri uri, bool force = false)
     {
-        if (SelectedTab is BrowserTab focusedTab &&
-            focusedTab.AddressBarFocused &&
-            focusedTab.AddressBarDraft is not null)
-        {
+        if (IsSelectedTabAddressBarEditing)
             return;
-        }
 
         if (SelectedTab is BrowserTab historyTab &&
             TryGetHistoryPageUri(historyTab, out Uri historyUri) &&

@@ -2,6 +2,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Data;
 using System;
 using System.Collections;
+using System.Globalization;
 
 namespace FluentBrowser.Converters;
 
@@ -68,29 +69,39 @@ public sealed class ValueToVisibilityConverter : IValueConverter
 
 public sealed class ConditionalConverter : IValueConverter
 {
-    private readonly ObjectToValueConverter _converter = new();
-
     public object Convert(
         object value,
         Type targetType,
         object parameter,
         string language)
     {
-        if (parameter is not string condition)
-            return string.Empty;
+        if (parameter is not string condition ||
+            value is not FlowDirection direction)
+        {
+            return DependencyProperty.UnsetValue;
+        }
 
         string[] options = condition.Split(':', 2);
 
         if (options.Length != 2)
-            return string.Empty;
+            return DependencyProperty.UnsetValue;
 
-        bool result = (bool)_converter.Convert(
-            value,
-            typeof(bool),
-            string.Empty,
-            language);
+        string result = (direction == FlowDirection.RightToLeft
+            ? options[0]
+            : options[1]).Trim();
 
-        return (result ? options[0] : options[1]).Trim();
+        if (targetType == typeof(double))
+        {
+            return double.TryParse(
+                result,
+                NumberStyles.Float,
+                CultureInfo.InvariantCulture,
+                out double width)
+                    ? width
+                    : DependencyProperty.UnsetValue;
+        }
+
+        return result;
     }
 
     public object ConvertBack(

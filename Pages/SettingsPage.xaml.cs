@@ -145,7 +145,7 @@ public sealed partial class SettingsPage : Page, IDisposable
         UpdateSystemLanguageInfoBar();
         _ = LoadTimezonesAsync();
 
-        MathFontPreviewControl.MathML = """
+        /*MathFontPreviewControl.MathML = """
             <math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
               <semantics>
                 <mrow>
@@ -254,7 +254,7 @@ public sealed partial class SettingsPage : Page, IDisposable
                 </annotation>
               </semantics>
             </math>
-            """;
+            """;*/
 
         var available = Localizer.Get().GetAvailableLanguages();
         Debug.WriteLine("Available languages: " + string.Join(", ", available));
@@ -2421,7 +2421,7 @@ public sealed partial class SettingsPage : Page, IDisposable
             ? fontName
             : null;
         MathFontComboBox.Text = fontName;
-        MathFontPreviewControl.MathFontFamily = fontName;
+        //MathFontPreviewControl.MathFontFamily = fontName;
     }
 
     private static string[] GetInstalledMathFontFamilies()
@@ -2875,7 +2875,7 @@ public sealed partial class SettingsPage : Page, IDisposable
         }
 
         UpdateFontResetButtonVisibility("MathFont", fontName);
-        MathFontPreviewControl.MathFontFamily = fontName;
+        //MathFontPreviewControl.MathFontFamily = fontName;
 
         if (_mainWindow is not null)
             _ = _mainWindow.ApplyWebFontFamiliesToAllTabsAsync();

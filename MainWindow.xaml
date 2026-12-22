@@ -445,6 +445,7 @@
                     CornerRadius="8"
                     FontSize="13"
                     FontWeight="Medium"
+                    GettingFocus="AddressBar_GettingFocus"
                     GotFocus="AddressBar_GotFocus"
                     Loaded="AddressBar_Loaded"
                     LostFocus="AddressBar_LostFocus"
@@ -1520,15 +1521,21 @@
                 Width="64"
                 HorizontalAlignment="Right" />
 
-            <Rectangle
+            <Grid
                 Grid.Row="1"
-                Width="64"
-                Height="1"
-                Margin="0,-1,0,0"
-                HorizontalAlignment="Right"
-                VerticalAlignment="Top"
-                Fill="{ThemeResource TabViewBorderBrush}"
-                IsHitTestVisible="False" />
+                HorizontalAlignment="Stretch"
+                VerticalAlignment="Stretch"
+                FlowDirection="LeftToRight">
+
+                <Rectangle
+                    Width="{Binding FlowDirection, ElementName=RootGrid, Converter={StaticResource ConditionalConverter}, ConverterParameter='152:64'}"
+                    Height="1"
+                    Margin="0,-1,0,0"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Top"
+                    Fill="{ThemeResource TabViewBorderBrush}"
+                    IsHitTestVisible="False" />
+            </Grid>
         </Grid>
 
         <!--  CURRENT TAB CONTENT  -->

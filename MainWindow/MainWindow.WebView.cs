@@ -1331,7 +1331,7 @@ public sealed partial class MainWindow
         {
             CurrentTabContent.Content = webView;
             webView.Visibility = Visibility.Visible;
-            UpdateAddressBar(target, force: true);
+            ResetAddressBarForNavigationFromInternalPage(tab, target);
         }
 
         _ = InitializeWebViewAsync(
@@ -1438,7 +1438,7 @@ public sealed partial class MainWindow
         if (ReferenceEquals(SelectedTab, tab))
         {
             CurrentTabContent.Content = webView;
-            UpdateAddressBar(target, force: true);
+            ResetAddressBarForNavigationFromInternalPage(tab, target);
         }
 
         _ = InitializeWebViewAsync(webView, target);

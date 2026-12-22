@@ -446,8 +446,6 @@ public sealed partial class MainWindow
 
         _addressBarSuppressLostFocus = true;
 
-        _addressBarUserEditing = false;
-
         foreach (TabViewItem removedTab in e.RemovedItems.OfType<TabViewItem>())
         {
             if (removedTab.Tag is not BrowserTab previousTab ||
@@ -481,9 +479,6 @@ public sealed partial class MainWindow
         bool restoreAddressBarDraft =
             tab.AddressBarFocused &&
             (tab.AddressBarDraft is not null || tab.Content is StartPage);
-        bool restoreAddressBarFocus = restoreAddressBarDraft;
-
-        _addressBarUserEditing = restoreAddressBarDraft;
 
         if (restoreAddressBarDraft)
             SetAddressBarTextWithoutSavingSelection(tab.AddressBarDraft!);
@@ -555,7 +550,7 @@ public sealed partial class MainWindow
                     RestoreDefaultToolbarBackground();
                 }
 
-                if (tab.ErrorPage is null && !restoreAddressBarFocus)
+                if (tab.ErrorPage is null && !restoreAddressBarDraft)
                 {
                     _ = DispatcherQueue.TryEnqueue(() =>
                     {
@@ -602,11 +597,10 @@ public sealed partial class MainWindow
             RestoreDefaultToolbarBackground();
         }
 
-        if (restoreAddressBarFocus)
+        if (restoreAddressBarDraft)
         {
             ++_addressBarAnimationVersion;
 
-            _addressBarUserEditing = restoreAddressBarDraft;
             _addressBarFocused = true;
             _addressBarAnimating = false;
 
@@ -615,12 +609,12 @@ public sealed partial class MainWindow
         else
         {
             _addressBarFocusTab = null;
-            _addressBarUserEditing = false;
 
             ++_addressBarAnimationVersion;
             _addressBarFocused = false;
             _addressBarAnimating = false;
             ResetAddressBarTextTranslation(false);
+            UpdateUnfocusedTranslation();
 
             QueueAddressBarTabSwitchCompletion(selectionVersion);
         }
@@ -685,7 +679,6 @@ public sealed partial class MainWindow
             AddressBar.Focus(FocusState.Programmatic);
             _addressBarFocusTab = tab;
             tab.AddressBarFocused = true;
-            _addressBarUserEditing = tab.AddressBarDraft is not null;
 
             FindAddressBarTextHost();
             ResetAddressBarTextTranslation(true);
