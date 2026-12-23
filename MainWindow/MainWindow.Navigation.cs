@@ -259,7 +259,7 @@ public sealed partial class MainWindow
         string title = LocalizerExtensions.GetLocalizedString(
             pageType == typeof(SettingsPage) ? "SettingsTitle" : "StartTitle");
         AppendNavigationHistoryEntry(
-            tab, uri, title, pageType == typeof(StartPage) ? "glyph:E734" : "glyph:E713");
+            tab, uri, title);
         RefreshNavigationHistoryFlyouts();
     }
 
@@ -790,7 +790,7 @@ public sealed partial class MainWindow
         if (args.IsRedirected)
         {
             if (tab.PendingNavigationId == args.NavigationId &&
-                tab.PendingNavigationEntryId is Guid redirectedEntryId)
+                tab.PendingNavigationEntryId is byte redirectedEntryId)
             {
                 int redirectedIndex = tab.NavigationHistory.FindIndex(
                     entry => entry.Id == redirectedEntryId);
@@ -844,7 +844,17 @@ public sealed partial class MainWindow
                 tab.PendingDiscardedForwardEntries = tab.NavigationHistory
                     .Skip(tab.NavigationHistoryIndex + 1)
                     .ToArray();
-                AppendNavigationHistoryEntry(tab, args.Uri, args.Uri, null);
+
+                int removedOldest =
+                    AppendNavigationHistoryEntry(tab, args.Uri, args.Uri);
+
+                if (removedOldest > 0)
+                {
+                    previousIndex = previousIndex >= removedOldest
+                        ? previousIndex - removedOldest
+                        : -1;
+                }
+
                 entryIndex = tab.NavigationHistoryIndex;
                 createdEntry = true;
             }
@@ -861,7 +871,16 @@ public sealed partial class MainWindow
                 .Skip(tab.NavigationHistoryIndex + 1)
                 .ToArray();
 
-            AppendNavigationHistoryEntry(tab, args.Uri, args.Uri, null);
+            int removedOldest =
+                AppendNavigationHistoryEntry(tab, args.Uri, args.Uri);
+
+            if (removedOldest > 0)
+            {
+                previousIndex = previousIndex >= removedOldest
+                    ? previousIndex - removedOldest
+                    : -1;
+            }
+
             entryIndex = tab.NavigationHistoryIndex;
             createdEntry = true;
         }
@@ -1003,34 +1022,33 @@ public sealed partial class MainWindow
                         nativeEntry.Uri,
                         StringComparison.OrdinalIgnoreCase);
 
-                    string? faviconUri = sameEntry
-                        ? existingEntry.FaviconUri
-                        : null;
-
-                    if (i == currentNativeIndex)
-                        faviconUri = core.FaviconUri;
+                    byte entryId = sameEntry || sameUri
+                        ? existingEntry.Id
+                        : AllocateNavigationHistoryEntryId(tab, existingEntry.Id);
 
                     tab.NavigationHistory[historyIndex] =
                         new NavigationHistoryEntry(
-                            sameEntry || sameUri
-                                ? existingEntry.Id
-                                : Guid.NewGuid(),
+                            entryId,
                             nativeEntry.Uri,
-                            title,
-                            faviconUri)
+                            title)
                         {
                             WebViewHistoryEntryId = nativeEntry.Id
                         };
                 }
                 else if (historyIndex == tab.NavigationHistory.Count)
                 {
+                    if (tab.NavigationHistory.Count >= MaxNavigationHistoryEntries)
+                    {
+                        RemoveOldestNavigationHistoryEntries(tab, 1);
+                        startIndex--;
+                        historyIndex--;
+                    }
+
                     tab.NavigationHistory.Add(
                         new NavigationHistoryEntry(
+                            AllocateNavigationHistoryEntryId(tab),
                             nativeEntry.Uri,
-                            title,
-                            i == currentNativeIndex
-                                ? core.FaviconUri
-                                : null)
+                            title)
                         {
                             WebViewHistoryEntryId = nativeEntry.Id
                         });
@@ -1118,8 +1136,8 @@ public sealed partial class MainWindow
         if (tab.PendingNavigationId != navigationId)
             return;
 
-        Guid? entryId = tab.PendingNavigationEntryId;
-        int entryIndex = entryId is Guid id
+        byte? entryId = tab.PendingNavigationEntryId;
+        int entryIndex = entryId is byte id
             ? tab.NavigationHistory.FindIndex(entry => entry.Id == id)
             : -1;
 
@@ -1149,8 +1167,7 @@ public sealed partial class MainWindow
                 Uri = uri,
                 Title = string.IsNullOrWhiteSpace(core.DocumentTitle)
                     ? entry.Title
-                    : core.DocumentTitle,
-                FaviconUri = core.FaviconUri
+                    : core.DocumentTitle
             };
         }
 
@@ -1180,58 +1197,102 @@ public sealed partial class MainWindow
         {
             Title = string.IsNullOrWhiteSpace(core.DocumentTitle)
                 ? entry.Title
-                : core.DocumentTitle,
-            FaviconUri = core.FaviconUri
+                : core.DocumentTitle
         };
 
         RefreshNavigationHistoryFlyouts();
     }
 
-    private void UpdateCurrentNavigationHistoryFavicon(
-        BrowserTab tab,
-        CoreWebView2 core)
-    {
-        if (tab.NavigationHistoryIndex < 0 ||
-            tab.NavigationHistoryIndex >= tab.NavigationHistory.Count)
-        {
-            return;
-        }
-
-        NavigationHistoryEntry entry =
-            tab.NavigationHistory[tab.NavigationHistoryIndex];
-
-        if (string.Equals(
-                entry.FaviconUri,
-                core.FaviconUri,
-                StringComparison.Ordinal))
-        {
-            return;
-        }
-
-        tab.NavigationHistory[tab.NavigationHistoryIndex] = entry with
-        {
-            FaviconUri = core.FaviconUri
-        };
-
-        RefreshNavigationHistoryFlyouts();
-    }
-
-    private static void AppendNavigationHistoryEntry(
+    private static int AppendNavigationHistoryEntry(
         BrowserTab tab,
         string uri,
-        string title,
-        string? faviconUri)
+        string title)
     {
         if (tab.NavigationHistoryIndex + 1 < tab.NavigationHistory.Count)
             tab.NavigationHistory.RemoveRange(
                 tab.NavigationHistoryIndex + 1,
                 tab.NavigationHistory.Count - tab.NavigationHistoryIndex - 1);
 
+        int removedOldest = 0;
+
+        if (tab.NavigationHistory.Count >= MaxNavigationHistoryEntries)
+            removedOldest = RemoveOldestNavigationHistoryEntries(tab, 1);
+
         tab.NavigationHistory.Add(new NavigationHistoryEntry(
+            AllocateNavigationHistoryEntryId(tab),
             uri,
-            string.IsNullOrWhiteSpace(title) ? uri : title,
-            faviconUri));
+            string.IsNullOrWhiteSpace(title) ? uri : title));
         tab.NavigationHistoryIndex = tab.NavigationHistory.Count - 1;
+        return removedOldest;
+    }
+
+    private static int RemoveOldestNavigationHistoryEntries(
+        BrowserTab tab,
+        int count)
+    {
+        count = Math.Min(count, tab.NavigationHistory.Count);
+
+        if (count <= 0)
+            return 0;
+
+        tab.NavigationHistory.RemoveRange(0, count);
+
+        if (tab.NavigationHistoryIndex >= 0)
+        {
+            tab.NavigationHistoryIndex = Math.Max(
+                -1,
+                tab.NavigationHistoryIndex - count);
+        }
+
+        if (tab.WebViewNavigationHistoryStartIndex is int startIndex)
+            tab.WebViewNavigationHistoryStartIndex = startIndex - count;
+
+        if (tab.PendingHistoryNavigationIndex is int pendingIndex)
+        {
+            tab.PendingHistoryNavigationIndex = pendingIndex >= count
+                ? pendingIndex - count
+                : null;
+        }
+
+        if (tab.PendingHistoryNavigationPreviousIndex is int pendingPreviousIndex)
+        {
+            tab.PendingHistoryNavigationPreviousIndex =
+                pendingPreviousIndex >= count
+                    ? pendingPreviousIndex - count
+                    : null;
+        }
+
+        if (tab.PendingNavigationPreviousIndex >= count)
+            tab.PendingNavigationPreviousIndex -= count;
+        else if (tab.PendingNavigationPreviousIndex >= 0)
+            tab.PendingNavigationPreviousIndex = -1;
+
+        return count;
+    }
+
+    private static byte AllocateNavigationHistoryEntryId(
+        BrowserTab tab,
+        byte? ignoredId = null)
+    {
+        Span<bool> used = stackalloc bool[MaxNavigationHistoryEntries];
+        used.Clear();
+
+        foreach (NavigationHistoryEntry entry in tab.NavigationHistory)
+        {
+            if (ignoredId is byte ignored && entry.Id == ignored)
+                continue;
+
+            used[entry.Id] = true;
+        }
+
+        for (int id = 0; id <= byte.MaxValue; id++)
+        {
+            if (!used[id])
+                return (byte)id;
+        }
+
+        throw new InvalidOperationException(
+            "Navigation history entry limit exceeded.");
     }
 
     private void RefreshNavigationHistoryFlyouts()
@@ -1263,35 +1324,83 @@ public sealed partial class MainWindow
         NavigationHistoryEntry entry)
     {
         string title = entry.Title;
+        var item = new MenuFlyoutItem
+        {
+            Text = title,
+            Tag = entry.Id
+        };
+
         if (Uri.TryCreate(entry.Uri, UriKind.Absolute, out Uri? entryUri) &&
             TryGetInternalPageType(entryUri, out Type? pageType) &&
             pageType is not null)
         {
             title = LocalizerExtensions.GetLocalizedString(
                 pageType == typeof(SettingsPage) ? "SettingsTitle" : "StartTitle");
+            item.Text = title;
+            item.Icon = new SymbolIcon(
+                pageType == typeof(StartPage)
+                    ? Symbol.OutlineStar
+                    : Symbol.Setting);
+        }
+        else
+        {
+            item.Icon = CreateDefaultFavicon();
+
+            if (entryUri is not null)
+                _ = LoadNavigationHistoryFlyoutFaviconAsync(item, entryUri);
         }
 
-        var item = new MenuFlyoutItem
-        {
-            Text = title,
-            Tag = entry.Id
-        };
-        if (entry.FaviconUri?.StartsWith("glyph:", StringComparison.Ordinal) == true)
-            item.Icon = new SymbolIcon(entry.FaviconUri == "glyph:E734" ? Symbol.OutlineStar : Symbol.Setting);
-        else if (Uri.TryCreate(entry.FaviconUri, UriKind.Absolute, out Uri? faviconUri))
-            item.Icon = new ImageIcon
-            {
-                Width = 16,
-                Height = 16,
-                Source = new BitmapImage(faviconUri)
-            };
         item.Click += (_, _) => NavigateToHistoryFlyoutEntry(tab, entry.Id);
         return item;
     }
 
+    private async Task LoadNavigationHistoryFlyoutFaviconAsync(
+        MenuFlyoutItem item,
+        Uri pageUri)
+    {
+        if (pageUri.Scheme != Uri.UriSchemeHttp &&
+            pageUri.Scheme != Uri.UriSchemeHttps)
+        {
+            return;
+        }
+
+        try
+        {
+            await EnsureFaviconIndexLoadedAsync();
+
+            string host = GetFaviconHost(pageUri);
+
+            if (!_faviconUrisByHost.TryGetValue(host, out string? faviconUri))
+                return;
+
+            if (!TryGetCachedFavicon(faviconUri, out BitmapImage? bitmap) ||
+                bitmap is null)
+            {
+                bitmap = await LoadFaviconFromDiskAsync(faviconUri);
+
+                if (bitmap is null)
+                    return;
+
+                CacheFavicon(faviconUri, bitmap);
+            }
+
+            item.Icon = new ImageIcon
+            {
+                Width = 16,
+                Height = 16,
+                Source = bitmap
+            };
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine(
+                $"Failed to load navigation history favicon: {ex}");
+        }
+    }
+
     private void NavigateToHistoryFlyoutEntry(
         BrowserTab tab,
-        Guid entryId)
+        byte entryId)
     {
         int index = tab.NavigationHistory.FindIndex(entry => entry.Id == entryId);
         NavigateToHistoryIndex(tab, index);

@@ -623,17 +623,6 @@ public sealed partial class MainWindow
                 }
             };
 
-            core.FaviconChanged += (_, _) =>
-            {
-                if (!tab.IsClosed &&
-                    !tab.IsClosePending &&
-                    ReferenceEquals(tab.WebView, webView) &&
-                    !ReferenceEquals(tab.Content, tab.HistoryPage))
-                {
-                    UpdateCurrentNavigationHistoryFavicon(tab, core);
-                }
-            };
-
             if (webView.Tag is BrowserTab coreTab)
             {
                 InitializeWebViewCore(

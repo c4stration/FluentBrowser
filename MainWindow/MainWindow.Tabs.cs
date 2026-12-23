@@ -53,7 +53,7 @@ public sealed partial class MainWindow
         public int? PendingHistoryNavigationIndex { get; set; }
         public int? PendingHistoryNavigationPreviousIndex { get; set; }
         public ulong? PendingNavigationId { get; set; }
-        public Guid? PendingNavigationEntryId { get; set; }
+        public byte? PendingNavigationEntryId { get; set; }
         public int PendingNavigationPreviousIndex { get; set; } = -1;
         public bool PendingNavigationCreatedEntry { get; set; }
         public NavigationHistoryEntry[]? PendingDiscardedForwardEntries { get; set; }
@@ -83,19 +83,14 @@ public sealed partial class MainWindow
 
     private abstract record TabNavigationSnapshot;
 
+    private const int MaxNavigationHistoryEntries = 256;
+
     private sealed record NavigationHistoryEntry(
-        Guid Id,
+        byte Id,
         string Uri,
-        string Title,
-        string? FaviconUri)
+        string Title)
     {
         public long? WebViewHistoryEntryId { get; init; }
-
-        public NavigationHistoryEntry(
-            string uri,
-            string title,
-            string? faviconUri)
-            : this(Guid.NewGuid(), uri, title, faviconUri) { }
     }
 
     private sealed record WebTabSnapshot(string Url) : TabNavigationSnapshot;
@@ -1127,10 +1122,18 @@ public sealed partial class MainWindow
         if (entries is not null && entries.Count > 0)
             tab.NavigationHistory.AddRange(entries);
 
+        if (tab.NavigationHistory.Count > MaxNavigationHistoryEntries)
+        {
+            int removeCount =
+                tab.NavigationHistory.Count - MaxNavigationHistoryEntries;
+
+            tab.NavigationHistory.RemoveRange(0, removeCount);
+            currentIndex -= removeCount;
+        }
+
         if (tab.NavigationHistory.Count == 0)
         {
             string title = fallbackUri;
-            string? favicon = null;
 
             if (Uri.TryCreate(fallbackUri, UriKind.Absolute, out Uri? uri) &&
                 TryGetInternalPageType(uri, out Type? pageType) &&
@@ -1138,15 +1141,12 @@ public sealed partial class MainWindow
             {
                 title = LocalizerExtensions.GetLocalizedString(
                     pageType == typeof(SettingsPage) ? "SettingsTitle" : "StartTitle");
-                favicon = pageType == typeof(StartPage)
-                    ? "glyph:E734"
-                    : "glyph:E713";
             }
 
             tab.NavigationHistory.Add(new NavigationHistoryEntry(
+                0,
                 fallbackUri,
-                title,
-                favicon));
+                title));
             currentIndex = 0;
         }
 
