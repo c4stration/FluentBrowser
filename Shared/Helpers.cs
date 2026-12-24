@@ -349,6 +349,12 @@ public static class Helpers
 
         stream.Seek(0);
 
+        return await GetAverageColorAsync(stream);
+    }
+
+    public static async Task<Color> GetAverageColorAsync(IRandomAccessStream stream)
+    {
+        ArgumentNullException.ThrowIfNull(stream);
         var decoder = await BitmapDecoder.CreateAsync(stream);
 
         const uint maximumDimension = 64;

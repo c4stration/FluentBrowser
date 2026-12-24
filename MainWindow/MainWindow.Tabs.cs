@@ -748,7 +748,7 @@ public sealed partial class MainWindow
 
         webView.Tag = browserTab;
 
-        ConfigureTabAudioButton(webView, audioButton);
+        ConfigureTabAudioButton(browserTab);
 
         ConfigureWebView(
             browserTab,
@@ -808,6 +808,8 @@ public sealed partial class MainWindow
         ApplyTabTitle(browserTab);
         _extensionTabMap[browserTab.ExtensionTabId] = browserTab;
 
+        ConfigureTabAudioButton(browserTab);
+
         return tab;
     }
 
@@ -836,10 +838,6 @@ public sealed partial class MainWindow
         tab.IsInitializing = true;
 
         webView.Tag = tab;
-
-        ConfigureTabAudioButton(
-            webView,
-            tab.AudioButton);
 
         ConfigureWebView(
             tab,
@@ -1075,6 +1073,8 @@ public sealed partial class MainWindow
         tab.Tag = browserTab;
         _browserTabs[tab] = browserTab;
         ApplyTabTitle(browserTab);
+
+        ConfigureTabAudioButton(browserTab);
 
         return tab;
     }

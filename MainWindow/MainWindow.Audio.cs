@@ -30,17 +30,15 @@ public sealed partial class MainWindow
         core.IsDocumentPlayingAudio ||
         (_tabMediaPlayback.TryGetValue(core, out bool playing) && playing);
 
-    private void ConfigureTabAudioButton(
-        WebView2 webView,
-        Button audioButton)
+    private void ConfigureTabAudioButton(BrowserTab tab)
     {
-        audioButton.Click += (_, _) =>
+        tab.AudioButton.Click += (_, _) =>
         {
-            if (webView.CoreWebView2 is not { } core)
+            if (tab.WebView?.CoreWebView2 is not { } core)
                 return;
 
             core.IsMuted = !core.IsMuted;
-            UpdateTabAudioButton(audioButton, core);
+            UpdateTabAudioButton(tab.AudioButton, core);
             UpdateAudioButton();
         };
     }

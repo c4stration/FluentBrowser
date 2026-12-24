@@ -1302,10 +1302,6 @@ public sealed partial class MainWindow
 
         webView.Tag = tab;
 
-        ConfigureTabAudioButton(
-            webView,
-            tab.AudioButton);
-
         ConfigureWebView(
             tab,
             webView,
@@ -1359,8 +1355,6 @@ public sealed partial class MainWindow
         tab.IsInitializing = true;
         tab.LastKnownUrl = target.AbsoluteUri;
 
-        ConfigureTabAudioButton(webView, tab.AudioButton);
-
         ConfigureWebView(
             tab,
             webView,
@@ -1411,8 +1405,6 @@ public sealed partial class MainWindow
 
         tab.Content = webView;
         tab.WebView = webView;
-
-        ConfigureTabAudioButton(webView, tab.AudioButton);
 
         ConfigureWebView(
             tab,

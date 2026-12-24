@@ -22,7 +22,6 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Windows.Storage;
-using Windows.Storage.Streams;
 using Windows.UI;
 using WinUI3Localizer;
 
@@ -55,7 +54,9 @@ public sealed partial class StartPage : Page
     private static DateTimeOffset _commonsRetryAfterUtc = DateTimeOffset.MinValue;
 
     private bool _isRefreshingRecentBackgrounds;
-    private CancellationTokenSource? _randomBackgroundLoadCancellation;
+    private CancellationTokenSource? _backgroundLoadCancellation;
+    private bool _isPageActive;
+    private bool _randomBackgroundCacheLoaded;
     private int _randomBackgroundRequestId;
     private readonly SemaphoreSlim _randomBackgroundQueueLock = new(1, 1);
     private readonly SemaphoreSlim _randomBackgroundDownloadLimiter = new(2, 2);
@@ -102,16 +103,23 @@ public sealed partial class StartPage : Page
         LoadBackgroundSettings();
         ApplyAuroraColor(ParseAuroraColor(_settings.AuroraColor));
         LoadFavoritesVisibilitySetting();
-        LoadRandomBackgroundCache();
-        RefreshRecentBackgrounds();
         SynchronizeModeControls();
         UpdateBackgroundModeCards();
-        ApplyCurrentBackground();
         SetRandomBackgroundDescription();
     }
 
     private void StartPage_Loaded(object sender, RoutedEventArgs e)
     {
+        if (_isPageActive)
+            return;
+
+        _isPageActive = true;
+        LoadBackgroundSettings();
+        ApplyAuroraColor(ParseAuroraColor(_settings.AuroraColor));
+        SynchronizeModeControls();
+        UpdateBackgroundModeCards();
+        RefreshRecentBackgrounds();
+        ApplyCurrentBackground();
         LoadFavoritesVisibilitySetting();
 
         var localizer = Localizer.Get();
@@ -125,6 +133,24 @@ public sealed partial class StartPage : Page
 
     private void StartPage_Unloaded(object sender, RoutedEventArgs e)
     {
+        _isPageActive = false;
+        ++_randomBackgroundRequestId;
+        _backgroundLoadCancellation?.Cancel();
+        _backgroundLoadCancellation?.Dispose();
+        _backgroundLoadCancellation = null;
+        BackgroundImage.Source = null;
+
+        _isRefreshingRecentBackgrounds = true;
+        try
+        {
+            RecentBackgroundsItemsView.DeselectAll();
+            RecentBackgrounds.Clear();
+        }
+        finally
+        {
+            _isRefreshingRecentBackgrounds = false;
+        }
+
         SaveFavoritesVisibilitySetting(FavoritesToggleSwitch.IsOn);
         Localizer.Get().LanguageChanged -= OnLanguageChanged;
     }
@@ -762,9 +788,13 @@ public sealed partial class StartPage : Page
 
     private void ApplyCurrentBackground()
     {
-        _randomBackgroundLoadCancellation?.Cancel();
-        _randomBackgroundLoadCancellation = null;
+        _backgroundLoadCancellation?.Cancel();
+        _backgroundLoadCancellation?.Dispose();
+        _backgroundLoadCancellation = null;
         var requestId = ++_randomBackgroundRequestId;
+
+        if (!_isPageActive)
+            return;
         SetIconToThemeForeground();
         SetImageMetadata(null, null, null);
         LoadingRandomImage.Visibility = Visibility.Collapsed;
@@ -788,16 +818,25 @@ public sealed partial class StartPage : Page
             SetRandomBackgroundLoadingState(true);
             BackgroundImage.Source = null;
 
+            if (!_randomBackgroundCacheLoaded)
+            {
+                LoadRandomBackgroundCache();
+                _randomBackgroundCacheLoaded = true;
+            }
+
             var cancellation = new CancellationTokenSource();
-            _randomBackgroundLoadCancellation = cancellation;
-            _ = ApplyRandomBackgroundAsync(requestId, cancellation);
+            _backgroundLoadCancellation = cancellation;
+            _ = ApplyRandomBackgroundAsync(requestId, cancellation.Token);
             return;
         }
 
         if (!string.IsNullOrWhiteSpace(_settings.SelectedBackgroundPath) &&
             File.Exists(_settings.SelectedBackgroundPath))
         {
-            SetBackgroundImage(_settings.SelectedBackgroundPath, requestId);
+            var cancellation = new CancellationTokenSource();
+            _backgroundLoadCancellation = cancellation;
+            _ = SetBackgroundImageAsync(
+                _settings.SelectedBackgroundPath, requestId, cancellation.Token);
         }
         else
         {
@@ -807,24 +846,25 @@ public sealed partial class StartPage : Page
 
     private async Task ApplyRandomBackgroundAsync(
         int requestId,
-        CancellationTokenSource cancellation)
+        CancellationToken cancellationToken)
     {
         try
         {
             Debug.WriteLine("Loading a local-first Wikimedia Commons random background.");
 
             RandomBackgroundEntry? entry =
-                await GetNextRandomBackgroundAsync(cancellation.Token);
+                await GetNextRandomBackgroundAsync(cancellationToken);
 
             if (entry is null)
             {
                 Debug.WriteLine("No cached Wikimedia Commons background is available yet.");
-                CompleteRandomBackgroundLoading(requestId, cancellation);
+                CompleteRandomBackgroundLoading(requestId, cancellationToken);
                 return;
             }
 
-            (BitmapImage Image, byte[] Bytes)? preparedImage =
-                await LoadCachedRandomBackgroundAsync(entry, cancellation.Token);
+            string path = GetRandomBackgroundFilePath(entry);
+            BitmapImage? preparedImage =
+                await LoadCachedRandomBackgroundAsync(entry, cancellationToken);
 
             if (preparedImage is null)
             {
@@ -834,9 +874,9 @@ public sealed partial class StartPage : Page
 
                 if (requestId == _randomBackgroundRequestId &&
                     _settings.Mode == RandomMode &&
-                    !cancellation.IsCancellationRequested)
+                    !cancellationToken.IsCancellationRequested)
                 {
-                    _ = ApplyRandomBackgroundAsync(requestId, cancellation);
+                    _ = ApplyRandomBackgroundAsync(requestId, cancellationToken);
                 }
 
                 return;
@@ -847,8 +887,8 @@ public sealed partial class StartPage : Page
 
             entry.LastShownUtcTicks = DateTimeOffset.UtcNow.Ticks;
 
-            BackgroundImage.Source = preparedImage.Value.Image;
-            CompleteRandomBackgroundLoading(requestId, cancellation);
+            BackgroundImage.Source = preparedImage;
+            CompleteRandomBackgroundLoading(requestId, cancellationToken);
 
             SetImageMetadata(
                 entry.Artist,
@@ -863,7 +903,7 @@ public sealed partial class StartPage : Page
             Debug.WriteLine($"Displayed Wikimedia Commons background: {entry.Title}");
 
             _ = RefillRandomBackgroundQueueAsync();
-            _ = UpdateIconForegroundAsync(preparedImage.Value.Bytes, requestId);
+            _ = UpdateIconForegroundFromFileAsync(path, requestId, cancellationToken);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
@@ -871,7 +911,7 @@ public sealed partial class StartPage : Page
             if (requestId == _randomBackgroundRequestId && _settings.Mode == RandomMode)
             {
                 Debug.WriteLine($"Failed to load a random background: {ex}");
-                CompleteRandomBackgroundLoading(requestId, cancellation);
+                CompleteRandomBackgroundLoading(requestId, cancellationToken);
             }
         }
     }
@@ -887,11 +927,11 @@ public sealed partial class StartPage : Page
 
     private void CompleteRandomBackgroundLoading(
         int requestId,
-        CancellationTokenSource cancellation)
+        CancellationToken cancellationToken)
     {
         if (requestId != _randomBackgroundRequestId ||
             _settings.Mode != RandomMode ||
-            cancellation.IsCancellationRequested)
+            cancellationToken.IsCancellationRequested)
         {
             return;
         }
@@ -1503,31 +1543,15 @@ public sealed partial class StartPage : Page
         }
     }
 
-    private async Task<(BitmapImage Image, byte[] Bytes)?>
-        LoadCachedRandomBackgroundAsync(
-            RandomBackgroundEntry entry,
-            CancellationToken cancellationToken)
+    private async Task<BitmapImage?> LoadCachedRandomBackgroundAsync(
+        RandomBackgroundEntry entry,
+        CancellationToken cancellationToken)
     {
         string path = GetRandomBackgroundFilePath(entry);
 
         try
         {
-            byte[] bytes = await File.ReadAllBytesAsync(path, cancellationToken);
-
-            using var stream = new InMemoryRandomAccessStream();
-            using (var writer = new DataWriter(stream))
-            {
-                writer.WriteBytes(bytes);
-                await writer.StoreAsync();
-                await writer.FlushAsync();
-                writer.DetachStream();
-            }
-
-            stream.Seek(0);
-            var image = new BitmapImage { DecodePixelWidth = 1920 };
-            await image.SetSourceAsync(stream);
-
-            return (image, bytes);
+            return await StartPageImageCache.LoadAsync(path, 1920, cancellationToken);
         }
         catch (OperationCanceledException)
         {
@@ -1698,37 +1722,30 @@ public sealed partial class StartPage : Page
         }
     }
 
-    private void SetBackgroundImage(string path, int requestId)
-    {
-        _ = SetBackgroundImageAsync(path, requestId);
-    }
-
-    private async Task SetBackgroundImageAsync(string path, int requestId)
+    private async Task SetBackgroundImageAsync(
+        string path,
+        int requestId,
+        CancellationToken cancellationToken)
     {
         try
         {
-            var file = await StorageFile.GetFileFromPathAsync(path);
-            using var stream = await file.OpenAsync(FileAccessMode.Read);
-
-            var image = new BitmapImage
-            {
-                DecodePixelWidth = 1920
-            };
-
-            await image.SetSourceAsync(stream);
+            BitmapImage image = await StartPageImageCache.LoadAsync(
+                path, 1920, cancellationToken);
 
             if (requestId != _randomBackgroundRequestId ||
-                _settings.Mode != ImageMode)
+                _settings.Mode != ImageMode ||
+                cancellationToken.IsCancellationRequested)
             {
                 return;
             }
 
             BackgroundImage.Source = image;
-
-            _ = UpdateIconForegroundFromFileAsync(path, requestId);
+            _ = UpdateIconForegroundFromFileAsync(path, requestId, cancellationToken);
         }
-        catch
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
         {
+            Debug.WriteLine($"Failed to load a Start Page background: {ex}");
             if (requestId == _randomBackgroundRequestId)
                 SetIconToThemeForeground();
         }
@@ -1736,13 +1753,18 @@ public sealed partial class StartPage : Page
 
     private async Task UpdateIconForegroundFromFileAsync(
         string path,
-        int requestId)
+        int requestId,
+        CancellationToken cancellationToken)
     {
         try
         {
-            var imageBytes = await File.ReadAllBytesAsync(path);
-            await UpdateIconForegroundAsync(imageBytes, requestId);
+            StorageFile file = await StorageFile.GetFileFromPathAsync(path)
+                .AsTask(cancellationToken);
+            using var stream = await file.OpenAsync(FileAccessMode.Read)
+                .AsTask(cancellationToken);
+            await UpdateIconForegroundAsync(stream, requestId);
         }
+        catch (OperationCanceledException) { }
         catch
         {
             if (requestId == _randomBackgroundRequestId)
@@ -1751,12 +1773,12 @@ public sealed partial class StartPage : Page
     }
 
     private async Task UpdateIconForegroundAsync(
-        byte[] imageBytes,
+        Windows.Storage.Streams.IRandomAccessStream stream,
         int requestId)
     {
         try
         {
-            var averageColor = await Helpers.GetAverageColorAsync(imageBytes);
+            var averageColor = await Helpers.GetAverageColorAsync(stream);
 
             if (requestId != _randomBackgroundRequestId)
                 return;
@@ -1983,7 +2005,7 @@ public sealed partial class StartPage : Page
                 RecentBackgrounds.Add(new BackgroundImageItem
                 {
                     FilePath = path,
-                    Thumbnail = CreateBitmapImage(path, 256)
+                    Thumbnail = StartPageImageCache.GetThumbnail(path, 256)
                 });
             }
 
@@ -2200,15 +2222,6 @@ public sealed partial class StartPage : Page
         }
     }
 
-    private static BitmapImage CreateBitmapImage(string path, int decodePixelWidth)
-    {
-        return new BitmapImage
-        {
-            DecodePixelWidth = decodePixelWidth,
-            UriSource = new Uri(path, UriKind.Absolute)
-        };
-    }
-
     private static bool IsSupportedImage(string path)
     {
         var extension = Path.GetExtension(path);
@@ -2372,7 +2385,7 @@ public sealed partial class StartPage : Page
 public sealed class BackgroundImageItem
 {
     public string FilePath { get; set; } = string.Empty;
-    public BitmapImage Thumbnail { get; set; } = new();
+    public BitmapImage? Thumbnail { get; set; }
     public bool IsAddButton { get; set; }
 
     public Visibility AddButtonVisibility =>
