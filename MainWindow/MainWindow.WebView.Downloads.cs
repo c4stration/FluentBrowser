@@ -22,7 +22,11 @@ namespace FluentBrowser;
 
 public sealed partial class MainWindow
 {
+    private const int MaximumDownloadHistory = 128;
     public ObservableCollection<DownloadItem> Downloads { get; } = [];
+
+    private readonly Dictionary<Image, DownloadItem> _downloadIconRows = new();
+    private bool _downloadsFlyoutOpen;
 
     private readonly string _downloadHistoryFile = Path.Combine(
         ApplicationData.Current.LocalFolder.Path,
@@ -144,6 +148,7 @@ public sealed partial class MainWindow
                 AttachDownloadHandlers(item, download);
 
                 Downloads.Insert(0, item);
+                TrimDownloadHistory();
                 UpdateDownloadIconVisibility();
 
                 bool askEveryDownload =
@@ -195,6 +200,7 @@ public sealed partial class MainWindow
                         args.Handled = true;
 
                         item.FileName = file.Name;
+                        item.FilePath = file.Path;
                     }
                 }
             }
@@ -220,8 +226,6 @@ public sealed partial class MainWindow
 
             await SaveDownloadHistoryAsync();
 
-            if (item is not null)
-                await item.LoadIconAsync(item.FilePath);
         };
     }
 
@@ -278,8 +282,8 @@ public sealed partial class MainWindow
                 {
                     item.MarkCompleted();
 
-                    await item.LoadIconAsync(
-                        download.ResultFilePath);
+                    item.RefreshIcon();
+                    TrimDownloadHistory();
 
                     UpdateDownloadIconVisibility();
                     await SaveDownloadHistoryAsync();
@@ -305,8 +309,7 @@ public sealed partial class MainWindow
                 switch (state)
                 {
                     case CoreWebView2DownloadState.Completed:
-                        await item.LoadIconAsync(
-                            download.ResultFilePath);
+                        item.RefreshIcon();
 
                         UpdateDownloadIconVisibility();
                         break;
@@ -315,6 +318,9 @@ public sealed partial class MainWindow
                         UpdateDownloadIconVisibility();
                         break;
                 }
+
+                if (state != CoreWebView2DownloadState.InProgress)
+                    TrimDownloadHistory();
 
                 await SaveDownloadHistoryAsync();
 
@@ -359,7 +365,81 @@ public sealed partial class MainWindow
     private void RemoveDownload(DownloadItem item)
     {
         item.Cleanup();
+        item.RemoveIcon();
         Downloads.Remove(item);
+    }
+
+    private void TrimDownloadHistory()
+    {
+        int historicalCount = 0;
+        foreach (DownloadItem item in Downloads.ToArray())
+        {
+            if (item.State == CoreWebView2DownloadState.InProgress)
+                continue;
+
+            if (++historicalCount > MaximumDownloadHistory)
+                RemoveDownload(item);
+        }
+    }
+
+    private void DownloadsFlyout_Opened(object sender, object e)
+    {
+        if (_downloadsFlyoutOpen)
+            return;
+
+        _downloadsFlyoutOpen = true;
+        foreach (DownloadItem item in _downloadIconRows.Values)
+            item.AcquireIcon();
+    }
+
+    private void DownloadsFlyout_Closed(object sender, object e)
+    {
+        if (!_downloadsFlyoutOpen)
+            return;
+
+        _downloadsFlyoutOpen = false;
+        foreach (DownloadItem item in _downloadIconRows.Values)
+            item.ReleaseIcon();
+    }
+
+    private void DownloadIcon_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is Image image)
+            UpdateDownloadIconRow(image);
+    }
+
+    private void DownloadIcon_Unloaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is Image image && _downloadIconRows.Remove(image, out DownloadItem? item) &&
+            _downloadsFlyoutOpen)
+        {
+            item.ReleaseIcon();
+        }
+    }
+
+    private void DownloadIcon_DataContextChanged(FrameworkElement sender, DataContextChangedEventArgs e)
+    {
+        if (sender is Image image && (image.IsLoaded || _downloadIconRows.ContainsKey(image)))
+            UpdateDownloadIconRow(image);
+    }
+
+    private void UpdateDownloadIconRow(Image image)
+    {
+        if (_downloadIconRows.TryGetValue(image, out DownloadItem? previous) &&
+            ReferenceEquals(previous, image.DataContext))
+        {
+            return;
+        }
+
+        if (_downloadIconRows.Remove(image, out previous) && _downloadsFlyoutOpen)
+            previous.ReleaseIcon();
+
+        if (image.DataContext is DownloadItem item)
+        {
+            _downloadIconRows[image] = item;
+            if (_downloadsFlyoutOpen)
+                item.AcquireIcon();
+        }
     }
 
     private void ApplyDownloadSettings(
@@ -429,7 +509,12 @@ public sealed partial class MainWindow
             if (entries is null)
                 return;
 
-            foreach (DownloadHistoryEntry entry in entries)
+            if (entries.Count > MaximumDownloadHistory)
+                changed = true;
+
+            foreach (DownloadHistoryEntry entry in entries
+                         .Where(entry => !string.IsNullOrWhiteSpace(entry.FilePath))
+                         .Take(MaximumDownloadHistory))
             {
                 if (string.IsNullOrWhiteSpace(entry.FilePath))
                     continue;
@@ -463,9 +548,11 @@ public sealed partial class MainWindow
                     entry.StatusKey);
 
                 Downloads.Add(item);
-
-                _ = item.LoadIconAsync(entry.FilePath);
             }
+
+            int countBeforeTrim = Downloads.Count;
+            TrimDownloadHistory();
+            changed |= Downloads.Count != countBeforeTrim;
 
             DownloadsButton.Visibility = Visibility.Visible;
 
@@ -500,7 +587,7 @@ public sealed partial class MainWindow
             }
 
             DownloadHistoryEntry[] entries =
-                Downloads.Select(item => new DownloadHistoryEntry
+                Downloads.Take(MaximumDownloadHistory).Select(item => new DownloadHistoryEntry
                 {
                     FilePath = item.FilePath,
                     State = item.State,

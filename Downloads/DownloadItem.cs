@@ -8,6 +8,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Runtime.CompilerServices;
+using System.Threading;
 using System.Threading.Tasks;
 using Windows.Storage;
 using WinUI3Localizer;
@@ -47,6 +48,9 @@ public sealed class DownloadItem : INotifyPropertyChanged
     private long _bytesReceived;
     private long _totalBytesToReceive;
     private ImageSource? _icon;
+    private CancellationTokenSource? _iconLoadCancellation;
+    private int _iconConsumers;
+    private bool _isRemoved;
     private CoreWebView2DownloadState _state;
 
     public CoreWebView2DownloadState State =>
@@ -73,6 +77,7 @@ public sealed class DownloadItem : INotifyPropertyChanged
 
             _filePath = value;
             OnPropertyChanged();
+            RefreshIcon();
         }
     }
 
@@ -505,30 +510,84 @@ public sealed class DownloadItem : INotifyPropertyChanged
             new PropertyChangedEventArgs(propertyName));
     }
 
-    public async Task LoadIconAsync(string filePath)
+    public void AcquireIcon()
     {
+        if (_isRemoved)
+            return;
+
+        if (++_iconConsumers == 1)
+            StartIconLoad();
+    }
+
+    public void ReleaseIcon()
+    {
+        if (_iconConsumers > 0 && --_iconConsumers == 0)
+            ClearIcon();
+    }
+
+    public void RefreshIcon()
+    {
+        ClearIcon();
+        if (!_isRemoved && _iconConsumers > 0)
+            StartIconLoad();
+    }
+
+    public void RemoveIcon()
+    {
+        _isRemoved = true;
+        _iconConsumers = 0;
+        ClearIcon();
+    }
+
+    private void ClearIcon()
+    {
+        CancellationTokenSource? cancellation = _iconLoadCancellation;
+        _iconLoadCancellation = null;
+        cancellation?.Cancel();
+        Icon = null;
+    }
+
+    private void StartIconLoad()
+    {
+        var cancellation = new CancellationTokenSource();
+        _iconLoadCancellation = cancellation;
+        _ = LoadIconAsync(FilePath, cancellation);
+    }
+
+    private async Task LoadIconAsync(string filePath, CancellationTokenSource cancellation)
+    {
+        CancellationToken token = cancellation.Token;
         try
         {
             if (!File.Exists(filePath))
                 return;
 
-            StorageFile file = await StorageFile.GetFileFromPathAsync(filePath);
-
+            StorageFile file = await StorageFile.GetFileFromPathAsync(filePath).AsTask(token);
             using var stream = await file.GetThumbnailAsync(
                 Windows.Storage.FileProperties.ThumbnailMode.SingleItem,
                 32,
-                Windows.Storage.FileProperties.ThumbnailOptions.ResizeThumbnail);
+                Windows.Storage.FileProperties.ThumbnailOptions.ResizeThumbnail).AsTask(token);
 
             if (stream is null)
                 return;
 
             var bitmap = new BitmapImage();
-            await bitmap.SetSourceAsync(stream);
+            await bitmap.SetSourceAsync(stream).AsTask(token);
 
-            Icon = bitmap;
+            if (!token.IsCancellationRequested && ReferenceEquals(_iconLoadCancellation, cancellation))
+                Icon = bitmap;
         }
+        catch (OperationCanceledException) { }
         catch
         {
+            // A missing or unavailable thumbnail leaves the placeholder visible.
+        }
+        finally
+        {
+            if (ReferenceEquals(_iconLoadCancellation, cancellation))
+                _iconLoadCancellation = null;
+
+            cancellation.Dispose();
         }
     }
 }

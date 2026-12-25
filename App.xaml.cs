@@ -93,8 +93,15 @@ namespace FluentBrowser
                     null,
                     options);
 
-            _window = new MainWindow();
-            _window.Activate();
+            var mainWindow = new MainWindow();
+
+            _window = mainWindow;
+
+            #if DEBUG
+                mainWindow.StartTestCommandServer();
+            #endif
+
+            mainWindow.Activate();
 
             _ = SuggestionModelTrainer.TrainInBackgroundAsync();
         }

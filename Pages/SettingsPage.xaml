@@ -7,7 +7,7 @@
     xmlns:l="using:WinUI3Localizer"
     xmlns:my="using:FluentBrowser.Controls"
     Background="{ThemeResource LayerFillColorDefaultBrush}">
-    <Grid Grid.Column="1">
+    <Grid AutomationProperties.AutomationId="SettingsPageRoot">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -642,7 +642,7 @@
                                 <StackPanel Orientation="Vertical">
                                     <TextBlock Margin="0,0,0,5" l:Uids.Uid="LinksText" />
 
-                                    <my:ColumnMajorWrapPanel VerticalSpacing="-5" MaximumColumnWidth="400">
+                                    <my:ColumnMajorWrapPanel MaximumColumnWidth="400" VerticalSpacing="-5">
                                         <HyperlinkButton
                                             l:Uids.Uid="TranslateHyperlink"
                                             NavigateUri="https://crowdin.com/project/fluentbrowser"
@@ -664,7 +664,7 @@
                                 <StackPanel Orientation="Vertical">
                                     <TextBlock Margin="0,0,0,5" l:Uids.Uid="Deps" />
 
-                                    <my:ColumnMajorWrapPanel VerticalSpacing="-5" MaximumColumnWidth="400">
+                                    <my:ColumnMajorWrapPanel MaximumColumnWidth="400" VerticalSpacing="-5">
                                         <HyperlinkButton
                                             HorizontalAlignment="Stretch"
                                             HorizontalContentAlignment="Left"

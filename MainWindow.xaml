@@ -203,6 +203,7 @@
                 x:FieldModifier="public"
                 AddTabButtonClick="TabView_AddButtonClick"
                 AllowDrop="True"
+                AutomationProperties.AutomationId="MainTabView"
                 Background="{ThemeResource LayerFillColorDefaultBrush}"
                 SelectionChanged="MainTabView_SelectionChanged"
                 TabCloseRequested="TabView_TabCloseRequested"
@@ -1062,7 +1063,10 @@
                                     </Grid>
 
                                     <Button.Flyout>
-                                        <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                        <MenuFlyout
+                                            Closed="DownloadsFlyout_Closed"
+                                            Opened="DownloadsFlyout_Opened"
+                                            Placement="BottomEdgeAlignedRight">
                                             <my:ContentMenuFlyoutItem MinWidth="400">
                                                 <StackPanel>
                                                     <Grid>
@@ -1120,7 +1124,10 @@
                                                                                 Height="28"
                                                                                 HorizontalAlignment="Center"
                                                                                 VerticalAlignment="Center"
+                                                                                DataContextChanged="DownloadIcon_DataContextChanged"
+                                                                                Loaded="DownloadIcon_Loaded"
                                                                                 Source="{Binding Icon}"
+                                                                                Unloaded="DownloadIcon_Unloaded"
                                                                                 Visibility="{Binding Icon, Converter={StaticResource ValueToVisibilityConverter}}" />
 
                                                                             <FontIcon

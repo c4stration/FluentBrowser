@@ -1324,8 +1324,7 @@ public sealed partial class MainWindow
         }
     }
 
-
-    private async Task ShowPageAsync(Type pageType)
+    private async Task<TabViewItem> ShowPageAsync(Type pageType)
     {
         var tab = CreatePageTab(pageType);
 
@@ -1336,20 +1335,22 @@ public sealed partial class MainWindow
         {
             await LoadSettingsPageExtensionsAsync(settingsPage);
         }
+
+        return tab;
     }
 
     private async void SettingsButton_Click(
         object sender,
         RoutedEventArgs e)
     {
-        await ShowPageAsync(typeof(SettingsPage));
+        _ = ShowPageAsync(typeof(SettingsPage));
     }
 
     private async void ShowPageSelector_Click(
         object sender,
         RoutedEventArgs e)
     {
-        await ShowPageAsync(typeof(PageSelector));
+        _ = ShowPageAsync(typeof(PageSelector));
     }
 
     private void TabContextMenu_Click(

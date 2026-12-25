@@ -100,7 +100,7 @@ public sealed partial class MainWindow : Window
             true);
 
         Directory.CreateDirectory(Paths.FaviconCache);
-        TrimFaviconDiskCache();
+        _ = TrimFaviconDiskCacheAsync();
 
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(DragRegion);

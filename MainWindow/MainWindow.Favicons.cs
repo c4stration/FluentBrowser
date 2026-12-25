@@ -25,7 +25,9 @@ public sealed partial class MainWindow
     private readonly Dictionary<string, BitmapImage> _faviconCache =
         new(StringComparer.OrdinalIgnoreCase);
     private const int MaxInMemoryFavicons = 128;
-    private const int MaxDiskFavicons = 512; // Or whatever.
+    private const ulong MaxFaviconImageBytes = 1024 * 1024;
+    private const int MaxDiskFavicons = 512;
+    private const int MaxFaviconHostMappings = 512;
     private const long MaxDiskFaviconBytes = 32L * 1024 * 1024;
 
     private readonly LinkedList<string> _faviconLru = new();
@@ -33,7 +35,13 @@ public sealed partial class MainWindow
         _faviconLruNodes = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> _faviconUrisByHost =
         new(StringComparer.OrdinalIgnoreCase);
+    private readonly LinkedList<string> _faviconHostLru = new();
+    private readonly Dictionary<string, LinkedListNode<string>> _faviconHostNodes =
+        new(StringComparer.OrdinalIgnoreCase);
     private readonly SemaphoreSlim _faviconIndexLock = new(1, 1);
+    private bool _faviconIndexDirty;
+    private bool _faviconIndexSaveScheduled;
+    private int _faviconIndexGeneration;
     private bool _faviconIndexLoaded;
     private static readonly MessagePackSerializerOptions _faviconIndexOptions =
         MessagePackSerializerOptions.Default;
@@ -226,30 +234,12 @@ public sealed partial class MainWindow
             if (faviconStream is null)
                 return;
 
-            using var memoryStream = new MemoryStream();
-
-            await faviconStream
-                .AsStreamForRead()
-                .CopyToAsync(memoryStream);
-
-            if (tab.IsClosed ||
-                !ReferenceEquals(tab.WebView, webView) ||
-                IsInternalPageDisplayed(tab))
-            {
-                return;
-            }
-
-            byte[] bytes = memoryStream.ToArray();
-
-            if (bytes.Length == 0)
+            if (faviconStream.Size == 0 || faviconStream.Size > MaxFaviconImageBytes)
                 return;
 
             var bitmap = new BitmapImage();
-
-            using var bitmapStream = new MemoryStream(bytes);
-
-            await bitmap.SetSourceAsync(
-                bitmapStream.AsRandomAccessStream());
+            faviconStream.Seek(0);
+            await bitmap.SetSourceAsync(faviconStream);
 
             if (tab.IsClosed ||
                 !ReferenceEquals(tab.WebView, webView) ||
@@ -260,7 +250,9 @@ public sealed partial class MainWindow
 
             CacheFavicon(faviconUri, bitmap);
 
-            await SaveFaviconToDiskAsync(faviconUri, bytes);
+            faviconStream.Seek(0);
+            using (var stream = faviconStream.AsStreamForRead())
+                await SaveFaviconToDiskAsync(faviconUri, stream);
 
             FaviconCacheChanged?.Invoke(this, EventArgs.Empty);
 
@@ -315,15 +307,20 @@ public sealed partial class MainWindow
         }
     }
 
-    private async Task SaveFaviconToDiskAsync(
-        string faviconUri,
-        byte[] bytes)
+    private async Task SaveFaviconToDiskAsync(string faviconUri, byte[] bytes)
+    {
+        using var stream = new MemoryStream(bytes, writable: false);
+        await SaveFaviconToDiskAsync(faviconUri, stream);
+    }
+
+    private async Task SaveFaviconToDiskAsync(string faviconUri, Stream stream)
     {
         try
         {
             string path = GetFaviconPath(faviconUri);
 
-            await File.WriteAllBytesAsync(path, bytes);
+            using (var file = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None))
+                await stream.CopyToAsync(file);
 
             try
             {
@@ -333,7 +330,7 @@ public sealed partial class MainWindow
             {
             }
 
-            TrimFaviconDiskCache();
+            await TrimFaviconDiskCacheAsync();
         }
         catch { }
     }
@@ -434,6 +431,8 @@ public sealed partial class MainWindow
 
         if (_faviconUrisByHost.TryGetValue(host, out string? faviconUri))
         {
+            TouchFaviconHost(host);
+
             if (TryGetCachedFavicon(faviconUri, out var cached) &&
                 cached is not null)
             {
@@ -514,10 +513,12 @@ public sealed partial class MainWindow
         }
     }
 
-    private void TrimFaviconDiskCache()
+    private async Task TrimFaviconDiskCacheAsync()
     {
         try
         {
+            await EnsureFaviconIndexLoadedAsync();
+            var evictedFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var files = new DirectoryInfo(Paths.FaviconCache)
                 .EnumerateFiles("*.png")
                 .Select(file => new
@@ -543,10 +544,27 @@ public sealed partial class MainWindow
                 try
                 {
                     item.File.Delete();
+                    evictedFiles.Add(item.File.Name);
                     totalBytes -= item.Size;
                     count--;
                 }
                 catch { }
+            }
+
+            if (evictedFiles.Count > 0)
+            {
+                foreach (string host in _faviconUrisByHost
+                             .Where(pair => evictedFiles.Contains(
+                                 Path.GetFileName(GetFaviconPath(pair.Value))))
+                             .Select(pair => pair.Key)
+                             .ToList())
+                {
+                    RemoveFaviconHost(host);
+                    _faviconIndexDirty = true;
+                }
+
+                if (_faviconIndexDirty)
+                    ScheduleFaviconIndexSave();
             }
         }
         catch (Exception ex)
@@ -570,11 +588,44 @@ public sealed partial class MainWindow
         if (_faviconUrisByHost.TryGetValue(host, out string? current) &&
             string.Equals(current, faviconUri, StringComparison.OrdinalIgnoreCase))
         {
+            TouchFaviconHost(host);
             return;
         }
 
+        SetFaviconHost(host, faviconUri);
+        ScheduleFaviconIndexSave();
+    }
+
+    private void SetFaviconHost(string host, string faviconUri)
+    {
         _faviconUrisByHost[host] = faviconUri;
-        await SaveFaviconIndexAsync();
+        TouchFaviconHost(host);
+
+        while (_faviconUrisByHost.Count > MaxFaviconHostMappings &&
+               _faviconHostLru.Last is { } oldest)
+        {
+            RemoveFaviconHost(oldest.Value);
+        }
+    }
+
+    private void TouchFaviconHost(string host)
+    {
+        if (_faviconHostNodes.TryGetValue(host, out var node))
+        {
+            _faviconHostLru.Remove(node);
+            _faviconHostLru.AddFirst(node);
+        }
+        else
+        {
+            _faviconHostNodes[host] = _faviconHostLru.AddFirst(host);
+        }
+    }
+
+    private void RemoveFaviconHost(string host)
+    {
+        _faviconUrisByHost.Remove(host);
+        if (_faviconHostNodes.Remove(host, out var node))
+            _faviconHostLru.Remove(node);
     }
 
     private async Task EnsureFaviconIndexLoadedAsync()
@@ -589,6 +640,8 @@ public sealed partial class MainWindow
             if (_faviconIndexLoaded)
                 return;
 
+            int generation = _faviconIndexGeneration;
+            bool rewrite = false;
             string path = GetFaviconIndexPath();
             string legacyPath = GetLegacyFaviconIndexPath();
 
@@ -598,10 +651,17 @@ public sealed partial class MainWindow
                     await File.ReadAllBytesAsync(path),
                     _faviconIndexOptions);
 
+                if (generation != _faviconIndexGeneration)
+                    return;
+
                 if (entries is not null)
                 {
+                    rewrite = entries.Count > MaxFaviconHostMappings;
                     foreach ((string host, string faviconUri) in entries)
-                        _faviconUrisByHost[host] = faviconUri;
+                    {
+                        if (!string.IsNullOrWhiteSpace(host) && !string.IsNullOrWhiteSpace(faviconUri))
+                            SetFaviconHost(host, faviconUri);
+                    }
                 }
 
                 if (File.Exists(legacyPath))
@@ -612,16 +672,26 @@ public sealed partial class MainWindow
                 string json = await File.ReadAllTextAsync(legacyPath);
                 var entries = JsonSerializer.Deserialize<Dictionary<string, string>>(json);
 
+                if (generation != _faviconIndexGeneration)
+                    return;
+
                 if (entries is not null)
                 {
                     foreach ((string host, string faviconUri) in entries)
-                        _faviconUrisByHost[host] = faviconUri;
+                    {
+                        if (!string.IsNullOrWhiteSpace(host) && !string.IsNullOrWhiteSpace(faviconUri))
+                            SetFaviconHost(host, faviconUri);
+                    }
 
-                    await WriteFaviconIndexAsync(path);
-                    File.Delete(legacyPath);
+                    await WriteFaviconIndexAsync(path, generation);
+                    if (generation == _faviconIndexGeneration && File.Exists(legacyPath))
+                        File.Delete(legacyPath);
                 }
             }
 
+            if (rewrite)
+                await WriteFaviconIndexAsync(path, generation);
+
             _faviconIndexLoaded = true;
         }
         catch
@@ -634,32 +704,68 @@ public sealed partial class MainWindow
         }
     }
 
-    private async Task SaveFaviconIndexAsync()
+    private void ScheduleFaviconIndexSave()
     {
-        await _faviconIndexLock.WaitAsync();
+        _faviconIndexDirty = true;
+        if (_faviconIndexSaveScheduled)
+            return;
 
+        _faviconIndexSaveScheduled = true;
+        _ = SaveFaviconIndexSoonAsync();
+    }
+
+    private async Task SaveFaviconIndexSoonAsync()
+    {
         try
         {
-            await WriteFaviconIndexAsync(GetFaviconIndexPath());
-        }
-        catch
-        {
+            while (_faviconIndexDirty)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(1));
+                await _faviconIndexLock.WaitAsync();
+                try
+                {
+                    if (!_faviconIndexDirty)
+                        continue;
+
+                    _faviconIndexDirty = false;
+                    await WriteFaviconIndexAsync(GetFaviconIndexPath(), _faviconIndexGeneration);
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"Failed to save favicon index: {ex}");
+                }
+                finally
+                {
+                    _faviconIndexLock.Release();
+                }
+            }
         }
         finally
         {
-            _faviconIndexLock.Release();
+            _faviconIndexSaveScheduled = false;
         }
     }
 
-    private async Task WriteFaviconIndexAsync(string path)
+    private async Task WriteFaviconIndexAsync(string path, int generation)
     {
-        byte[] data = MessagePackSerializer.Serialize(
-            _faviconUrisByHost,
-            _faviconIndexOptions);
+        // Persist oldest first so loading reconstructs the same recency order.
+        var ordered = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string host in _faviconHostLru.Reverse())
+            ordered[host] = _faviconUrisByHost[host];
 
-        string temporaryPath = path + ".tmp";
-        await File.WriteAllBytesAsync(temporaryPath, data);
-        File.Move(temporaryPath, path, overwrite: true);
+        byte[] data = MessagePackSerializer.Serialize(ordered, _faviconIndexOptions);
+        string temporaryPath = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            await File.WriteAllBytesAsync(temporaryPath, data);
+            if (generation == _faviconIndexGeneration)
+                File.Move(temporaryPath, path, overwrite: true);
+        }
+        finally
+        {
+            if (File.Exists(temporaryPath))
+                File.Delete(temporaryPath);
+        }
     }
 
     private string GetFaviconIndexPath() =>
@@ -679,6 +785,10 @@ public sealed partial class MainWindow
         _faviconLru.Clear();
         _faviconLruNodes.Clear();
         _faviconUrisByHost.Clear();
+        _faviconHostLru.Clear();
+        _faviconHostNodes.Clear();
+        _faviconIndexDirty = false;
+        ++_faviconIndexGeneration;
         _faviconIndexLoaded = true;
 
         try

@@ -277,6 +277,10 @@ public sealed partial class MainWindow
         object sender,
         WindowEventArgs args)
     {
+        #if DEBUG
+            StopTestCommandServer();
+        #endif
+
         UpdateLastNormalWindowSize();
         SaveWindowSize();
 
