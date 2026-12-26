@@ -486,7 +486,7 @@ public sealed partial class MainWindow
             (tab.AddressBarDraft is not null || tab.Content is StartPage);
 
         if (restoreAddressBarDraft)
-            SetAddressBarTextWithoutSavingSelection(tab.AddressBarDraft!);
+            SetAddressBarTextWithoutSavingSelection(tab.AddressBarDraft ?? string.Empty);
 
         if (tab.WebView is WebView2 webView)
         {
@@ -506,7 +506,8 @@ public sealed partial class MainWindow
 
         PresentTabContent(tab.ErrorPage ?? tab.Content);
 
-        MoveFocusAwayFromAddressBar(tab);
+        if (!restoreAddressBarDraft)
+            MoveFocusAwayFromAddressBar(tab);
 
         if (ZoomTeachingTip.IsOpen)
             ZoomTeachingTip.IsOpen = false;
@@ -682,7 +683,7 @@ public sealed partial class MainWindow
             SetAddressBarTextWithoutSavingSelection(
                 GetAddressBarFocusedText(tab));
 
-            AddressBar.Focus(FocusState.Programmatic);
+            FocusAddressBarOnRequest();
             _addressBarFocusTab = tab;
             tab.AddressBarFocused = true;
 

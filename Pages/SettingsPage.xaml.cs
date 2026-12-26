@@ -2227,6 +2227,7 @@ public sealed partial class SettingsPage : Page, IDisposable
                 DefaultButton = ContentDialogButton.Primary,
                 XamlRoot = XamlRoot,
 
+                RequestedTheme = ActualTheme,
                 Style = (Style)Application.Current.Resources["FixedContentDialogStyle"],
             };
 
@@ -2252,6 +2253,7 @@ public sealed partial class SettingsPage : Page, IDisposable
                     CloseButtonText = "OK",
                     XamlRoot = XamlRoot,
 
+                    RequestedTheme = ActualTheme,
                     Style = (Style)Application.Current.Resources["FixedContentDialogStyle"],
                 };
 

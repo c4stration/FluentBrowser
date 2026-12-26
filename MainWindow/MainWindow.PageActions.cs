@@ -67,8 +67,8 @@ public sealed partial class MainWindow
             CloseButtonText = LocalizerExtensions.GetLocalizedString("Cancel"),
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = webView.XamlRoot,
-            Style = (Style)Application.Current.Resources[
-                "FixedContentDialogStyle"]
+            RequestedTheme = RootGrid.RequestedTheme,
+            Style = (Style)Application.Current.Resources["FixedContentDialogStyle"]
         };
 
         if (await dialog.ShowAsync() != ContentDialogResult.Primary)

@@ -191,6 +191,7 @@ public sealed partial class MainWindow
                             : "OK",
                     DefaultButton = ContentDialogButton.Primary,
                     XamlRoot = webView.XamlRoot,
+                    RequestedTheme = RootGrid.RequestedTheme,
                     Style = (Style)Application.Current.Resources["FixedContentDialogStyle"],
                 };
 

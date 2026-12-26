@@ -150,6 +150,7 @@ public sealed partial class MainWindow
             CloseButtonText = LocalizerExtensions.GetLocalizedString("Cancel"),
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = FavoritesListView.XamlRoot,
+            RequestedTheme = RootGrid.RequestedTheme,
             Style = (Style)Application.Current.Resources["FixedContentDialogStyle"]
         };
 
@@ -820,8 +821,8 @@ public sealed partial class MainWindow
             CloseButtonText = LocalizerExtensions.GetLocalizedString("Cancel"),
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = MainTabView.XamlRoot,
-            Style = (Style)Application.Current.Resources[
-                "FixedContentDialogStyle"]
+            RequestedTheme = RootGrid.RequestedTheme,
+            Style = (Style)Application.Current.Resources["FixedContentDialogStyle"]
         };
 
         if (await dialog.ShowAsync() != ContentDialogResult.Primary)

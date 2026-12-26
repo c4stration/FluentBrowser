@@ -80,6 +80,7 @@ public sealed partial class MainWindow
 
                     XamlRoot = webView.XamlRoot,
 
+                    RequestedTheme = RootGrid.RequestedTheme,
                     Style = (Style)Application.Current.Resources["FixedContentDialogStyle"],
                 };
 

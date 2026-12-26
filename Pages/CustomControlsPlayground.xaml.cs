@@ -53,6 +53,7 @@ public sealed partial class CustomControlsPlayground
             Content = ContentTextBox.Text,
             CloseButtonText = "Close",
             PrimaryButtonText = "OK",
+            RequestedTheme = ActualTheme,
             Style = (Style)Application.Current.Resources["FixedContentDialogStyle"]
         };
 
