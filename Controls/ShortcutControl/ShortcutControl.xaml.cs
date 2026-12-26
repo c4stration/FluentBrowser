@@ -34,8 +34,8 @@ public sealed partial class ShortcutControl : UserControl, IDisposable
     private HotkeySettings _draftSettings = new();
     private HotkeySettings _originalSettings = new();
 
-    private readonly ShortcutDialogContentControl _dialogContent;
-    private readonly ContentDialog _shortcutDialog;
+    private ShortcutDialogContentControl _dialogContent = null!;
+    private ContentDialog _shortcutDialog = null!;
 
     public ObservableCollection<ShortcutKey> PreviewKeys { get; } = new();
 
@@ -97,6 +97,21 @@ public sealed partial class ShortcutControl : UserControl, IDisposable
 
         _keyboardHookProc = KeyboardHookCallback;
 
+        Localizer.Get().LanguageChanged += OnLanguageChanged;
+
+        Loaded += ShortcutControl_Loaded;
+        Unloaded += ShortcutControl_Unloaded;
+
+        UpdatePreview();
+        UpdateConflictState();
+    }
+
+    // Created on first use, so unopened controls don't each build a dialog.
+    private void EnsureDialog()
+    {
+        if (_shortcutDialog is not null)
+            return;
+
         _dialogContent = new ShortcutDialogContentControl();
 
         _dialogContent.ResetClick += DialogContent_ResetClick;
@@ -110,17 +125,10 @@ public sealed partial class ShortcutControl : UserControl, IDisposable
         };
 
         UpdateDialogLocalizedText();
-        Localizer.Get().LanguageChanged += OnLanguageChanged;
 
         _shortcutDialog.Opened += ShortcutDialog_Opened;
         _shortcutDialog.Closing += ShortcutDialog_Closing;
         _shortcutDialog.PrimaryButtonClick += ShortcutDialog_PrimaryButtonClick;
-
-        Loaded += ShortcutControl_Loaded;
-        Unloaded += ShortcutControl_Unloaded;
-
-        UpdatePreview();
-        UpdateConflictState();
     }
 
     private static void OnHotkeySettingsChanged(
@@ -172,6 +180,9 @@ public sealed partial class ShortcutControl : UserControl, IDisposable
 
     private void UpdateDialogLocalizedText()
     {
+        if (_shortcutDialog is null)
+            return;
+
         _shortcutDialog.Title =
             LocalizerExtensions.GetLocalizedString("ActivationShortcut");
         _shortcutDialog.PrimaryButtonText =
@@ -196,6 +207,7 @@ public sealed partial class ShortcutControl : UserControl, IDisposable
             return;
         }
 
+        EnsureDialog();
         _dialogOpen = true;
 
         try
@@ -793,14 +805,18 @@ public sealed partial class ShortcutControl : UserControl, IDisposable
             _dialogOpen = false;
         }
 
-        _shortcutDialog.Opened -= ShortcutDialog_Opened;
-        _shortcutDialog.Closing -= ShortcutDialog_Closing;
-        _shortcutDialog.PrimaryButtonClick -=
-            ShortcutDialog_PrimaryButtonClick;
         Localizer.Get().LanguageChanged -= OnLanguageChanged;
 
-        _dialogContent.ResetClick -= DialogContent_ResetClick;
-        _dialogContent.ClearClick -= DialogContent_ClearClick;
+        if (_shortcutDialog is not null)
+        {
+            _shortcutDialog.Opened -= ShortcutDialog_Opened;
+            _shortcutDialog.Closing -= ShortcutDialog_Closing;
+            _shortcutDialog.PrimaryButtonClick -=
+                ShortcutDialog_PrimaryButtonClick;
+
+            _dialogContent.ResetClick -= DialogContent_ResetClick;
+            _dialogContent.ClearClick -= DialogContent_ClearClick;
+        }
 
         Loaded -= ShortcutControl_Loaded;
         Unloaded -= ShortcutControl_Unloaded;

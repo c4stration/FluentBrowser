@@ -1,7 +1,8 @@
 {
   "profiles": {
     "FluentBrowser (Package)": {
-      "commandName": "MsixPackage"
+        "commandName": "MsixPackage",
+        "nativeDebugging": true
     },
     "FluentBrowser (Unpackaged)": {
       "commandName": "Project"

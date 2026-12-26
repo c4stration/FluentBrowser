@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Controls;
 
 using System;
 using System.Buffers.Binary;
+using System.Linq;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Pipes;
@@ -35,13 +36,12 @@ public sealed partial class MainWindow
         if (_testCommandServerTask is not null)
             return;
 
-        string pipeName =
-            $"FluentBrowser.Tests.{Environment.ProcessId}";
+        string pipeName = $"FluentBrowser.Tests.{Environment.ProcessId}";
 
         _testCommandServerCancellation =
             new CancellationTokenSource();
 
-        TestServerLog($"Starting server. PID: {Environment.ProcessId}");
+        TestServerLog($"starting server PID: {Environment.ProcessId}");
 
         _testCommandServerTask = RunTestCommandServerAsync(
             pipeName,
@@ -50,7 +50,7 @@ public sealed partial class MainWindow
 
     internal void StopTestCommandServer()
     {
-        TestServerLog("Stopping server.");
+        TestServerLog("stopping server");
 
         _testCommandServerCancellation?.Cancel();
 
@@ -77,17 +77,17 @@ public sealed partial class MainWindow
 
                 Volatile.Write(ref _activeTestPipe, pipe);
 
-                TestServerLog($"Listening on {pipeName}.");
+                TestServerLog($"listening on {pipeName}");
 
                 await pipe.WaitForConnectionAsync(cancellationToken);
 
-                TestServerLog("Client connected.");
+                TestServerLog("client connected");
 
                 string command = await ReadTestMessageAsync(
                     pipe,
                     cancellationToken);
 
-                TestServerLog($"Received: {command}");
+                TestServerLog($"received: {command}");
 
                 string response;
 
@@ -98,7 +98,7 @@ public sealed partial class MainWindow
                 }
                 catch (Exception ex)
                 {
-                    TestServerLog($"Command failed: {ex}");
+                    TestServerLog($"command failed: {ex}");
 
                     response =
                         $"ERROR|{ex.GetType().Name}|" +
@@ -111,7 +111,7 @@ public sealed partial class MainWindow
                     response,
                     cancellationToken);
 
-                TestServerLog($"Response sent: {response}");
+                TestServerLog($"response sent: {response}");
             }
             catch (OperationCanceledException)
                 when (cancellationToken.IsCancellationRequested)
@@ -121,12 +121,12 @@ public sealed partial class MainWindow
             catch (Exception ex)
                 when (cancellationToken.IsCancellationRequested)
             {
-                TestServerLog($"Server stopped during I/O: {ex.Message}");
+                TestServerLog($"server stopped during io: {ex.Message}");
                 break;
             }
             catch (Exception ex)
             {
-                TestServerLog($"Server error: {ex}");
+                TestServerLog($"server error: {ex}");
 
                 await Task.Delay(250);
             }
@@ -143,7 +143,7 @@ public sealed partial class MainWindow
             }
         }
 
-        TestServerLog("Server stopped.");
+        TestServerLog("server stopped");
     }
 
     private Task<string> ExecuteTestCommandOnUIThreadAsync(
@@ -161,7 +161,7 @@ public sealed partial class MainWindow
         {
             completion.TrySetException(
                 new InvalidOperationException(
-                    "Could not dispatch the test command to the UI thread."));
+                    "could not dispatch the test command to the ui thread"));
         }
 
         return completion.Task;
@@ -193,8 +193,7 @@ public sealed partial class MainWindow
                     if (parts.Length != 2 ||
                         !int.TryParse(parts[1], out int count))
                     {
-                        throw new InvalidDataException(
-                            "Invalid OPEN_SETTINGS_TABS command.");
+                        throw new InvalidDataException();
                     }
 
                     int opened =
@@ -207,8 +206,7 @@ public sealed partial class MainWindow
                 {
                     if (parts.Length != 1)
                     {
-                        throw new InvalidDataException(
-                            "Invalid CLOSE_SETTINGS_TABS command.");
+                        throw new InvalidDataException();
                     }
 
                     int closed =
@@ -223,19 +221,19 @@ public sealed partial class MainWindow
                     return $"OK|{heapBytes}";
                 }
 
-            case "GC_COLLECT":
+            case "COLLECT_GARBAGE":
+                await Task.Run(() =>
                 {
                     GC.Collect();
                     GC.WaitForPendingFinalizers();
                     GC.Collect();
-
-                    long heapBytes = GC.GetTotalMemory(true);
-                    return $"OK|{heapBytes}";
-                }
+                });
+                TestServerLog(
+                    $"settings pages alive: {SettingsPage.Instances.Count(p => p.IsAlive)}");
+                return "OK|0";
 
             default:
-                throw new InvalidOperationException(
-                    "Unknown test command.");
+                throw new InvalidOperationException();
         }
     }
 
@@ -246,8 +244,7 @@ public sealed partial class MainWindow
 
         if (_testSettingsTabs.Count != 0)
         {
-            throw new InvalidOperationException(
-                "Test Settings tabs are already open.");
+            throw new InvalidOperationException("test settings tabs already open");
         }
 
         _testOriginalSelectedTab =
@@ -262,7 +259,7 @@ public sealed partial class MainWindow
 
                 _testSettingsTabs.Add(tab);
 
-                TestServerLog($"Created Settings tab {i + 1}/{count}.");
+                TestServerLog($"created settings tab {i + 1}/{count}");
             }
 
             return _testSettingsTabs.Count;
@@ -290,7 +287,7 @@ public sealed partial class MainWindow
             if (MainTabView.TabItems.Contains(tab))
             {
                 throw new InvalidOperationException(
-                    "A test-created Settings tab failed to close.");
+                    "a test-created settings tab failed to close");
             }
 
             closed++;
@@ -323,8 +320,7 @@ public sealed partial class MainWindow
 
         if (length < 0 || length > MaxTestMessageBytes)
         {
-            throw new InvalidDataException(
-                $"Invalid test message length: {length}.");
+            throw new InvalidDataException($"invalid test message length: {length}");
         }
 
         byte[] payload = new byte[length];
@@ -345,8 +341,7 @@ public sealed partial class MainWindow
 
         if (payload.Length > MaxTestMessageBytes)
         {
-            throw new InvalidDataException(
-                "Test message exceeds the maximum allowed size.");
+            throw new InvalidDataException("test message exceeds the maximum allowed size");
         }
 
         byte[] header = new byte[4];
@@ -383,7 +378,7 @@ public sealed partial class MainWindow
         catch (IOException ex)
         {
             System.Diagnostics.Debug.WriteLine(
-                $"[TestServer] Could not write log: {ex}");
+                $"could not write log: {ex}");
         }
     }
 }

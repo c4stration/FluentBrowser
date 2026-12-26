@@ -69,8 +69,7 @@ public sealed partial class MainWindow
                         SelectedWebView,
                         webView))
                 {
-                    CurrentTabContent.Content =
-                        errorPage;
+                    PresentTabContent(errorPage);
 
                     RestoreDefaultToolbarBackground();
                 }

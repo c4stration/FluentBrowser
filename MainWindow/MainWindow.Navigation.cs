@@ -274,6 +274,7 @@ public sealed partial class MainWindow
                 tab.LastKnownUrl = currentUri.AbsoluteUri;
 
             CleanupWebViewTracking(webView);
+            RemoveWebViewFromTabHost(webView);
             webView.Tag = null;
             webView.Close();
             tab.WebView = null;
@@ -287,7 +288,7 @@ public sealed partial class MainWindow
         if (!ReferenceEquals(SelectedTab, tab))
             return;
 
-        CurrentTabContent.Content = page;
+        PresentTabContent(page);
 
         if (page is StartPage)
         {
@@ -526,7 +527,7 @@ public sealed partial class MainWindow
             tab.ErrorPage = null;
 
             if (IsDisplayedWebView(webView))
-                CurrentTabContent.Content = tab.Content;
+                PresentTabContent(tab.Content);
 
             _loadingWebViews.Add(webView);
             BeginLoadingProgress(webView);
@@ -681,7 +682,7 @@ public sealed partial class MainWindow
                         : Visibility.Collapsed;
 
                     if (isDisplayed)
-                        CurrentTabContent.Content = tab.Content;
+                        PresentTabContent(tab.Content);
 
                     if (!string.IsNullOrWhiteSpace(core.Source))
                         tab.LastKnownUrl = core.Source;
@@ -747,7 +748,7 @@ public sealed partial class MainWindow
 
                 if (!IsDisplayedWebView(webView))
                 {
-                    await SuspendBackgroundTabAsync(tab);
+                    await UpdateBackgroundTabMemoryAsync(tab);
                     return;
                 }
 
@@ -1592,7 +1593,7 @@ public sealed partial class MainWindow
 
         if (IsDisplayedWebView(webView))
         {
-            CurrentTabContent.Content = tab.ErrorPage;
+            PresentTabContent(tab.ErrorPage);
             RestoreDefaultToolbarBackground();
         }
     }

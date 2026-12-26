@@ -1,4 +1,4 @@
-﻿using Microsoft.Data.Sqlite;
+using Microsoft.Data.Sqlite;
 using Microsoft.Web.WebView2.Core;
 
 using System;
@@ -79,8 +79,20 @@ internal sealed class HistorySuggestionProvider
         if (string.IsNullOrWhiteSpace(query))
             return Array.Empty<HistorySuggestion>();
 
+        string profilePath;
+        try
+        {
+            profilePath = profile.ProfilePath;
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine(ex.ToString());
+            System.Diagnostics.Debug.WriteLine($"HRESULT: 0x{ex.HResult:X8}");
+            throw;
+        }
+
         string historyPath = Path.Combine(
-            profile.ProfilePath,
+            profilePath,
             "History");
 
         if (!File.Exists(historyPath))
@@ -145,8 +157,20 @@ internal sealed class HistorySuggestionProvider
         int maxResults,
         CancellationToken cancellationToken)
     {
+        string profilePath;
+        try
+        {
+            profilePath = profile.ProfilePath;
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine(ex.ToString());
+            System.Diagnostics.Debug.WriteLine($"HRESULT: 0x{ex.HResult:X8}");
+            throw;
+        }
+
         string historyPath = Path.Combine(
-            profile.ProfilePath,
+            profilePath,
             "History");
 
         if (!File.Exists(historyPath))

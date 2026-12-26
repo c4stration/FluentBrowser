@@ -80,22 +80,8 @@ public sealed partial class MainWindow
     private readonly Dictionary<CoreWebView2, string>
         _webFontDevToolsSessions = [];
 
-    public CoreWebView2Profile? GetBrowserProfile()
-    {
-        if (_browserProfile is not null)
-            return _browserProfile;
-
-        foreach (BrowserTab tab in _browserTabs.Values)
-        {
-            if (tab.WebView?.CoreWebView2 is { } core)
-            {
-                _browserProfile = core.Profile;
-                return _browserProfile;
-            }
-        }
-
-        return null;
-    }
+    public CoreWebView2Profile? GetBrowserProfile() =>
+        _browserProfile;
 
     public async Task<CoreWebView2Profile> GetBrowserProfileAsync()
     {
@@ -586,9 +572,6 @@ public sealed partial class MainWindow
             ApplyDownloadSettings(core.Profile);
             TrackingPreventionService.Apply(core.Profile);
 
-            _browserProfile = core.Profile;
-            _browserProfileReady.TrySetResult(core.Profile);
-
             core.Settings.IsWebMessageEnabled = true;
             core.Settings.IsBuiltInErrorPageEnabled = false;
 
@@ -601,8 +584,6 @@ public sealed partial class MainWindow
 
             core.Profile.AreWebViewScriptApisEnabledForServiceWorkers =
                 true;
-
-            _browserProfileReady.TrySetResult(core.Profile);
 
             _extensionServiceWorkerBridgeInitialization ??=
                 InitializeExtensionServiceWorkerBridgeAsync(
@@ -1314,7 +1295,7 @@ public sealed partial class MainWindow
 
         if (ReferenceEquals(SelectedTab, tab))
         {
-            CurrentTabContent.Content = webView;
+            PresentTabContent(webView);
             webView.Visibility = Visibility.Visible;
             ResetAddressBarForNavigationFromInternalPage(tab, target);
         }
@@ -1367,7 +1348,7 @@ public sealed partial class MainWindow
 
         if (ReferenceEquals(SelectedTab, tab))
         {
-            CurrentTabContent.Content = webView;
+            PresentTabContent(webView);
             UpdateAddressBar(target, force: true);
         }
 
@@ -1385,6 +1366,7 @@ public sealed partial class MainWindow
         }
 
         CleanupWebViewTracking(previousWebView);
+        RemoveWebViewFromTabHost(previousWebView);
         previousWebView.Tag = null;
         previousWebView.Close();
 
@@ -1418,7 +1400,7 @@ public sealed partial class MainWindow
 
         if (ReferenceEquals(SelectedTab, tab))
         {
-            CurrentTabContent.Content = webView;
+            PresentTabContent(webView);
             ResetAddressBarForNavigationFromInternalPage(tab, target);
         }
 

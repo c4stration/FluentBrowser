@@ -36,6 +36,7 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        InitializeTabContentHost();
         UpdateTabContextCloseDirectionText();
 
         _settings = ApplicationData.Current.LocalSettings;

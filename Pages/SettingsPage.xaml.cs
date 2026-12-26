@@ -77,6 +77,7 @@ public sealed partial class SettingsPage : Page, IDisposable
     public event EventHandler? TrackingPreventionChanged;
     private readonly SemaphoreSlim _extensionLoadLock = new(1, 1);
     private int _extensionLoadVersion;
+    internal static readonly List<WeakReference> Instances = new();
 
     private static readonly Lazy<Task<string[]>> InstalledFontFamiliesTask =
         new(() => Task.Run(GetInstalledFontFamilies));
@@ -144,6 +145,8 @@ public sealed partial class SettingsPage : Page, IDisposable
 
         UpdateSystemLanguageInfoBar();
         _ = LoadTimezonesAsync();
+
+        Instances.Add(new WeakReference(this));
 
         /*MathFontPreviewControl.MathML = """
             <math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
@@ -267,8 +270,6 @@ public sealed partial class SettingsPage : Page, IDisposable
 
         _deferredContentLoadStarted = true;
 
-        // Let the page render its basic controls before doing any optional,
-        // potentially expensive work.
         await Task.Yield();
 
         if (_isDisposed)

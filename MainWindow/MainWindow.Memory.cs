@@ -165,7 +165,7 @@ public sealed partial class MainWindow
         }
     }
 
-    private async Task SuspendBackgroundTabAsync(BrowserTab tab)
+    private async Task UpdateBackgroundTabMemoryAsync(BrowserTab tab)
     {
         WebView2? webView = tab.WebView;
 
@@ -210,11 +210,6 @@ public sealed partial class MainWindow
 
             SetTabMemoryTarget(core, low: true);
 
-            bool suspended = await core.TrySuspendAsync();
-
-            Debug.WriteLine(
-                $"tab {tab.ExtensionTabId} suspension result: {suspended}; " +
-                $"IsSuspended={core.IsSuspended}.");
         }
         catch (Exception ex)
         {
@@ -380,10 +375,10 @@ public sealed partial class MainWindow
         FrameworkElement oldContent = tab.Content;
         Page? oldErrorPage = tab.ErrorPage;
 
-        if (ReferenceEquals(CurrentTabContent.Content, oldContent) ||
-            ReferenceEquals(CurrentTabContent.Content, oldErrorPage))
+        if (IsPresentedTabContent(oldContent) ||
+            IsPresentedTabContent(oldErrorPage))
         {
-            CurrentTabContent.Content = null;
+            PresentTabContent(null);
         }
 
         webView.Visibility = Visibility.Collapsed;
@@ -395,6 +390,7 @@ public sealed partial class MainWindow
 
         CleanupWebViewTracking(webView);
 
+        RemoveWebViewFromTabHost(webView);
         webView.Tag = null;
         webView.Close();
 

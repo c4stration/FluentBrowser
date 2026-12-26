@@ -1,4 +1,4 @@
-﻿using FluentBrowser.Pages;
+using FluentBrowser.Pages;
 
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -361,10 +361,10 @@ public sealed partial class MainWindow
                 MainTabView.TabItems.IndexOf(tab)));
         }
 
-        if (ReferenceEquals(CurrentTabContent.Content, browserTab.Content) ||
-            ReferenceEquals(CurrentTabContent.Content, browserTab.ErrorPage))
+        if (IsPresentedTabContent(browserTab.Content) ||
+            IsPresentedTabContent(browserTab.ErrorPage))
         {
-            CurrentTabContent.Content = null;
+            PresentTabContent(null);
         }
 
         bool hadWebView = browserTab.WebView is WebView2;
@@ -374,6 +374,7 @@ public sealed partial class MainWindow
             CleanupWebViewTracking(webView);
 
             browserTab.WebView = null;
+            RemoveWebViewFromTabHost(webView);
             webView.Tag = null;
             webView.Close();
         }
@@ -421,6 +422,15 @@ public sealed partial class MainWindow
     }
 
     private void MainTabView_SelectionChanged(
+        object sender, SelectionChangedEventArgs e)
+    {
+        var timer = System.Diagnostics.Stopwatch.StartNew();
+        OnTabSelectionChanged(sender, e);
+        System.Diagnostics.Debug.WriteLine(
+            $"HANDLER {timer.ElapsedMilliseconds} ms");
+    }
+
+    private void OnTabSelectionChanged(
         object sender,
         SelectionChangedEventArgs e)
     {
@@ -455,7 +465,7 @@ public sealed partial class MainWindow
                 continue;
 
             previousWebView.Visibility = Visibility.Collapsed;
-            _ = SuspendBackgroundTabAsync(previousTab);
+            _ = UpdateBackgroundTabMemoryAsync(previousTab);
         }
 
         UpdateTabTitles();
@@ -488,12 +498,13 @@ public sealed partial class MainWindow
                 SetTabMemoryTarget(resumeCore, low: false);
             }
 
-            webView.Visibility = ReferenceEquals(tab.Content, tab.HistoryPage)
+            webView.Visibility = tab.ErrorPage is not null ||
+                ReferenceEquals(tab.Content, tab.HistoryPage)
                 ? Visibility.Collapsed
                 : Visibility.Visible;
         }
 
-        CurrentTabContent.Content = tab.ErrorPage ?? tab.Content;
+        PresentTabContent(tab.ErrorPage ?? tab.Content);
 
         MoveFocusAwayFromAddressBar(tab);
 
@@ -861,27 +872,26 @@ public sealed partial class MainWindow
             ApplicationData.Current.LocalSettings.Values["NewTabPosition"] as string
             ?? "AfterCurrent";
 
-        if ((forceAfterCurrent || position == "AfterCurrent") &&
-            MainTabView.SelectedItem is TabViewItem currentTab)
-        {
-            int index = MainTabView.TabItems.IndexOf(currentTab);
+        var timer = System.Diagnostics.Stopwatch.StartNew();
 
-            if (index >= 0)
-            {
-                MainTabView.TabItems.Insert(index + 1, tab);
-            }
-            else
-            {
-                MainTabView.TabItems.Add(tab);
-            }
+        if ((forceAfterCurrent || position == "AfterCurrent") &&
+            MainTabView.SelectedItem is TabViewItem currentTab &&
+            MainTabView.TabItems.IndexOf(currentTab) is int index and >= 0)
+        {
+            MainTabView.TabItems.Insert(index + 1, tab);
         }
         else
         {
             MainTabView.TabItems.Add(tab);
         }
 
+        long insertMs = timer.ElapsedMilliseconds;
+
         if (autoSelect)
             MainTabView.SelectedItem = tab;
+
+        System.Diagnostics.Debug.WriteLine(
+            $"TAB insert={insertMs} ms, select={timer.ElapsedMilliseconds - insertMs} ms");
     }
 
     private void AddNewTabAtIndex(
@@ -1326,9 +1336,13 @@ public sealed partial class MainWindow
 
     private async Task<TabViewItem> ShowPageAsync(Type pageType)
     {
+        var timer = System.Diagnostics.Stopwatch.StartNew();
         var tab = CreatePageTab(pageType);
+        long createMs = timer.ElapsedMilliseconds;
 
         AddNewTab(tab, true);
+        System.Diagnostics.Debug.WriteLine(
+            $"TIMING create={createMs} ms, add={timer.ElapsedMilliseconds - createMs} ms");
 
         if (tab.Tag is BrowserTab browserTab &&
             browserTab.Content is SettingsPage settingsPage)
