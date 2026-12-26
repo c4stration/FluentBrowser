@@ -6,6 +6,7 @@
     xmlns:controls="using:CommunityToolkit.WinUI.Controls"
     xmlns:l="using:WinUI3Localizer"
     xmlns:local="using:FluentBrowser.Pages"
+    xmlns:shared="using:FluentBrowser.Shared"
     xmlns:my="using:FluentBrowser.Controls"
     Background="{ThemeResource LayerFillColorDefaultBrush}">
 
@@ -85,12 +86,48 @@
                                             Click="FavoriteButton_Click"
                                             CornerRadius="{ThemeResource ControlCornerRadius}"
                                             ToolTipService.ToolTip="{Binding Name}">
-                                            <Image
-                                                Width="32"
-                                                Height="32"
-                                                HorizontalAlignment="Center"
-                                                VerticalAlignment="Center"
-                                                Source="{Binding Favicon32}" />
+
+                                            <controls:SwitchPresenter Value="{Binding IsFolder, Converter={StaticResource BooleanToValueConverter}}">
+                                                <controls:Case Value="false">
+                                                    <Image
+                                                        Width="32"
+                                                        Height="32"
+                                                        HorizontalAlignment="Center"
+                                                        VerticalAlignment="Center"
+                                                        Source="{Binding Favicon32}" />
+                                                </controls:Case>
+                                                <controls:Case Value="true">
+                                                    <FontIcon
+                                                        FontSize="24"
+                                                        shared:FolderIconColors.UseDefault="{Binding DefaultColors}"
+                                                        Glyph="&#xE8B7;" />
+                                                </controls:Case>
+                                            </controls:SwitchPresenter>
+
+                                            <Button.Flyout>
+                                                <MenuFlyout
+                                                    Opening="FavoriteFolderFlyout_Opening"
+                                                    Placement="Bottom" />
+                                            </Button.Flyout>
+
+                                            <Button.ContextFlyout>
+                                                <MenuFlyout Opening="FavoriteItemContextFlyout_Opening">
+                                                    <MenuFlyoutItem
+                                                        l:Uids.Uid="Edit"
+                                                        Click="FavoriteEditMenuFlyoutItem_Click">
+                                                        <MenuFlyoutItem.Icon>
+                                                            <FontIcon Glyph="&#xE70F;" />
+                                                        </MenuFlyoutItem.Icon>
+                                                    </MenuFlyoutItem>
+                                                    <MenuFlyoutItem
+                                                        l:Uids.Uid="RemoveFavorite"
+                                                        Click="FavoriteRemoveMenuFlyoutItem_Click">
+                                                        <MenuFlyoutItem.Icon>
+                                                            <FontIcon Glyph="&#xE74D;" />
+                                                        </MenuFlyoutItem.Icon>
+                                                    </MenuFlyoutItem>
+                                                </MenuFlyout>
+                                            </Button.ContextFlyout>
                                         </Button>
                                     </Grid>
                                 </DataTemplate>
@@ -239,6 +276,7 @@
                                                 <ColorPicker
                                                     x:Name="AuroraColorPicker"
                                                     Margin="-596,-2,0,-16"
+                                                    Style="{StaticResource FixedColorPickerStyle}"
                                                     ColorChanged="AuroraColorPicker_ColorChanged" />
                                             </controls:Case>
                                         </controls:SwitchPresenter>
@@ -257,8 +295,8 @@
             HorizontalAlignment="Left"
             VerticalAlignment="Bottom"
             Orientation="Horizontal"
-            Visibility="Collapsed"
-            Spacing="8">
+            Spacing="8"
+            Visibility="Collapsed">
             <ProgressRing
                 Width="12"
                 Height="12"

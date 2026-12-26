@@ -49,7 +49,7 @@ public sealed class ValueToVisibilityConverter : IValueConverter
             string.Empty,
             language);
 
-        if (parameter?.ToString() == "Invert")
+        if (parameter?.ToString() == "invert")
             visible = !visible;
 
         return visible
@@ -102,6 +102,32 @@ public sealed class ConditionalConverter : IValueConverter
         }
 
         return result;
+    }
+
+    public object ConvertBack(
+        object value,
+        Type targetType,
+        object parameter,
+        string language)
+    {
+        throw new NotSupportedException();
+    }
+}
+
+public sealed class BooleanToValueConverter : IValueConverter
+{
+    public object Convert(
+        object value,
+        Type targetType,
+        object parameter,
+        string language)
+    {
+        if (value is not bool boolean)
+            return DependencyProperty.UnsetValue;
+
+        return parameter?.ToString() == "number"
+            ? boolean ? 1 : 0
+            : boolean ? "true" : "false";
     }
 
     public object ConvertBack(

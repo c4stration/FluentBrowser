@@ -7,6 +7,7 @@
     xmlns:controls="using:CommunityToolkit.WinUI.Controls"
     xmlns:l="using:WinUI3Localizer"
     xmlns:m="using:FluentBrowser"
+    xmlns:shared="using:FluentBrowser.Shared"
     xmlns:my="using:FluentBrowser.Controls">
 
     <Window.SystemBackdrop>
@@ -498,14 +499,14 @@
                                             VerticalAlignment="Stretch"
                                             Background="{ThemeResource TextOnAccentFillColorPrimaryBrush}"
                                             CornerRadius="{StaticResource ControlCornerRadius}"
-                                            Visibility="{Binding Favicon, Converter={StaticResource ValueToVisibilityConverter}, ConverterParameter=Invert}" />
+                                            Visibility="{Binding Favicon, Converter={StaticResource ValueToVisibilityConverter}, ConverterParameter=invert}" />
 
                                         <FontIcon
                                             VerticalAlignment="Center"
                                             FontSize="16"
                                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                             Glyph="{Binding IconGlyph}"
-                                            Visibility="{Binding Favicon, Converter={StaticResource ValueToVisibilityConverter}, ConverterParameter=Invert}" />
+                                            Visibility="{Binding Favicon, Converter={StaticResource ValueToVisibilityConverter}, ConverterParameter=invert}" />
                                         <Image
                                             HorizontalAlignment="Stretch"
                                             VerticalAlignment="Stretch"
@@ -1424,7 +1425,7 @@
                                             <FontIcon
                                                 FontSize="12"
                                                 Glyph="&#xE774;"
-                                                Visibility="{Binding Favicon, Converter={StaticResource ValueToVisibilityConverter}, ConverterParameter=Invert}" />
+                                                Visibility="{Binding Favicon, Converter={StaticResource ValueToVisibilityConverter}, ConverterParameter=invert}" />
                                         </Grid>
 
                                         <TextBlock Style="{ThemeResource CaptionTextBlockStyle}" Text="{Binding Name}" />
@@ -1455,7 +1456,7 @@
                                     IsEnabled="{Binding Tag, ElementName=FavoritesListView}"
                                     Style="{StaticResource AppBarDropDownButtonStyle}">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <FontIcon FontSize="12" Glyph="&#xE8B7;" />
+                                        <FontIcon FontSize="12" shared:FolderIconColors.UseDefault="{Binding DefaultColors}" Glyph="&#xE8B7;" />
 
                                         <TextBlock Style="{ThemeResource CaptionTextBlockStyle}" Text="{Binding Name}" />
                                     </StackPanel>

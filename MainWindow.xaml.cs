@@ -115,6 +115,7 @@ public sealed partial class MainWindow : Window
         InitializeFullscreenPointerTracking();
         InitializeWindowSizePersistence();
 
+        _appWindow.Closing += MainWindow_Closing;
         Closed += MainWindow_Closed;
 
         InitializeTabMemoryManagement();

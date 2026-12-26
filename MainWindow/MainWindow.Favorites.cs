@@ -2,6 +2,8 @@
 using MessagePack;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Markup;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using System;
@@ -224,7 +226,9 @@ public sealed partial class MainWindow
 
         foreach (FavoriteWebsite favorite in folder.ContainedFavorites)
         {
-            IconElement icon = favorite.Favicon is not null
+            IconElement icon = favorite.IsFolder
+                ? CreateFavoriteFolderIcon(favorite)
+                : favorite.Favicon is not null
                 ? new ImageIcon
                 {
                     Source = favorite.Favicon,
@@ -286,6 +290,13 @@ public sealed partial class MainWindow
 
             flyout.Items.Add(item);
         }
+    }
+
+    private static FontIcon CreateFavoriteFolderIcon(FavoriteWebsite folder)
+    {
+        var icon = new FontIcon { Glyph = "\uE8B7", FontSize = 12 };
+        FolderIconColors.Apply(icon, folder);
+        return icon;
     }
 
     private MenuFlyout CreateFavoriteContextFlyout(
@@ -715,30 +726,91 @@ public sealed partial class MainWindow
             return;
         }
 
-        var nameTextBox = new TextBox
+        TextBox nameTextBox = new()
         {
             Header = LocalizerExtensions.GetLocalizedString("Name"),
             Text = favorite.Name,
             PlaceholderText = favorite.Name
         };
 
-        var urlTextBox = new TextBox
-        {
-            Header = "URL",
-            Text = favorite.Url,
-            TextWrapping = TextWrapping.Wrap,
-            AcceptsReturn = true,
-            PlaceholderText = favorite.Url
-        };
+        TextBox? urlTextBox = null;
 
-        var content = new StackPanel
+        var content = new CommunityToolkit.WinUI.Controls.WrapPanel
         {
-            Spacing = 12,
+            Orientation = Orientation.Vertical,
+            HorizontalSpacing = 24,
+            VerticalSpacing = 10,
             Children = { nameTextBox }
         };
 
+        ColorPicker? folderColorPicker = null;
+        ToggleButton? defaultColorsToggle = null;
         if (favorite.IsWebsite)
+        {
+            urlTextBox = new()
+            {
+                Header = "URL",
+                MinWidth = 312,
+                Text = favorite.Url,
+                TextWrapping = TextWrapping.Wrap,
+                AcceptsReturn = true,
+                PlaceholderText = favorite.Url
+            };
+
             content.Children.Add(urlTextBox);
+        }
+        else
+        {
+            folderColorPicker = new ColorPicker
+            {
+                Color = Windows.UI.Color.FromArgb(255, favorite.FolderColor.R, favorite.FolderColor.G, favorite.FolderColor.B),
+                Style = (Style)Application.Current.Resources["FixedColorPickerStyle"]
+            };
+            ColorPickerLocalization.Enable(folderColorPicker);
+            folderColorPicker.IsEnabled = !favorite.DefaultColors;
+            defaultColorsToggle = new ToggleButton
+            {
+                Content = LocalizerExtensions.GetLocalizedString("UseDefaultColors"),
+                IsChecked = favorite.DefaultColors,
+                Padding = new Thickness(8, 3, 8, 3),
+                HorizontalAlignment = HorizontalAlignment.Right,
+                HorizontalContentAlignment = HorizontalAlignment.Center,
+                ContentTemplate = (DataTemplate)XamlReader.Load("""
+                    <DataTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation">
+                        <TextBlock Style="{StaticResource CaptionTextBlockStyle}" Text="{Binding}" />
+                    </DataTemplate>
+                    """)
+            };
+            var picker = folderColorPicker;
+            defaultColorsToggle.Checked += (_, _) => picker.IsEnabled = false;
+            defaultColorsToggle.Unchecked += (_, _) =>
+            {
+                picker.IsEnabled = true;
+                if (Application.Current.Resources["TextFillColorPrimaryBrush"] is SolidColorBrush brush)
+                    picker.Color = brush.Color;
+            };
+
+            content.Children.Add(new StackPanel
+            {
+                Spacing = 4,
+                Children =
+            {
+                new Grid
+                {
+                    Children =
+                    {
+                        new TextBlock
+                        {
+                            Text = LocalizerExtensions.GetLocalizedString("Color"),
+                            FontSize = 14
+                        },
+                        defaultColorsToggle
+                    }
+                },
+                folderColorPicker
+            }
+            });
+        }
 
         var dialog = new ContentDialog
         {
@@ -759,7 +831,7 @@ public sealed partial class MainWindow
             ? favorite.Name
             : nameTextBox.Text.Trim();
 
-        if (favorite.IsWebsite)
+        if (urlTextBox is not null)
         {
             string url = urlTextBox.Text.Trim();
 
@@ -782,6 +854,16 @@ public sealed partial class MainWindow
         }
 
         favorite.Name = name;
+
+        if (favorite.IsFolder && folderColorPicker is not null)
+        {
+            favorite.DefaultColors = defaultColorsToggle?.IsChecked == true;
+            if (!favorite.DefaultColors)
+            {
+                var color = folderColorPicker.Color;
+                favorite.FolderColor = new RGBColor(color.R, color.G, color.B);
+            }
+        }
 
         SaveFavorites();
     }

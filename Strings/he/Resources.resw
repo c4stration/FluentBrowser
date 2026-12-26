@@ -210,8 +210,8 @@
   <data name="FullWebAddress.Description" xml:space="preserve">
     <value>הצגת כתובת האתר המלאה בשורת הכתובת במקום להציג רק את הדומיין</value>
   </data>
-  <data name="ColorsSection.Text" xml:space="preserve">
-    <value>צבעים</value>
+  <data name="Color" xml:space="preserve">
+    <value>צבע</value>
   </data>
   <data name="LanguageSection.Text" xml:space="preserve">
     <value>שפה</value>
@@ -359,7 +359,7 @@
     <value>עקוב אחר ערכת נושא של האפליקציה</value>
   </data>
   <data name="FaviconCache.Description" xml:space="preserve">
-    <value>מאחסן סמלי אתרים באופן מקומי לטעינה מהירה יותר ({0})</value>
+    <value>מאחסן סמלי אתרים באופן מקומי לטעינה מהירה יותר ({0}, {1})</value>
   </data>
   <data name="FaviconCache.Header" xml:space="preserve">
     <value>מטמון סמלי אתרים</value>
@@ -722,8 +722,8 @@
   <data name="FileSizeGB" xml:space="preserve">
     <value>GB</value>
   </data>
-  <data name="DaysAgoFormat" xml:space="preserve">
-    <value>{count, plural, one {לפני יום אחד} two {לפני יומיים} other {לפני {count, number} ימים}}</value>
+  <data name="MF_DaysAgoFormat" xml:space="preserve">
+    <value>{0, plural, one {לפני יום אחד} two {לפני יומיים} other {לפני {count, number} ימים}}</value>
   </data>
   <data name="DownloadStatusFormat" xml:space="preserve">
     <value>{0} מתוך {1} ({2}/שנ׳) – {3}</value>
@@ -731,14 +731,14 @@
   <data name="DownloadStatusNoTotalFormat" xml:space="preserve">
     <value>{0} ({1}/שנ׳)</value>
   </data>
-  <data name="SecondsLeftFormat" xml:space="preserve">
-    <value>{count, plural, one {# שנייה נותרה} two {# שניות נותרו} other {# שניות נותרו}}</value>
+  <data name="MF_SecondsLeftFormat" xml:space="preserve">
+    <value>{0, plural, one {# שנייה נותרה} two {# שניות נותרו} other {# שניות נותרו}}</value>
   </data>
-  <data name="MinutesLeftFormat" xml:space="preserve">
-    <value>{count, plural, one {# דקה נותרה} two {# דקות נותרו} other {# דקות נותרו}}</value>
+  <data name="MF_MinutesLeftFormat" xml:space="preserve">
+    <value>{0, plural, one {# דקה נותרה} two {# דקות נותרו} other {# דקות נותרו}}</value>
   </data>
-  <data name="HoursLeftFormat" xml:space="preserve">
-    <value>{count, plural, one {# שעה נותרה} two {# שעות נותרו} other {# שעות נותרו}}</value>
+  <data name="MF_HoursLeftFormat" xml:space="preserve">
+    <value>{0, plural, one {# שעה נותרה} two {# שעות נותרו} other {# שעות נותרו}}</value>
   </data>
   <data name="RiskyDownloadTitle" xml:space="preserve">
     <value>הורדה שעלולה להיות מסוכנת</value>
@@ -892,5 +892,29 @@
   </data>
   <data name="Leave" xml:space="preserve">
     <value>יציאה</value>
+  </data>
+  <data name="MF_ItemsFormat" xml:space="preserve">
+    <value>{0, plural, one {# פריט} other {# פריטים}}</value>
+  </data>
+  <data name="Red.Text" xml:space="preserve">
+    <value>אדום</value>
+  </data>
+  <data name="Green.Text" xml:space="preserve">
+    <value>ירוק</value>
+  </data>
+  <data name="Blue.Text" xml:space="preserve">
+    <value>כחול</value>
+  </data>
+  <data name="Hue.Text" xml:space="preserve">
+    <value>גוון</value>
+  </data>
+  <data name="Saturation.Text" xml:space="preserve">
+    <value>רוויה</value>
+  </data>
+  <data name="ColorValue.Text" xml:space="preserve">
+    <value>ערך</value>
+  </data>
+  <data name="UseDefaultColors" xml:space="preserve">
+    <value>השתמש בצבעי ברירת המחדל</value>
   </data>
 </root>

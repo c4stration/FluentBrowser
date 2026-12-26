@@ -210,8 +210,8 @@
   <data name="FullWebAddress.Description" xml:space="preserve">
     <value>Показывать полный адрес в адресной строке, а не только домен</value>
   </data>
-  <data name="ColorsSection.Text" xml:space="preserve">
-    <value>Цвета</value>
+  <data name="Color" xml:space="preserve">
+    <value>Цвет</value>
   </data>
   <data name="LanguageSection.Text" xml:space="preserve">
     <value>Язык</value>
@@ -359,7 +359,7 @@
     <value>Как в приложении</value>
   </data>
   <data name="FaviconCache.Description" xml:space="preserve">
-    <value>Хранит значки сайтов локально для быстрой загрузки ({0})</value>
+    <value>Хранит значки сайтов локально для быстрой загрузки ({0}, {1})</value>
   </data>
   <data name="FaviconCache.Header" xml:space="preserve">
     <value>Кэш значков</value>
@@ -722,8 +722,8 @@
   <data name="FileSizeGB" xml:space="preserve">
     <value>ГБ</value>
   </data>
-  <data name="DaysAgoFormat" xml:space="preserve">
-    <value>{count, plural, one {{count, number} день назад} few {{count, number} дня назад} many {{count, number} дней назад} other {{count, number} дня назад}}</value>
+  <data name="MF_DaysAgoFormat" xml:space="preserve">
+    <value>{0, plural, one {{count, number} день назад} few {{count, number} дня назад} many {{count, number} дней назад} other {{count, number} дня назад}}</value>
   </data>
   <data name="DownloadStatusFormat" xml:space="preserve">
     <value>{0} из {1} ({2}/с) – {3}</value>
@@ -731,14 +731,14 @@
   <data name="DownloadStatusNoTotalFormat" xml:space="preserve">
     <value>{0} ({1}/с)</value>
   </data>
-  <data name="SecondsLeftFormat" xml:space="preserve">
-    <value>{count, plural, one {# секунда осталась} few {# секунды остались} many {# секунд осталось} other {# секунды осталось}}</value>
+  <data name="MF_SecondsLeftFormat" xml:space="preserve">
+    <value>{0, plural, one {# секунда осталась} few {# секунды остались} many {# секунд осталось} other {# секунды осталось}}</value>
   </data>
-  <data name="MinutesLeftFormat" xml:space="preserve">
-    <value>{count, plural, one {# минута осталась} few {# минуты остались} many {# минут осталось} other {# минуты осталось}}</value>
+  <data name="MF_MinutesLeftFormat" xml:space="preserve">
+    <value>{0, plural, one {# минута осталась} few {# минуты остались} many {# минут осталось} other {# минуты осталось}}</value>
   </data>
-  <data name="HoursLeftFormat" xml:space="preserve">
-    <value>{count, plural, one {# час остался} few {# часа остались} many {# часов осталось} other {# часа осталось}}</value>
+  <data name="MF_HoursLeftFormat" xml:space="preserve">
+    <value>{0, plural, one {# час остался} few {# часа остались} many {# часов осталось} other {# часа осталось}}</value>
   </data>
   <data name="RiskyDownloadTitle" xml:space="preserve">
     <value>Потенциально опасная загрузка</value>
@@ -889,5 +889,29 @@
   </data>
   <data name="Leave" xml:space="preserve">
     <value>Покинуть</value>
+  </data>
+  <data name="MF_ItemsFormat" xml:space="preserve">
+    <value>{0, plural, one {# элемент} few {# элемента} many {# элементов} other {# элемента}}</value>
+  </data>
+  <data name="Red.Text" xml:space="preserve">
+    <value>Красный</value>
+  </data>
+  <data name="Green.Text" xml:space="preserve">
+    <value>Зелёный</value>
+  </data>
+  <data name="Blue.Text" xml:space="preserve">
+    <value>Синий</value>
+  </data>
+  <data name="Hue.Text" xml:space="preserve">
+    <value>Цветовой тон</value>
+  </data>
+  <data name="Saturation.Text" xml:space="preserve">
+    <value>Насыщенность</value>
+  </data>
+  <data name="ColorValue.Text" xml:space="preserve">
+    <value>Значение</value>
+  </data>
+  <data name="UseDefaultColors" xml:space="preserve">
+    <value>Использовать цвета по умолчанию</value>
   </data>
 </root>

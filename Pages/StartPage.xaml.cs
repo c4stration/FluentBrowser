@@ -72,13 +72,14 @@ public sealed partial class StartPage : Page
     private bool _isUpdatingAuroraColor;
     private bool _showFavorites = true;
     private BackgroundSettings _settings = new();
-    private readonly HashSet<TextBlock> _favoriteNameTextBlocks = [];
-    private Brush? _favoriteNameForeground;
 
     public ObservableCollection<BackgroundImageItem> RecentBackgrounds { get; } = new();
     public ObservableCollection<FavoriteWebsite> Favorites { get; }
 
     public event Action<FavoriteWebsite>? FavoriteSelected;
+    public event Action<MenuFlyout>? FavoriteFolderFlyoutOpening;
+    public event RoutedEventHandler? FavoriteEditRequested;
+    public event RoutedEventHandler? FavoriteRemoveRequested;
 
     private string _dateTaken = string.Empty;
 
@@ -91,6 +92,7 @@ public sealed partial class StartPage : Page
     {
         Favorites = favorites ?? throw new ArgumentNullException(nameof(favorites));
         InitializeComponent();
+        ColorPickerLocalization.Enable(AuroraColorPicker);
 
         FavoritesToggleSwitch.Toggled += FavoritesToggleSwitch_Toggled;
         FavoritesToggleSwitch.Loaded += FavoritesToggleSwitch_Loaded;
@@ -143,7 +145,6 @@ public sealed partial class StartPage : Page
         _isRefreshingRecentBackgrounds = true;
         try
         {
-            RecentBackgroundsItemsView.DeselectAll();
             RecentBackgrounds.Clear();
         }
         finally
@@ -151,7 +152,7 @@ public sealed partial class StartPage : Page
             _isRefreshingRecentBackgrounds = false;
         }
 
-        SaveFavoritesVisibilitySetting(FavoritesToggleSwitch.IsOn);
+        SaveFavoritesVisibilitySetting(_showFavorites);
         Localizer.Get().LanguageChanged -= OnLanguageChanged;
     }
 
@@ -165,6 +166,33 @@ public sealed partial class StartPage : Page
         if (sender is Button { DataContext: FavoriteWebsite favorite })
             FavoriteSelected?.Invoke(favorite);
     }
+
+    private void FavoriteFolderFlyout_Opening(object sender, object e)
+    {
+        if (sender is MenuFlyout flyout)
+            FavoriteFolderFlyoutOpening?.Invoke(flyout);
+    }
+
+    private void FavoriteItemContextFlyout_Opening(object sender, object e)
+    {
+        if (sender is not MenuFlyout flyout ||
+            flyout.Target is not FrameworkElement
+            {
+                DataContext: FavoriteWebsite favorite
+            })
+        {
+            return;
+        }
+
+        foreach (MenuFlyoutItem item in flyout.Items.OfType<MenuFlyoutItem>())
+            item.DataContext = favorite;
+    }
+
+    private void FavoriteEditMenuFlyoutItem_Click(object sender, RoutedEventArgs e) =>
+        FavoriteEditRequested?.Invoke(sender, e);
+
+    private void FavoriteRemoveMenuFlyoutItem_Click(object sender, RoutedEventArgs e) =>
+        FavoriteRemoveRequested?.Invoke(sender, e);
 
     private void FavoritesToggleSwitch_Toggled(object sender, RoutedEventArgs e)
     {
@@ -241,65 +269,6 @@ public sealed partial class StartPage : Page
         FavoritesCard.Visibility = _showFavorites
             ? Visibility.Visible
             : Visibility.Collapsed;
-    }
-
-    private void FavoriteNameTextBlock_Loaded(object sender, RoutedEventArgs e)
-    {
-        if (sender is not TextBlock textBlock)
-            return;
-
-        _favoriteNameTextBlocks.Add(textBlock);
-
-        if (_favoriteNameForeground is null)
-            textBlock.ClearValue(TextBlock.ForegroundProperty);
-        else
-            textBlock.Foreground = _favoriteNameForeground;
-    }
-
-    private void FavoriteNameTextBlock_Unloaded(object sender, RoutedEventArgs e)
-    {
-        if (sender is TextBlock textBlock)
-            _favoriteNameTextBlocks.Remove(textBlock);
-    }
-
-    private void SetFavoriteNamesForeground(Brush? foreground)
-    {
-        _favoriteNameForeground = foreground;
-
-        foreach (TextBlock textBlock in _favoriteNameTextBlocks)
-            ApplyFavoriteNameForeground(textBlock, foreground);
-
-        UpdateFavoriteNameForegrounds(FavoritesListView, foreground);
-    }
-
-    private static void UpdateFavoriteNameForegrounds(
-        DependencyObject parent,
-        Brush? foreground)
-    {
-        if (parent is TextBlock textBlock)
-        {
-            ApplyFavoriteNameForeground(textBlock, foreground);
-            return;
-        }
-
-        int childCount = VisualTreeHelper.GetChildrenCount(parent);
-
-        for (int i = 0; i < childCount; i++)
-        {
-            UpdateFavoriteNameForegrounds(
-                VisualTreeHelper.GetChild(parent, i),
-                foreground);
-        }
-    }
-
-    private static void ApplyFavoriteNameForeground(
-        TextBlock textBlock,
-        Brush? foreground)
-    {
-        if (foreground is null)
-            textBlock.ClearValue(TextBlock.ForegroundProperty);
-        else
-            textBlock.Foreground = foreground;
     }
 
     private void OnLanguageChanged(
@@ -1792,7 +1761,6 @@ public sealed partial class StartPage : Page
                 SettingsIcon.Foreground = foreground;
                 InfoIcon.Foreground = foreground;
                 FavoritesTitle.Foreground = foreground;
-                SetFavoriteNamesForeground(foreground);
             }
             else if (whiteContrast >= 3.0)
             {
@@ -1800,7 +1768,6 @@ public sealed partial class StartPage : Page
                 SettingsIcon.Foreground = foreground;
                 InfoIcon.Foreground = foreground;
                 FavoritesTitle.Foreground = foreground;
-                SetFavoriteNamesForeground(foreground);
             }
             else
             {
@@ -1820,7 +1787,6 @@ public sealed partial class StartPage : Page
         SettingsIcon.ClearValue(IconElement.ForegroundProperty);
         InfoIcon.ClearValue(IconElement.ForegroundProperty);
         FavoritesTitle.ClearValue(TextBlock.ForegroundProperty);
-        SetFavoriteNamesForeground(null);
     }
 
     private static void ClearButtonForegrounds(DependencyObject element)

@@ -210,8 +210,8 @@
   <data name="FullWebAddress.Description" xml:space="preserve">
     <value>Die vollständige Websiteadresse in der Adressleiste anzeigen, anstatt nur die Domain</value>
   </data>
-  <data name="ColorsSection.Text" xml:space="preserve">
-    <value>Farben</value>
+  <data name="Color" xml:space="preserve">
+    <value>Farbe</value>
   </data>
   <data name="LanguageSection.Text" xml:space="preserve">
     <value>Sprache</value>
@@ -360,7 +360,7 @@
     <value>App-Design folgen</value>
   </data>
   <data name="FaviconCache.Description" xml:space="preserve">
-    <value>Speichert Website-Symbole lokal für schnelleres Laden ({0})</value>
+    <value>Speichert Website-Symbole lokal für schnelleres Laden ({0}, {1})</value>
   </data>
   <data name="FaviconCache.Header" xml:space="preserve">
     <value>Favicon-Cache</value>
@@ -723,8 +723,8 @@
   <data name="FileSizeGB" xml:space="preserve">
     <value>GB</value>
   </data>
-  <data name="DaysAgoFormat" xml:space="preserve">
-    <value>{count, plural, one {vor {count, number} Tag} other {vor {count, number} Tagen}}</value>
+  <data name="MF_DaysAgoFormat" xml:space="preserve">
+    <value>{0, plural, one {vor {count, number} Tag} other {vor {count, number} Tagen}}</value>
   </data>
   <data name="DownloadStatusFormat" xml:space="preserve">
     <value>{0} von {1} ({2}/s) – {3}</value>
@@ -732,14 +732,14 @@
   <data name="DownloadStatusNoTotalFormat" xml:space="preserve">
     <value>{0} ({1}/s)</value>
   </data>
-  <data name="SecondsLeftFormat" xml:space="preserve">
-    <value>{count, plural, one {# Sekunde übrig} other {# Sekunden übrig}}</value>
+  <data name="MF_SecondsLeftFormat" xml:space="preserve">
+    <value>{0, plural, one {# Sekunde übrig} other {# Sekunden übrig}}</value>
   </data>
-  <data name="MinutesLeftFormat" xml:space="preserve">
-    <value>{count, plural, one {# Minute übrig} other {# Minuten übrig}}</value>
+  <data name="MF_MinutesLeftFormat" xml:space="preserve">
+    <value>{0, plural, one {# Minute übrig} other {# Minuten übrig}}</value>
   </data>
-  <data name="HoursLeftFormat" xml:space="preserve">
-    <value>{count, plural, one {# Stunde übrig} other {# Stunden übrig}}</value>
+  <data name="MF_HoursLeftFormat" xml:space="preserve">
+    <value>{0, plural, one {# Stunde übrig} other {# Stunden übrig}}</value>
   </data>
   <data name="RiskyDownloadTitle" xml:space="preserve">
     <value>Potenziell riskanter Download</value>
@@ -890,5 +890,29 @@
   </data>
   <data name="Leave" xml:space="preserve">
     <value>Verlassen</value>
+  </data>
+  <data name="MF_ItemsFormat" xml:space="preserve">
+    <value>{0, plural, one {# Element} other {# Elemente}}</value>
+  </data>
+  <data name="Red.Text" xml:space="preserve">
+    <value>Rot</value>
+  </data>
+  <data name="Green.Text" xml:space="preserve">
+    <value>Grün</value>
+  </data>
+  <data name="Blue.Text" xml:space="preserve">
+    <value>Blau</value>
+  </data>
+  <data name="Hue.Text" xml:space="preserve">
+    <value>Farbton</value>
+  </data>
+  <data name="Saturation.Text" xml:space="preserve">
+    <value>Sättigung</value>
+  </data>
+  <data name="ColorValue.Text" xml:space="preserve">
+    <value>Helligkeit</value>
+  </data>
+  <data name="UseDefaultColors" xml:space="preserve">
+    <value>Standardfarben verwenden</value>
   </data>
 </root>

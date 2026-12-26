@@ -17,6 +17,8 @@ public sealed class FavoriteWebsite : INotifyPropertyChanged
     private ImageSource? _favicon;
     private ImageSource? _favicon32;
     private bool _isFolder;
+    private RGBColor _folderColor = RGBColor.Default;
+    private bool _defaultColors = true;
     private Visibility _dropTargetVisibility = Visibility.Collapsed;
 
     [Key(0)]
@@ -72,7 +74,37 @@ public sealed class FavoriteWebsite : INotifyPropertyChanged
     }
 
     [Key(3)]
+    public RGBColor FolderColor
+    {
+        get => _folderColor;
+        set
+        {
+            if (!IsFolder || (_folderColor.R == value.R && _folderColor.G == value.G && _folderColor.B == value.B))
+                return;
+            _folderColor = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(FolderColor)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(FolderColorBrush)));
+        }
+    }
+
+    [Key(4)]
     public ObservableCollection<FavoriteWebsite> ContainedFavorites { get; set; } = [];
+
+    [Key(5)]
+    public bool DefaultColors
+    {
+        get => _defaultColors;
+        set
+        {
+            if (!IsFolder || _defaultColors == value) return;
+            _defaultColors = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(DefaultColors)));
+        }
+    }
+
+    [IgnoreMember]
+    [JsonIgnore]
+    public SolidColorBrush FolderColorBrush => new(Windows.UI.Color.FromArgb(255, _folderColor.R, _folderColor.G, _folderColor.B));
 
     [IgnoreMember]
     [JsonIgnore]
@@ -135,13 +167,14 @@ public sealed class FavoriteWebsite : INotifyPropertyChanged
 
 internal sealed partial class FavoriteWebsiteMessagePackFormatterFactory : MessagePackFormatterFactory
 {
-#if NET9_0_OR_GREATER
-    public override object? CreateFormatter<TWriteBuffer, TReadBuffer>(Type type)
-#else
-    public object? CreateFormatter<TWriteBuffer, TReadBuffer>(Type type)
-        where TWriteBuffer : struct, IWriteBuffer
-        where TReadBuffer : struct, IReadBuffer
-#endif
+        #if NET9_0_OR_GREATER
+            public override object? CreateFormatter<TWriteBuffer, TReadBuffer>(Type type)
+        #else
+            public object? CreateFormatter<TWriteBuffer, TReadBuffer>(Type type)
+                where TWriteBuffer : struct, IWriteBuffer
+                where TReadBuffer : struct, IReadBuffer
+        #endif
+
         => type == typeof(FavoriteWebsite)
             ? new FavoriteWebsiteMessagePackFormatter<TWriteBuffer, TReadBuffer>()
             : null;
@@ -172,7 +205,7 @@ internal sealed partial class FavoriteWebsiteMessagePackFormatter<TWriteBuffer, 
             return;
         }
 
-        buffer.WriteArrayHeader(2);
+        buffer.WriteArrayHeader(value.IsFolder ? (value.DefaultColors ? 3 : 4) : 2);
         buffer.WriteString(value.Name);
 
         if (value.IsFolder)
@@ -184,6 +217,9 @@ internal sealed partial class FavoriteWebsiteMessagePackFormatter<TWriteBuffer, 
                     ref buffer,
                     ref state,
                     value.ContainedFavorites);
+                buffer.WriteBoolean(value.DefaultColors);
+                if (!value.DefaultColors)
+                    buffer.WriteString($"{value.FolderColor.R:X2}{value.FolderColor.G:X2}{value.FolderColor.B:X2}");
             }
             finally
             {
@@ -239,9 +275,40 @@ internal sealed partial class FavoriteWebsiteMessagePackFormatter<TWriteBuffer, 
             return;
         }
 
+        if (fieldCount == 3)
+        {
+            string name = buffer.ReadString() ?? string.Empty;
+            var children = DeserializeChildren(ref buffer, ref state);
+            if (buffer.TryPeek(out byte code) && MessagePackCode.ToMessagePackType(code) == MessagePackType.Boolean)
+            {
+                bool defaultColors = buffer.ReadBoolean();
+                value = new FavoriteWebsite { Name = name, IsFolder = true, ContainedFavorites = children, DefaultColors = defaultColors };
+                return;
+            }
+            string? color = buffer.ReadString();
+            RGBColor rgb = RGBColor.Default;
+            if (color?.Length == 6 && int.TryParse(color, System.Globalization.NumberStyles.HexNumber,
+                    System.Globalization.CultureInfo.InvariantCulture, out int packed))
+                rgb = new RGBColor((byte)(packed >> 16), (byte)(packed >> 8), (byte)packed);
+            value = new FavoriteWebsite { Name = name, IsFolder = true, ContainedFavorites = children, DefaultColors = false, FolderColor = rgb };
+            return;
+        }
+
         if (fieldCount == 4)
         {
             string name = buffer.ReadString() ?? string.Empty;
+            if (buffer.TryPeek(out byte code) && MessagePackCode.ToMessagePackType(code) == MessagePackType.Array)
+            {
+                var folderChildren = DeserializeChildren(ref buffer, ref state);
+                bool defaults = buffer.ReadBoolean();
+                string? color = buffer.ReadString();
+                RGBColor rgb = RGBColor.Default;
+                if (color?.Length == 6 && int.TryParse(color, System.Globalization.NumberStyles.HexNumber,
+                        System.Globalization.CultureInfo.InvariantCulture, out int packed))
+                    rgb = new RGBColor((byte)(packed >> 16), (byte)(packed >> 8), (byte)packed);
+                value = new FavoriteWebsite { Name = name, IsFolder = true, ContainedFavorites = folderChildren, DefaultColors = defaults, FolderColor = rgb };
+                return;
+            }
             string url = buffer.ReadString() ?? string.Empty;
             bool isFolder = buffer.ReadBoolean();
             ObservableCollection<FavoriteWebsite> children =

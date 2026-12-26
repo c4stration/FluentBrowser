@@ -151,8 +151,7 @@ public sealed partial class CantOpenPage : Page
                         0,
                         (DateTime.Now.Date - expirationDate.Date).Days);
 
-                expiredTime =
-                    Helpers.FormatDaysAgo(daysExpired);
+                expiredTime = Helpers.FormatPlural("MF_DaysAgoFormat", daysExpired);
             }
 
             string currentDate =

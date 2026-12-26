@@ -210,8 +210,8 @@
   <data name="FullWebAddress.Description" xml:space="preserve">
     <value>إظهار عنوان موقع الويب بالكامل في شريط العناوين بدلاً من عرض النطاق فقط</value>
   </data>
-  <data name="ColorsSection.Text" xml:space="preserve">
-    <value>الألوان</value>
+  <data name="Color" xml:space="preserve">
+    <value>لون</value>
   </data>
   <data name="LanguageSection.Text" xml:space="preserve">
     <value>اللغة</value>
@@ -358,7 +358,7 @@
     <value>اتبع سمة التطبيق</value>
   </data>
   <data name="FaviconCache.Description" xml:space="preserve">
-    <value>يخزّن أيقونات مواقع الويب محليًا لتحميلها بشكل أسرع ({0})</value>
+    <value>يخزّن أيقونات مواقع الويب محليًا لتحميلها بشكل أسرع ({0}, {1})</value>
   </data>
   <data name="FaviconCache.Header" xml:space="preserve">
     <value>ذاكرة التخزين المؤقت لأيقونات المواقع</value>
@@ -720,8 +720,8 @@
   <data name="FileSizeGB" xml:space="preserve">
     <value>غ.ب</value>
   </data>
-  <data name="DaysAgoFormat" xml:space="preserve">
-    <value>{count, plural, one {منذ يوم واحد} two {منذ يومين} few {منذ {count, number} أيام} many {منذ {count, number} يومًا} other {منذ {count, number} يوم}}</value>
+  <data name="MF_DaysAgoFormat" xml:space="preserve">
+    <value>{0, plural, one {منذ يوم واحد} two {منذ يومين} few {منذ {count, number} أيام} many {منذ {count, number} يومًا} other {منذ {count, number} يوم}}</value>
   </data>
   <data name="DownloadStatusFormat" xml:space="preserve">
     <value>{0} من أصل {1} ({2}/ث) – {3}</value>
@@ -729,14 +729,14 @@
   <data name="DownloadStatusNoTotalFormat" xml:space="preserve">
     <value>{0} ({1}/ث)</value>
   </data>
-  <data name="SecondsLeftFormat" xml:space="preserve">
-    <value>{count, plural, zero {لا توجد ثوانٍ متبقية} one {# ثانية متبقية} two {ثانيتان متبقيتان} few {# ثوانٍ متبقية} many {# ثانية متبقية} other {# ثانية متبقية}}</value>
+  <data name="MF_SecondsLeftFormat" xml:space="preserve">
+    <value>{0, plural, zero {لا توجد ثوانٍ متبقية} one {# ثانية متبقية} two {ثانيتان متبقيتان} few {# ثوانٍ متبقية} many {# ثانية متبقية} other {# ثانية متبقية}}</value>
   </data>
-  <data name="MinutesLeftFormat" xml:space="preserve">
-    <value>{count, plural, zero {لا توجد دقائق متبقية} one {# دقيقة متبقية} two {دقيقتان متبقيتان} few {# دقائق متبقية} many {# دقيقة متبقية} other {# دقيقة متبقية}}</value>
+  <data name="MF_MinutesLeftFormat" xml:space="preserve">
+    <value>{0, plural, zero {لا توجد دقائق متبقية} one {# دقيقة متبقية} two {دقيقتان متبقيتان} few {# دقائق متبقية} many {# دقيقة متبقية} other {# دقيقة متبقية}}</value>
   </data>
-  <data name="HoursLeftFormat" xml:space="preserve">
-    <value>{count, plural, zero {لا توجد ساعات متبقية} one {# ساعة متبقية} two {ساعتان متبقيتان} few {# ساعات متبقية} many {# ساعة متبقية} other {# ساعة متبقية}}</value>
+  <data name="MF_HoursLeftFormat" xml:space="preserve">
+    <value>{0, plural, zero {لا توجد ساعات متبقية} one {# ساعة متبقية} two {ساعتان متبقيتان} few {# ساعات متبقية} many {# ساعة متبقية} other {# ساعة متبقية}}</value>
   </data>
   <data name="RiskyDownloadTitle" xml:space="preserve">
     <value>تنزيل قد يكون محفوفًا بالمخاطر</value>
@@ -890,5 +890,29 @@
   </data>
   <data name="Leave" xml:space="preserve">
     <value>مغادرة</value>
+  </data>
+  <data name="MF_ItemsFormat" xml:space="preserve">
+    <value>{0, plural, zero {لا توجد عناصر} one {عنصر واحد} two {عنصران} few {# عناصر} many {# عنصرًا} other {# عنصر}}</value>
+  </data>
+  <data name="Red.Text" xml:space="preserve">
+    <value>أحمر</value>
+  </data>
+  <data name="Green.Text" xml:space="preserve">
+    <value>أخضر</value>
+  </data>
+  <data name="Blue.Text" xml:space="preserve">
+    <value>أزرق</value>
+  </data>
+  <data name="Hue.Text" xml:space="preserve">
+    <value>درجة اللون</value>
+  </data>
+  <data name="Saturation.Text" xml:space="preserve">
+    <value>التشبع</value>
+  </data>
+  <data name="ColorValue.Text" xml:space="preserve">
+    <value>القيمة</value>
+  </data>
+  <data name="UseDefaultColors" xml:space="preserve">
+    <value>استخدام الألوان الافتراضية</value>
   </data>
 </root>

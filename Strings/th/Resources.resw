@@ -210,7 +210,7 @@
   <data name="FullWebAddress.Description" xml:space="preserve">
     <value>แสดงที่อยู่เว็บไซต์แบบเต็มในแถบที่อยู่แทนการแสดงเฉพาะโดเมน</value>
   </data>
-  <data name="ColorsSection.Text" xml:space="preserve">
+  <data name="Color" xml:space="preserve">
     <value>สี</value>
   </data>
   <data name="LanguageSection.Text" xml:space="preserve">
@@ -360,7 +360,7 @@
     <value>ใช้ธีมตามแอป</value>
   </data>
   <data name="FaviconCache.Description" xml:space="preserve">
-    <value>จัดเก็บไอคอนเว็บไซต์ไว้ในเครื่องเพื่อให้โหลดได้เร็วขึ้น ({0})</value>
+    <value>จัดเก็บไอคอนเว็บไซต์ไว้ในเครื่องเพื่อให้โหลดได้เร็วขึ้น ({0}, {1})</value>
   </data>
   <data name="FaviconCache.Header" xml:space="preserve">
     <value>แคชไอคอนเว็บไซต์</value>
@@ -722,8 +722,8 @@
   <data name="FileSizeGB" xml:space="preserve">
     <value>GB</value>
   </data>
-  <data name="DaysAgoFormat" xml:space="preserve">
-    <value>{count, plural, other {{count, number} วันที่แล้ว}}</value>
+  <data name="MF_DaysAgoFormat" xml:space="preserve">
+    <value>{0, plural, other {{count, number} วันที่แล้ว}}</value>
   </data>
   <data name="DownloadStatusFormat" xml:space="preserve">
     <value>{0} จาก {1} ({2}/วิ) – {3}</value>
@@ -731,14 +731,14 @@
   <data name="DownloadStatusNoTotalFormat" xml:space="preserve">
     <value>{0} ({1}/วิ)</value>
   </data>
-  <data name="SecondsLeftFormat" xml:space="preserve">
-    <value>{count, plural, other {เหลืออีก # วินาที}}</value>
+  <data name="MF_SecondsLeftFormat" xml:space="preserve">
+    <value>{0, plural, other {เหลืออีก # วินาที}}</value>
   </data>
-  <data name="MinutesLeftFormat" xml:space="preserve">
-    <value>{count, plural, other {เหลืออีก # นาที}}</value>
+  <data name="MF_MinutesLeftFormat" xml:space="preserve">
+    <value>{0, plural, other {เหลืออีก # นาที}}</value>
   </data>
-  <data name="HoursLeftFormat" xml:space="preserve">
-    <value>{count, plural, other {เหลืออีก # ชั่วโมง}}</value>
+  <data name="MF_HoursLeftFormat" xml:space="preserve">
+    <value>{0, plural, other {เหลืออีก # ชั่วโมง}}</value>
   </data>
   <data name="RiskyDownloadTitle" xml:space="preserve">
     <value>การดาวน์โหลดที่อาจมีความเสี่ยง</value>
@@ -889,5 +889,29 @@
   </data>
   <data name="Leave" xml:space="preserve">
     <value>ออก</value>
+  </data>
+  <data name="MF_ItemsFormat" xml:space="preserve">
+    <value>{0} รายการ</value>
+  </data>
+  <data name="Red.Text" xml:space="preserve">
+    <value>แดง</value>
+  </data>
+  <data name="Green.Text" xml:space="preserve">
+    <value>เขียว</value>
+  </data>
+  <data name="Blue.Text" xml:space="preserve">
+    <value>น้ำเงิน</value>
+  </data>
+  <data name="Hue.Text" xml:space="preserve">
+    <value>เฉดสี</value>
+  </data>
+  <data name="Saturation.Text" xml:space="preserve">
+    <value>ความอิ่มตัว</value>
+  </data>
+  <data name="ColorValue.Text" xml:space="preserve">
+    <value>ค่า</value>
+  </data>
+  <data name="UseDefaultColors" xml:space="preserve">
+    <value>ใช้สีเริ่มต้น</value>
   </data>
 </root>

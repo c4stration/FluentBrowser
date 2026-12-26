@@ -273,6 +273,16 @@ public sealed partial class MainWindow
         }
     }
 
+    private void MainWindow_Closing(
+        Microsoft.UI.Windowing.AppWindow sender,
+        Microsoft.UI.Windowing.AppWindowClosingEventArgs args)
+    {
+        UpdateLastNormalWindowSize();
+        SaveWindowSize();
+        SaveBrowserSession();
+        ShutdownTabMemoryManagement();
+    }
+
     private void MainWindow_Closed(
         object sender,
         WindowEventArgs args)
@@ -281,10 +291,6 @@ public sealed partial class MainWindow
             StopTestCommandServer();
         #endif
 
-        UpdateLastNormalWindowSize();
-        SaveWindowSize();
-
-        ShutdownTabMemoryManagement();
-        SaveBrowserSession();
+        _appWindow.Closing -= MainWindow_Closing;
     }
 }

@@ -7,6 +7,12 @@
     xmlns:l="using:WinUI3Localizer"
     xmlns:my="using:FluentBrowser.Controls"
     Background="{ThemeResource LayerFillColorDefaultBrush}">
+    <Page.Resources>
+        <DataTemplate x:Key="FontFamilyItemTemplate">
+            <TextBlock FontFamily="{Binding}" Text="{Binding}" />
+        </DataTemplate>
+    </Page.Resources>
+
     <Grid AutomationProperties.AutomationId="SettingsPageRoot">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -101,6 +107,7 @@
                                     <ComboBox
                                         x:Name="StandardFontComboBox"
                                         IsEditable="True"
+                                        ItemTemplate="{StaticResource FontFamilyItemTemplate}"
                                         SelectionChanged="StandardFontComboBox_SelectionChanged"
                                         TextSubmitted="StandardFontComboBox_TextSubmitted" />
                                 </StackPanel>
@@ -133,6 +140,7 @@
                                     <ComboBox
                                         x:Name="SerifFontComboBox"
                                         IsEditable="True"
+                                        ItemTemplate="{StaticResource FontFamilyItemTemplate}"
                                         SelectionChanged="SerifFontComboBox_SelectionChanged"
                                         TextSubmitted="SerifFontComboBox_TextSubmitted" />
                                 </StackPanel>
@@ -164,6 +172,7 @@
                                     <ComboBox
                                         x:Name="SansSerifFontComboBox"
                                         IsEditable="True"
+                                        ItemTemplate="{StaticResource FontFamilyItemTemplate}"
                                         SelectionChanged="SansSerifFontComboBox_SelectionChanged"
                                         TextSubmitted="SansSerifFontComboBox_TextSubmitted" />
                                 </StackPanel>
@@ -195,6 +204,7 @@
                                     <ComboBox
                                         x:Name="MonospaceFontComboBox"
                                         IsEditable="True"
+                                        ItemTemplate="{StaticResource FontFamilyItemTemplate}"
                                         SelectionChanged="MonospaceFontComboBox_SelectionChanged"
                                         TextSubmitted="MonospaceFontComboBox_TextSubmitted" />
                                 </StackPanel>
@@ -232,6 +242,7 @@
                                     <ComboBox
                                         x:Name="MathFontComboBox"
                                         IsEditable="True"
+                                        ItemTemplate="{StaticResource FontFamilyItemTemplate}"
                                         SelectionChanged="MathFontComboBox_SelectionChanged"
                                         TextSubmitted="MathFontComboBox_TextSubmitted" />
                                 </StackPanel>

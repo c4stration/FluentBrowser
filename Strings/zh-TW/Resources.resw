@@ -210,7 +210,7 @@
   <data name="FullWebAddress.Description" xml:space="preserve">
     <value>在網址列中顯示完整的網站地址，而不僅僅是顯示網域</value>
   </data>
-  <data name="ColorsSection.Text" xml:space="preserve">
+  <data name="Color" xml:space="preserve">
     <value>顏色</value>
   </data>
   <data name="LanguageSection.Text" xml:space="preserve">
@@ -346,7 +346,7 @@
     <value>跟隨應用程式佈景主題</value>
   </data>
   <data name="FaviconCache.Description" xml:space="preserve">
-    <value>將網站圖示儲存在本機，以加快載入速度（{0}）</value>
+    <value>將網站圖示儲存在本機，以加快載入速度（{0}，{1}）</value>
   </data>
   <data name="FaviconCache.Header" xml:space="preserve">
     <value>網站圖示快取</value>
@@ -708,8 +708,8 @@
   <data name="FileSizeGB" xml:space="preserve">
     <value>GB</value>
   </data>
-  <data name="DaysAgoFormat" xml:space="preserve">
-    <value>{count, plural, other {{count, number}天前}}</value>
+  <data name="MF_DaysAgoFormat" xml:space="preserve">
+    <value>{0, plural, other {{count, number}天前}}</value>
   </data>
   <data name="DownloadStatusFormat" xml:space="preserve">
     <value>已下載 {0}，共 {1}（{2}/秒）– {3}</value>
@@ -717,14 +717,14 @@
   <data name="DownloadStatusNoTotalFormat" xml:space="preserve">
     <value>已下載 {0}（{1}/秒）</value>
   </data>
-  <data name="SecondsLeftFormat" xml:space="preserve">
-    <value>{count, plural, other {還剩 # 秒}}</value>
+  <data name="MF_SecondsLeftFormat" xml:space="preserve">
+    <value>{0, plural, other {還剩 # 秒}}</value>
   </data>
-  <data name="MinutesLeftFormat" xml:space="preserve">
-    <value>{count, plural, other {還剩 # 分鐘}}</value>
+  <data name="MF_MinutesLeftFormat" xml:space="preserve">
+    <value>{0, plural, other {還剩 # 分鐘}}</value>
   </data>
-  <data name="HoursLeftFormat" xml:space="preserve">
-    <value>{count, plural, other {還剩 # 小時}}</value>
+  <data name="MF_HoursLeftFormat" xml:space="preserve">
+    <value>{0, plural, other {還剩 # 小時}}</value>
   </data>
   <data name="RiskyDownloadTitle" xml:space="preserve">
     <value>可能有風險的下載</value>
@@ -875,5 +875,29 @@
   </data>
   <data name="Leave" xml:space="preserve">
     <value>離開</value>
+  </data>
+  <data name="MF_ItemsFormat" xml:space="preserve">
+    <value>{0} 個項目</value>
+  </data>
+  <data name="Red.Text" xml:space="preserve">
+    <value>紅色</value>
+  </data>
+  <data name="Green.Text" xml:space="preserve">
+    <value>綠色</value>
+  </data>
+  <data name="Blue.Text" xml:space="preserve">
+    <value>藍色</value>
+  </data>
+  <data name="Hue.Text" xml:space="preserve">
+    <value>色相</value>
+  </data>
+  <data name="Saturation.Text" xml:space="preserve">
+    <value>飽和度</value>
+  </data>
+  <data name="ColorValue.Text" xml:space="preserve">
+    <value>明度</value>
+  </data>
+  <data name="UseDefaultColors" xml:space="preserve">
+    <value>使用預設顏色</value>
   </data>
 </root>

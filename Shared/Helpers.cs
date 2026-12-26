@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Markup;
 using Microsoft.UI.Xaml.Media;
 using Rh.MessageFormat;
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -56,9 +57,9 @@ public static class Helpers
     {
         var key = unit switch
         {
-            Enums.TimeUnit.Second => "SecondsLeftFormat",
-            Enums.TimeUnit.Minute => "MinutesLeftFormat",
-            Enums.TimeUnit.Hour => "HoursLeftFormat",
+            Enums.TimeUnit.Second => "MF_SecondsLeftFormat",
+            Enums.TimeUnit.Minute => "MF_MinutesLeftFormat",
+            Enums.TimeUnit.Hour => "MF_HoursLeftFormat",
             _ => throw new ArgumentOutOfRangeException(nameof(unit))
         };
 
@@ -91,17 +92,6 @@ public static class Helpers
         _localizationCache = cache;
 
         return cache;
-    }
-
-    private static string FormatPlural(string resourceKey, int count)
-    {
-        string pattern = LocalizerExtensions.GetLocalizedString(resourceKey);
-        MessageFormatter formatter = GetLocalizationCache().Formatter;
-
-        lock (formatter)
-        {
-            return formatter.FormatMessage(pattern, new { count });
-        }
     }
 
     public static CultureInfo GetCurrentCulture() =>
@@ -137,9 +127,36 @@ public static class Helpers
         }
     }
 
-    public static string FormatDaysAgo(int days)
+    public static string FormatPlural(string resourceKey, int count)
     {
-        return FormatPlural("DaysAgoFormat", days);
+        string pattern = LocalizerExtensions.GetLocalizedString(resourceKey);
+        MessageFormatter formatter = GetLocalizationCache().Formatter;
+
+        lock (formatter)
+        {
+            return formatter.FormatMessage(pattern, new { count });
+        }
+    }
+
+    public static string FormatMessage(string resourceKey, params object?[] arguments)
+    {
+        ArgumentNullException.ThrowIfNull(arguments);
+
+        string pattern = LocalizerExtensions.GetLocalizedString(resourceKey);
+
+        Dictionary<string, object?> values = new(arguments.Length);
+
+        for (int i = 0; i < arguments.Length; i++)
+        {
+            values[i.ToString(CultureInfo.InvariantCulture)] = arguments[i];
+        }
+
+        MessageFormatter formatter = GetLocalizationCache().Formatter;
+
+        lock (formatter)
+        {
+            return formatter.FormatMessage(pattern, values);
+        }
     }
 
     public static string? FormatDate(string? value)

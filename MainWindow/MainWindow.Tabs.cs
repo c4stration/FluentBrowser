@@ -1241,6 +1241,10 @@ public sealed partial class MainWindow
         {
             var startPage = new StartPage(Favorites);
             startPage.FavoriteSelected += StartPage_FavoriteSelected;
+            startPage.FavoriteFolderFlyoutOpening += flyout =>
+                FavoriteFolderFlyout_Opening(flyout, EventArgs.Empty);
+            startPage.FavoriteEditRequested += EditFavorite_Click;
+            startPage.FavoriteRemoveRequested += RemoveFavorite_Click;
             page = startPage;
         }
         else

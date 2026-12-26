@@ -210,7 +210,7 @@
   <data name="FullWebAddress.Description" xml:space="preserve">
     <value>在地址栏中显示完整的网站地址，而不仅仅是显示域名</value>
   </data>
-  <data name="ColorsSection.Text" xml:space="preserve">
+  <data name="Color" xml:space="preserve">
     <value>颜色</value>
   </data>
   <data name="LanguageSection.Text" xml:space="preserve">
@@ -350,7 +350,7 @@
     <value>跟随应用主题</value>
   </data>
   <data name="FaviconCache.Description" xml:space="preserve">
-    <value>将网站图标存储在本地，以加快加载速度（{0}）</value>
+    <value>将网站图标存储在本地，以加快加载速度（{0}，{1}）</value>
   </data>
   <data name="FaviconCache.Header" xml:space="preserve">
     <value>网站图标缓存</value>
@@ -712,8 +712,8 @@
   <data name="FileSizeGB" xml:space="preserve">
     <value>GB</value>
   </data>
-  <data name="DaysAgoFormat" xml:space="preserve">
-    <value>{count, plural, other {{count, number}天前}}</value>
+  <data name="MF_DaysAgoFormat" xml:space="preserve">
+    <value>{0, plural, other {{count, number}天前}}</value>
   </data>
   <data name="DownloadStatusFormat" xml:space="preserve">
     <value>已下载 {0}，共 {1}（{2}/秒）– {3}</value>
@@ -721,14 +721,14 @@
   <data name="DownloadStatusNoTotalFormat" xml:space="preserve">
     <value>已下载 {0}（{1}/秒）</value>
   </data>
-  <data name="SecondsLeftFormat" xml:space="preserve">
-    <value>{count, plural, other {还剩 # 秒}}</value>
+  <data name="MF_SecondsLeftFormat" xml:space="preserve">
+    <value>{0, plural, other {还剩 # 秒}}</value>
   </data>
-  <data name="MinutesLeftFormat" xml:space="preserve">
-    <value>{count, plural, other {还剩 # 分钟}}</value>
+  <data name="MF_MinutesLeftFormat" xml:space="preserve">
+    <value>{0, plural, other {还剩 # 分钟}}</value>
   </data>
-  <data name="HoursLeftFormat" xml:space="preserve">
-    <value>{count, plural, other {还剩 # 小时}}</value>
+  <data name="MF_HoursLeftFormat" xml:space="preserve">
+    <value>{0, plural, other {还剩 # 小时}}</value>
   </data>
   <data name="RiskyDownloadTitle" xml:space="preserve">
     <value>可能存在风险的下载</value>
@@ -879,5 +879,29 @@
   </data>
   <data name="Leave" xml:space="preserve">
     <value>离开</value>
+  </data>
+  <data name="MF_ItemsFormat" xml:space="preserve">
+    <value>{0} 个项目</value>
+  </data>
+  <data name="Red.Text" xml:space="preserve">
+    <value>红色</value>
+  </data>
+  <data name="Green.Text" xml:space="preserve">
+    <value>绿色</value>
+  </data>
+  <data name="Blue.Text" xml:space="preserve">
+    <value>蓝色</value>
+  </data>
+  <data name="Hue.Text" xml:space="preserve">
+    <value>色相</value>
+  </data>
+  <data name="Saturation.Text" xml:space="preserve">
+    <value>饱和度</value>
+  </data>
+  <data name="ColorValue.Text" xml:space="preserve">
+    <value>明度</value>
+  </data>
+  <data name="UseDefaultColors" xml:space="preserve">
+    <value>使用默认颜色</value>
   </data>
 </root>

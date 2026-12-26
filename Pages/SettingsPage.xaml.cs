@@ -1923,20 +1923,8 @@ public sealed partial class SettingsPage : Page, IDisposable
         if (string.IsNullOrEmpty(_faviconCacheDescriptionTemplate))
             return;
 
-        long totalBytes = await Task.Run(CalculateFaviconCacheSize);
-
-        if (_isDisposed)
-            return;
-
-        FaviconCacheCard.Description =
-            _faviconCacheDescriptionTemplate.Replace(
-                "{0}",
-                Helpers.FormatFileSize(totalBytes));
-    }
-
-    private static long CalculateFaviconCacheSize()
-    {
-        long totalBytes = 0;
+        int totalBytes = 0; // assuming the max size one 32x32 favicon can contain is 4096 bytes, 512 favicons would be 2MB, so int is fine
+        ushort fileCount = 0; // browser caches up to 512 favicons so ushort
 
         if (Directory.Exists(Paths.FaviconCache))
         {
@@ -1947,23 +1935,30 @@ public sealed partial class SettingsPage : Page, IDisposable
                     "*.png",
                     SearchOption.AllDirectories))
                 {
+                    fileCount++;
+
                     try
                     {
-                        totalBytes += new FileInfo(file).Length;
+                        totalBytes += (int)new FileInfo(file).Length;
                     }
-                    catch
-                    {
-                    }
+                    catch { }
                 }
             }
             catch (Exception ex)
             {
-                Debug.WriteLine(
-                    $"Failed to calculate favicon cache size: {ex}");
+                Debug.WriteLine($"failed to calculate favicon cache size: {ex}");
             }
         }
 
-        return totalBytes;
+        if (_isDisposed)
+            return;
+
+        string itemCount = Helpers.FormatMessage("MF_ItemsFormat", fileCount);
+
+        FaviconCacheCard.Description = Helpers.FormatMessage(
+            "FaviconCache.Description",
+            Helpers.FormatFileSize(totalBytes),
+            itemCount);
     }
 
     private void MainWindow_FaviconCacheChanged(
