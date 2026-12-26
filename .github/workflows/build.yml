@@ -140,8 +140,6 @@ jobs:
             "/p:AppxPackageVersion=$env:PACKAGE_VERSION"
             "/p:AppxBundle=Never"
             "/p:UapAppxPackageBuildMode=SideloadOnly"
-            "/p:PublishTrimmed=false"
-            "/p:PublishReadyToRun=false"
             "/p:GenerateAppxPackageOnBuild=true"
           )
 
