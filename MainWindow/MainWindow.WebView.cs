@@ -45,6 +45,7 @@ public sealed partial class MainWindow
         _browserProfileReady = new(
             TaskCreationOptions.RunContinuationsAsynchronously);
     private CoreWebView2Profile? _browserProfile;
+    private string? _browserProfilePath;
     private WebView2? _profileBootstrapWebView;
 
     private readonly SemaphoreSlim _extensionOperationLock = new(1, 1);
@@ -82,6 +83,12 @@ public sealed partial class MainWindow
 
     public CoreWebView2Profile? GetBrowserProfile() =>
         _browserProfile;
+
+    private async Task<string> GetBrowserProfilePathAsync()
+    {
+        await _browserProfileReady.Task;
+        return _browserProfilePath ?? throw new InvalidOperationException("No browser profile path is available.");
+    }
 
     public async Task<CoreWebView2Profile> GetBrowserProfileAsync()
     {
@@ -135,11 +142,15 @@ public sealed partial class MainWindow
             await webView.EnsureCoreWebView2Async(
                 App.WebViewEnvironment);
 
+            if (_isWindowClosing)
+                return;
+
             if (webView.CoreWebView2 is not { } core)
                 return;
 
             CoreWebView2Profile profile = core.Profile;
 
+            _browserProfilePath = profile.ProfilePath;
             _browserProfile = profile;
 
             ApplyDownloadSettings(profile);

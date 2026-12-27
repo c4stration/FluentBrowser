@@ -418,7 +418,7 @@ public sealed partial class MainWindow
         }
 
         if (MainTabView.TabItems.Count == 0)
-            Close();
+            CloseBrowserWindow();
     }
 
     private void MainTabView_SelectionChanged(

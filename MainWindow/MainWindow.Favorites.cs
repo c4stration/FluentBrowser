@@ -1,11 +1,14 @@
 ﻿using FluentBrowser.Shared;
+
 using MessagePack;
+
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Markup;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
+
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -15,7 +18,9 @@ using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading.Tasks;
+
 using Windows.ApplicationModel.DataTransfer;
+
 using WinUI3Localizer;
 
 namespace FluentBrowser;
@@ -731,6 +736,7 @@ public sealed partial class MainWindow
         {
             Header = LocalizerExtensions.GetLocalizedString("Name"),
             Text = favorite.Name,
+            MinWidth = 312,
             PlaceholderText = favorite.Name
         };
 
@@ -744,14 +750,14 @@ public sealed partial class MainWindow
             Children = { nameTextBox }
         };
 
-        ColorPicker? folderColorPicker = null;
-        ToggleButton? defaultColorsToggle = null;
+        Controls.ColorPickerButton? folderColorPicker = null;
+        CheckBox? checkBox = null;
+
         if (favorite.IsWebsite)
         {
             urlTextBox = new()
             {
                 Header = "URL",
-                MinWidth = 312,
                 Text = favorite.Url,
                 TextWrapping = TextWrapping.Wrap,
                 AcceptsReturn = true,
@@ -762,54 +768,51 @@ public sealed partial class MainWindow
         }
         else
         {
-            folderColorPicker = new ColorPicker
+            var colorPickerButton = new Controls.ColorPickerButton
             {
-                Color = Windows.UI.Color.FromArgb(255, favorite.FolderColor.R, favorite.FolderColor.G, favorite.FolderColor.B),
-                Style = (Style)Application.Current.Resources["FixedColorPickerStyle"]
-            };
-            ColorPickerLocalization.Enable(folderColorPicker);
-            folderColorPicker.IsEnabled = !favorite.DefaultColors;
-            defaultColorsToggle = new ToggleButton
-            {
-                Content = LocalizerExtensions.GetLocalizedString("UseDefaultColors"),
-                IsChecked = favorite.DefaultColors,
-                Padding = new Thickness(8, 3, 8, 3),
-                HorizontalAlignment = HorizontalAlignment.Right,
-                HorizontalContentAlignment = HorizontalAlignment.Center,
-                ContentTemplate = (DataTemplate)XamlReader.Load("""
-                    <DataTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation">
-                        <TextBlock Style="{StaticResource CaptionTextBlockStyle}" Text="{Binding}" />
-                    </DataTemplate>
-                    """)
-            };
-            var picker = folderColorPicker;
-            defaultColorsToggle.Checked += (_, _) => picker.IsEnabled = false;
-            defaultColorsToggle.Unchecked += (_, _) =>
-            {
-                picker.IsEnabled = true;
-                if (Application.Current.Resources["TextFillColorPrimaryBrush"] is SolidColorBrush brush)
-                    picker.Color = brush.Color;
+                SelectedColor = Windows.UI.Color.FromArgb(
+                    255,
+                    favorite.FolderColor.R,
+                    favorite.FolderColor.G,
+                    favorite.FolderColor.B),
+                ColorPickerStyle = (Style)Application.Current.Resources["FixedColorPickerStyle"],
+                HorizontalAlignment = HorizontalAlignment.Right
             };
 
-            content.Children.Add(new StackPanel
+            folderColorPicker = colorPickerButton;
+
+            colorPickerButton.Loaded += (_, _) =>
             {
-                Spacing = 4,
+                if (colorPickerButton.ColorPicker is { } picker)
+                    ColorPickerLocalization.Enable(picker);
+            };
+
+            colorPickerButton.IsEnabled = !favorite.DefaultColors;
+
+            checkBox = new CheckBox
+            {
+                Content = LocalizerExtensions.GetLocalizedString("CustomColor"),
+                Margin = new Thickness(0, 0, 12, 0),
+                IsChecked = !favorite.DefaultColors
+            };
+
+            checkBox.Checked += (_, _) =>
+            {
+                colorPickerButton.IsEnabled = true;
+
+                if (Application.Current.Resources["TextFillColorPrimaryBrush"] is SolidColorBrush brush)
+                    colorPickerButton.SelectedColor = brush.Color;
+            };
+
+            checkBox.Unchecked += (_, _) => colorPickerButton.IsEnabled = false;
+
+            content.Children.Add(new Grid
+            {
                 Children =
-            {
-                new Grid
                 {
-                    Children =
-                    {
-                        new TextBlock
-                        {
-                            Text = LocalizerExtensions.GetLocalizedString("Color"),
-                            FontSize = 14
-                        },
-                        defaultColorsToggle
-                    }
+                    checkBox,
+                    colorPickerButton
                 },
-                folderColorPicker
-            }
             });
         }
 
@@ -858,10 +861,10 @@ public sealed partial class MainWindow
 
         if (favorite.IsFolder && folderColorPicker is not null)
         {
-            favorite.DefaultColors = defaultColorsToggle?.IsChecked == true;
+            favorite.DefaultColors = checkBox?.IsChecked == false;
             if (!favorite.DefaultColors)
             {
-                var color = folderColorPicker.Color;
+                var color = folderColorPicker.SelectedColor;
                 favorite.FolderColor = new RGBColor(color.R, color.G, color.B);
             }
         }

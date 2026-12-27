@@ -210,8 +210,8 @@
   <data name="FullWebAddress.Description" xml:space="preserve">
     <value>הצגת כתובת האתר המלאה בשורת הכתובת במקום להציג רק את הדומיין</value>
   </data>
-  <data name="Color" xml:space="preserve">
-    <value>צבע</value>
+  <data name="CustomColor" xml:space="preserve">
+    <value>צבע מותאם אישית</value>
   </data>
   <data name="LanguageSection.Text" xml:space="preserve">
     <value>שפה</value>
@@ -913,8 +913,5 @@
   </data>
   <data name="ColorValue.Text" xml:space="preserve">
     <value>ערך</value>
-  </data>
-  <data name="UseDefaultColors" xml:space="preserve">
-    <value>השתמש בצבעי ברירת המחדל</value>
   </data>
 </root>

@@ -6,9 +6,9 @@
     xmlns:a="using:Microsoft.UI.Xaml.Controls.AnimatedVisuals"
     xmlns:c="using:FluentBrowser.Converters"
     xmlns:controls="using:Microsoft.UI.Xaml.Controls"
+    xmlns:l="using:WinUI3Localizer"
     xmlns:my="using:FluentBrowser.Controls"
-    xmlns:p="using:Microsoft.UI.Xaml.Controls.Primitives"
-    xmlns:l="using:WinUI3Localizer">
+    xmlns:p="using:Microsoft.UI.Xaml.Controls.Primitives">
 
     <Application.Resources>
         <ResourceDictionary>
@@ -155,7 +155,7 @@
                                             Grid.Column="1"
                                             Width="12"
                                             Height="12"
-                                            Margin="0,0,6,0"
+                                            Margin="8,0,0,0"
                                             controls:AnimatedIcon.State="Normal"
                                             AutomationProperties.AccessibilityView="Raw"
                                             Foreground="{ThemeResource TextFillColorSecondaryBrush}">
@@ -2155,6 +2155,143 @@
                                             <VisualState.Setters>
                                                 <Setter Target="SliderContainer.(Control.IsTemplateFocusTarget)" Value="False" />
                                                 <Setter Target="VerticalThumb.(Control.IsTemplateFocusTarget)" Value="True" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <Style TargetType="my:CheckerboardControl">
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="my:CheckerboardControl">
+                            <Border x:Name="PART_Background" />
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <Style TargetType="my:ColorPickerButton">
+                <Setter Property="Background" Value="{ThemeResource ButtonBackground}" />
+                <Setter Property="Foreground" Value="{ThemeResource ButtonForeground}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource ButtonBorderBrush}" />
+                <Setter Property="BorderThickness" Value="{ThemeResource ButtonBorderThemeThickness}" />
+                <Setter Property="Padding" Value="3,3,6,3" />
+                <Setter Property="HorizontalAlignment" Value="Left" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="FontFamily" Value="{ThemeResource ContentControlThemeFontFamily}" />
+                <Setter Property="FontWeight" Value="Normal" />
+                <Setter Property="FontSize" Value="{ThemeResource ControlContentThemeFontSize}" />
+                <Setter Property="UseSystemFocusVisuals" Value="{StaticResource UseSystemFocusVisuals}" />
+                <Setter Property="FocusVisualMargin" Value="-3" />
+                <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
+                <Setter Property="SelectedColor" Value="White" />
+
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="my:ColorPickerButton">
+                            <Grid
+                                x:Name="RootGrid"
+                                Padding="{TemplateBinding Padding}"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="{TemplateBinding CornerRadius}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <Grid
+                                    BorderBrush="{ThemeResource ButtonBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="2">
+
+                                    <Border
+                                        Width="32"
+                                        Height="22"
+                                        Background="{ThemeResource ButtonBackground}"
+                                        CornerRadius="2">
+
+                                        <my:CheckerboardControl />
+                                    </Border>
+
+                                    <Border x:Name="PreviewBorder" CornerRadius="2">
+
+                                        <Border.Background>
+                                            <SolidColorBrush Color="{Binding SelectedColor, RelativeSource={RelativeSource Mode=TemplatedParent}}" />
+                                        </Border.Background>
+
+                                        <ContentPresenter
+                                            x:Name="ContentPresenter"
+                                            HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                            VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                                            AutomationProperties.AccessibilityView="Raw"
+                                            Content="{TemplateBinding Content}"
+                                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                                            ContentTransitions="{TemplateBinding ContentTransitions}" />
+                                    </Border>
+                                </Grid>
+
+                                <controls:AnimatedIcon
+                                    x:Name="ChevronIcon"
+                                    Grid.Column="1"
+                                    Width="12"
+                                    Height="12"
+                                    Margin="8,0,0,0"
+                                    controls:AnimatedIcon.State="Normal"
+                                    AutomationProperties.AccessibilityView="Raw"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}">
+                                    <a:AnimatedChevronDownSmallVisualSource />
+
+                                    <controls:AnimatedIcon.FallbackIconSource>
+                                        <controls:FontIconSource
+                                            FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                                            FontSize="8"
+                                            Glyph="&#xE96E;"
+                                            IsTextScaleFactorEnabled="False" />
+                                    </controls:AnimatedIcon.FallbackIconSource>
+                                </controls:AnimatedIcon>
+
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualState x:Name="Normal">
+                                            <VisualState.Setters>
+                                                <Setter Target="ChevronIcon.(controls:AnimatedIcon.State)" Value="Normal" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+
+                                        <VisualState x:Name="PointerOver">
+                                            <VisualState.Setters>
+                                                <Setter Target="RootGrid.Background" Value="{ThemeResource ButtonBackgroundPointerOver}" />
+                                                <Setter Target="RootGrid.BorderBrush" Value="{ThemeResource ButtonBorderBrushPointerOver}" />
+                                                <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource ButtonForegroundPointerOver}" />
+                                                <Setter Target="ChevronIcon.Foreground" Value="{ThemeResource TextFillColorTertiaryBrush}" />
+                                                <Setter Target="ChevronIcon.(controls:AnimatedIcon.State)" Value="PointerOver" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+
+                                        <VisualState x:Name="Pressed">
+                                            <VisualState.Setters>
+                                                <Setter Target="RootGrid.Background" Value="{ThemeResource ButtonBackgroundPressed}" />
+                                                <Setter Target="RootGrid.BorderBrush" Value="{ThemeResource ButtonBorderBrushPressed}" />
+                                                <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource ButtonForegroundPressed}" />
+                                                <Setter Target="ChevronIcon.Foreground" Value="{ThemeResource TextFillColorTertiaryBrush}" />
+                                                <Setter Target="ChevronIcon.(controls:AnimatedIcon.State)" Value="Pressed" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+
+                                        <VisualState x:Name="Disabled">
+                                            <VisualState.Setters>
+                                                <Setter Target="RootGrid.Background" Value="{ThemeResource ButtonBackgroundDisabled}" />
+                                                <Setter Target="RootGrid.BorderBrush" Value="{ThemeResource ButtonBorderBrushDisabled}" />
+                                                <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource ButtonForegroundDisabled}" />
+                                                <Setter Target="ChevronIcon.Foreground" Value="{ThemeResource ButtonForegroundDisabled}" />
+                                                <Setter Target="ChevronIcon.(controls:AnimatedIcon.State)" Value="Normal" />
                                             </VisualState.Setters>
                                         </VisualState>
                                     </VisualStateGroup>

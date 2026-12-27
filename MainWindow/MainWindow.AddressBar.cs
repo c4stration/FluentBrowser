@@ -237,15 +237,16 @@ public sealed partial class MainWindow
     {
         try
         {
-            CoreWebView2Profile profile = await GetBrowserProfileAsync();
+            string profilePath = await GetBrowserProfilePathAsync();
 
             IReadOnlyList<string> sites =
                 await _historySuggestionProvider.GetFrequentlyVisitedSitesAsync(
-                    profile,
+                    profilePath,
                     32, // max number of suggestions to show
                     CancellationToken.None);
 
-            AddressBar.SuggestionsSource = sites;
+            if (!_isWindowClosing)
+                AddressBar.SuggestionsSource = sites;
         }
         catch { }
     }
@@ -378,13 +379,13 @@ public sealed partial class MainWindow
         try
         {
             var profileTimer = Stopwatch.StartNew();
-            CoreWebView2Profile profile = await GetBrowserProfileAsync()
+            string profilePath = await GetBrowserProfilePathAsync()
                 .WaitAsync(cancellationToken);
             TraceAutocompleteTiming(query, "profile", profileTimer.ElapsedMilliseconds);
 
             var providerTimer = Stopwatch.StartNew();
             IReadOnlyList<HistorySuggestion> results = await _historySuggestionProvider.GetSuggestionsAsync(
-                profile,
+                profilePath,
                 query,
                 12,
                 cancellationToken);

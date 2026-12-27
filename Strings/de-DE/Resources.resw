@@ -210,8 +210,8 @@
   <data name="FullWebAddress.Description" xml:space="preserve">
     <value>Die vollständige Websiteadresse in der Adressleiste anzeigen, anstatt nur die Domain</value>
   </data>
-  <data name="Color" xml:space="preserve">
-    <value>Farbe</value>
+  <data name="CustomColor" xml:space="preserve">
+    <value>Benutzerdefinierte Farbe</value>
   </data>
   <data name="LanguageSection.Text" xml:space="preserve">
     <value>Sprache</value>
@@ -911,8 +911,5 @@
   </data>
   <data name="ColorValue.Text" xml:space="preserve">
     <value>Helligkeit</value>
-  </data>
-  <data name="UseDefaultColors" xml:space="preserve">
-    <value>Standardfarben verwenden</value>
   </data>
 </root>

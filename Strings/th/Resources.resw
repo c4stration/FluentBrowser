@@ -210,8 +210,8 @@
   <data name="FullWebAddress.Description" xml:space="preserve">
     <value>แสดงที่อยู่เว็บไซต์แบบเต็มในแถบที่อยู่แทนการแสดงเฉพาะโดเมน</value>
   </data>
-  <data name="Color" xml:space="preserve">
-    <value>สี</value>
+  <data name="CustomColor" xml:space="preserve">
+    <value>สีที่กำหนดเอง</value>
   </data>
   <data name="LanguageSection.Text" xml:space="preserve">
     <value>ภาษา</value>
@@ -910,8 +910,5 @@
   </data>
   <data name="ColorValue.Text" xml:space="preserve">
     <value>ค่า</value>
-  </data>
-  <data name="UseDefaultColors" xml:space="preserve">
-    <value>ใช้สีเริ่มต้น</value>
   </data>
 </root>

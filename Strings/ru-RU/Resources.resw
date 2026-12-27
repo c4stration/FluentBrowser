@@ -210,8 +210,8 @@
   <data name="FullWebAddress.Description" xml:space="preserve">
     <value>Показывать полный адрес в адресной строке, а не только домен</value>
   </data>
-  <data name="Color" xml:space="preserve">
-    <value>Цвет</value>
+  <data name="CustomColor" xml:space="preserve">
+    <value>Пользовательский цвет</value>
   </data>
   <data name="LanguageSection.Text" xml:space="preserve">
     <value>Язык</value>
@@ -910,8 +910,5 @@
   </data>
   <data name="ColorValue.Text" xml:space="preserve">
     <value>Значение</value>
-  </data>
-  <data name="UseDefaultColors" xml:space="preserve">
-    <value>Использовать цвета по умолчанию</value>
   </data>
 </root>

@@ -73,6 +73,7 @@ public sealed class FavoriteWebsite : INotifyPropertyChanged
         }
     }
 
+#pragma warning disable MsgPack101 // The registered FavoriteWebsite formatter writes the color as hexadecimal.
     [Key(3)]
     public RGBColor FolderColor
     {
@@ -87,6 +88,7 @@ public sealed class FavoriteWebsite : INotifyPropertyChanged
         }
     }
 
+#pragma warning restore MsgPack101
     [Key(4)]
     public ObservableCollection<FavoriteWebsite> ContainedFavorites { get; set; } = [];
 
@@ -180,6 +182,7 @@ internal sealed partial class FavoriteWebsiteMessagePackFormatterFactory : Messa
             : null;
 }
 
+#pragma warning disable MsgPack104 // String encoding is part of the existing favorites wire format.
 internal sealed partial class FavoriteWebsiteMessagePackFormatter<TWriteBuffer, TReadBuffer>
     : IMessagePackFormatter<TWriteBuffer, TReadBuffer, FavoriteWebsite?>
     where TWriteBuffer : struct, IWriteBuffer
@@ -346,3 +349,4 @@ internal sealed partial class FavoriteWebsiteMessagePackFormatter<TWriteBuffer, 
         return children;
     }
 }
+#pragma warning restore MsgPack104

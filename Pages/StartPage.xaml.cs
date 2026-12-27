@@ -140,6 +140,12 @@ public sealed partial class StartPage : Page
         _backgroundLoadCancellation?.Cancel();
         _backgroundLoadCancellation?.Dispose();
         _backgroundLoadCancellation = null;
+        Localizer.Get().LanguageChanged -= OnLanguageChanged;
+
+        // The XAML tree may already be shutting down when Unloaded is raised.
+        if (App.MainWindow is MainWindow { IsWindowClosing: true })
+            return;
+
         BackgroundImage.Source = null;
 
         _isRefreshingRecentBackgrounds = true;
@@ -152,8 +158,6 @@ public sealed partial class StartPage : Page
             _isRefreshingRecentBackgrounds = false;
         }
 
-        SaveFavoritesVisibilitySetting(_showFavorites);
-        Localizer.Get().LanguageChanged -= OnLanguageChanged;
     }
 
     private void FavoritesToggleSwitch_Loaded(object sender, RoutedEventArgs e)

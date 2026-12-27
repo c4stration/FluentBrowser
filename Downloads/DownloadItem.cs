@@ -1,7 +1,9 @@
 using FluentBrowser.Shared;
+
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.Web.WebView2.Core;
+
 using System;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -10,7 +12,9 @@ using System.IO;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
+
 using Windows.Storage;
+
 using WinUI3Localizer;
 
 namespace FluentBrowser;
@@ -578,10 +582,7 @@ public sealed class DownloadItem : INotifyPropertyChanged
                 Icon = bitmap;
         }
         catch (OperationCanceledException) { }
-        catch
-        {
-            // A missing or unavailable thumbnail leaves the placeholder visible.
-        }
+        catch { }
         finally
         {
             if (ReferenceEquals(_iconLoadCancellation, cancellation))

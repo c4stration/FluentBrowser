@@ -210,8 +210,8 @@
   <data name="FullWebAddress.Description" xml:space="preserve">
     <value>ドメイン名のみを表示するのではなく、アドレスバーにウェブサイトのアドレス全体を表示します</value>
   </data>
-  <data name="Color" xml:space="preserve">
-    <value>色</value>
+  <data name="CustomColor" xml:space="preserve">
+    <value>カスタム色</value>
   </data>
   <data name="LanguageSection.Text" xml:space="preserve">
     <value>言語</value>
@@ -900,8 +900,5 @@
   </data>
   <data name="ColorValue.Text" xml:space="preserve">
     <value>明度</value>
-  </data>
-  <data name="UseDefaultColors" xml:space="preserve">
-    <value>既定の色を使用</value>
   </data>
 </root>

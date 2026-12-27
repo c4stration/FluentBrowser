@@ -6,7 +6,6 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
 
 using System;
-using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Windows.Graphics;
 
@@ -695,7 +694,7 @@ public sealed partial class MainWindow
         ShowWindow(GetWindowHandle(), 6);
 
     private void Close_Click(object sender, RoutedEventArgs e) =>
-        Close();
+        CloseBrowserWindow();
 
     [DllImport("user32.dll")]
     private static extern bool ShowWindow(nint windowHandle, int command);
