@@ -912,4 +912,7 @@
   <data name="ColorValue.Text" xml:space="preserve">
     <value>Значення</value>
   </data>
+  <data name="EditFolderTitle" xml:space="preserve">
+    <value>Редагувати папку</value>
+  </data>
 </root>

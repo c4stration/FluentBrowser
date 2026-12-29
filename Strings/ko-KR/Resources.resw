@@ -897,4 +897,7 @@
   <data name="ColorValue.Text" xml:space="preserve">
     <value>명도</value>
   </data>
+  <data name="EditFolderTitle" xml:space="preserve">
+    <value>폴더 편집</value>
+  </data>
 </root>

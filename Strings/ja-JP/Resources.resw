@@ -901,4 +901,7 @@
   <data name="ColorValue.Text" xml:space="preserve">
     <value>明度</value>
   </data>
+  <data name="EditFolderTitle" xml:space="preserve">
+    <value>フォルダーを編集</value>
+  </data>
 </root>

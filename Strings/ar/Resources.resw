@@ -912,4 +912,7 @@
   <data name="ColorValue.Text" xml:space="preserve">
     <value>القيمة</value>
   </data>
+  <data name="EditFolderTitle" xml:space="preserve">
+    <value>تعديل المجلد</value>
+  </data>
 </root>

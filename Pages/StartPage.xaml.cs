@@ -336,7 +336,6 @@ public sealed partial class StartPage : Page
 
         _settings.SelectedBackgroundPath = item.FilePath;
 
-        SetBackgroundMode(ImageMode);
         ApplyCurrentBackground();
         SaveBackgroundSettings();
     }

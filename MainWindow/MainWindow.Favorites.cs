@@ -818,7 +818,9 @@ public sealed partial class MainWindow
 
         var dialog = new ContentDialog
         {
-            Title = LocalizerExtensions.GetLocalizedString("EditFavoriteTitle"),
+            Title = favorite.IsWebsite
+                ? LocalizerExtensions.GetLocalizedString("EditFavoriteTitle")
+                : LocalizerExtensions.GetLocalizedString("EditFolderTitle"),
             Content = content,
             PrimaryButtonText = LocalizerExtensions.GetLocalizedString("SaveButton"),
             CloseButtonText = LocalizerExtensions.GetLocalizedString("Cancel"),

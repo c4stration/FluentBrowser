@@ -912,4 +912,7 @@
   <data name="ColorValue.Text" xml:space="preserve">
     <value>Helligkeit</value>
   </data>
+  <data name="EditFolderTitle" xml:space="preserve">
+    <value>Ordner bearbeiten</value>
+  </data>
 </root>

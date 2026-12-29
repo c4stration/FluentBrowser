@@ -897,4 +897,7 @@
   <data name="ColorValue.Text" xml:space="preserve">
     <value>Valoare</value>
   </data>
+  <data name="EditFolderTitle" xml:space="preserve">
+    <value>Editare folder</value>
+  </data>
 </root>

@@ -911,4 +911,7 @@
   <data name="ColorValue.Text" xml:space="preserve">
     <value>ค่า</value>
   </data>
+  <data name="EditFolderTitle" xml:space="preserve">
+    <value>แก้ไขโฟลเดอร์</value>
+  </data>
 </root>
