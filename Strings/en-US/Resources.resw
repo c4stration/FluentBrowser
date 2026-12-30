@@ -875,6 +875,7 @@
   </data>
   <data name="TabContextCloseLeft" xml:space="preserve">
     <value />
+    <comment>RTL</comment>
   </data>
   <data name="PlainPaste" xml:space="preserve">
     <value>Paste as plain text</value>
@@ -950,5 +951,8 @@
   </data>
   <data name="MaxWidthDescription.Text" xml:space="preserve">
     <value>Set to -1 to remove the maximum width limit</value>
+  </data>
+  <data name="TabContextCloseForce.Text" xml:space="preserve">
+    <value>Force close</value>
   </data>
 </root>

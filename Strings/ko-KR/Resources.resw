@@ -921,4 +921,7 @@
   <data name="MaxWidthDescription.Text" xml:space="preserve">
     <value>-1로 설정하면 최대 너비 제한이 해제됩니다</value>
   </data>
+  <data name="TabContextCloseForce.Text" xml:space="preserve">
+    <value>강제 종료</value>
+  </data>
 </root>

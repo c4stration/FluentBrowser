@@ -934,4 +934,7 @@
   <data name="MaxWidthDescription.Text" xml:space="preserve">
     <value>Set to -1 to remove the maximum width limit</value>
   </data>
+  <data name="TabContextCloseForce.Text" xml:space="preserve">
+    <value>Force close</value>
+  </data>
 </root>

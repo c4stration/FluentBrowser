@@ -264,6 +264,11 @@
                                 x:Name="TabContextCloseRightMenuItem"
                                 Click="TabContextMenu_Click"
                                 Tag="closeRight" />
+                            
+                            <MenuFlyoutItem
+                                l:Uids.Uid="TabContextCloseForce"
+                                Click="TabContextMenu_Click"
+                                Tag="closeForce" />
                         </SplitMenuFlyoutItem>
                     </MenuFlyout>
                     

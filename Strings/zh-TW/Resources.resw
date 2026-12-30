@@ -921,4 +921,7 @@
   <data name="MaxWidthDescription.Text" xml:space="preserve">
     <value>設為 -1 以取消最大寬度限制</value>
   </data>
+  <data name="TabContextCloseForce.Text" xml:space="preserve">
+    <value>強制關閉</value>
+  </data>
 </root>

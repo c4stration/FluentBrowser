@@ -936,4 +936,7 @@
   <data name="MaxWidthDescription.Text" xml:space="preserve">
     <value>Установіть значення −1, щоб зняти обмеження максимальної ширини</value>
   </data>
+  <data name="TabContextCloseForce.Text" xml:space="preserve">
+    <value>Примусове закриття</value>
+  </data>
 </root>

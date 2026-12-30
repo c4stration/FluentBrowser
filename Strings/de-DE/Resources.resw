@@ -936,4 +936,7 @@
   <data name="MaxWidthDescription.Text" xml:space="preserve">
     <value>Auf -1 setzen, um die Höchstbreite aufzuheben</value>
   </data>
+  <data name="TabContextCloseForce.Text" xml:space="preserve">
+    <value>Schließen erzwingen</value>
+  </data>
 </root>

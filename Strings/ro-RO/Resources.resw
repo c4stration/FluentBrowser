@@ -921,4 +921,7 @@
   <data name="MaxWidthDescription.Text" xml:space="preserve">
     <value>Setați la -1 pentru a elimina limita lățimii maxime</value>
   </data>
+  <data name="TabContextCloseForce.Text" xml:space="preserve">
+    <value>Închidere forțată</value>
+  </data>
 </root>

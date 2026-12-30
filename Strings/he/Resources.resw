@@ -938,4 +938,7 @@
   <data name="MaxWidthDescription.Text" xml:space="preserve">
     <value>הגדר ל־‎-1 כדי להסיר את מגבלת הרוחב המרבי</value>
   </data>
+  <data name="TabContextCloseForce.Text" xml:space="preserve">
+    <value>סגירה כפויה</value>
+  </data>
 </root>

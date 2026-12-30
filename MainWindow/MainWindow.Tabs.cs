@@ -312,7 +312,8 @@ public sealed partial class MainWindow
                 }
             }
 
-            FinalizeCloseTab(tab, browserTab, snapshot);
+            if (!browserTab.IsClosed)
+                FinalizeCloseTab(tab, browserTab, snapshot);
         }
         catch (Exception ex)
         {
@@ -1425,6 +1426,9 @@ public sealed partial class MainWindow
 
             case "close":
                 CloseTab(tab);
+                break;
+            case "closeForce":
+                FinalizeCloseTab(tab, _browserTabs[tab], null);
                 break;
 
             case "closeOther":
