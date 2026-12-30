@@ -304,7 +304,7 @@
                     <Button
                         x:Name="DiscardToolbarButton"
                         HorizontalAlignment="Stretch"
-                        l:Uids.Uid="DiscardButton"
+                        l:Uids.Uid="DiscardToolbarChangesButton"
                         Click="DiscardToolbarCustomize_Click" />
                 </StackPanel>
             </TeachingTip>

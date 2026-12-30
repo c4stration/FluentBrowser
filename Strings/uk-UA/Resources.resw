@@ -565,8 +565,8 @@
   <data name="SaveButton.Content" xml:space="preserve">
     <value>Зберегти</value>
   </data>
-  <data name="DiscardButton.Content" xml:space="preserve">
-    <value>Скасувати</value>
+  <data name="DiscardToolbarChangesButton.Content" xml:space="preserve">
+    <value>Відкинути</value>
   </data>
   <data name="Unpin" xml:space="preserve">
     <value>Відкріпити</value>
@@ -938,5 +938,8 @@
   </data>
   <data name="TabContextCloseForce.Text" xml:space="preserve">
     <value>Примусове закриття</value>
+  </data>
+  <data name="DiscardDownload" xml:space="preserve">
+    <value>Відхилити</value>
   </data>
 </root>

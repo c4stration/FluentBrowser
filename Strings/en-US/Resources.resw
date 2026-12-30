@@ -571,7 +571,7 @@
   <data name="SaveButton.Content" xml:space="preserve">
     <value>Save</value>
   </data>
-  <data name="DiscardButton.Content" xml:space="preserve">
+  <data name="DiscardToolbarChangesButton.Content" xml:space="preserve">
     <value>Discard</value>
   </data>
   <data name="Unpin" xml:space="preserve">
@@ -954,5 +954,8 @@
   </data>
   <data name="TabContextCloseForce.Text" xml:space="preserve">
     <value>Force close</value>
+  </data>
+  <data name="DiscardDownload" xml:space="preserve">
+    <value>Discard</value>
   </data>
 </root>

@@ -556,7 +556,7 @@
   <data name="SaveButton.Content" xml:space="preserve">
     <value>保存</value>
   </data>
-  <data name="DiscardButton.Content" xml:space="preserve">
+  <data name="DiscardToolbarChangesButton.Content" xml:space="preserve">
     <value>放弃</value>
   </data>
   <data name="Unpin" xml:space="preserve">
@@ -830,7 +830,7 @@
     <value>{0}想要使用你的摄像头</value>
   </data>
   <data name="LocationRequestTitle" xml:space="preserve">
-    <value>允许访问信息位置吗？</value>
+    <value>允许访问位置吗？</value>
   </data>
   <data name="LocationRequestMessage" xml:space="preserve">
     <value>{0}想要访问你的位置</value>
@@ -927,5 +927,8 @@
   </data>
   <data name="TabContextCloseForce.Text" xml:space="preserve">
     <value>强制关闭</value>
+  </data>
+  <data name="DiscardDownload" xml:space="preserve">
+    <value>舍弃</value>
   </data>
 </root>

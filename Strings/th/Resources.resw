@@ -566,7 +566,7 @@
   <data name="SaveButton.Content" xml:space="preserve">
     <value>บันทึก</value>
   </data>
-  <data name="DiscardButton.Content" xml:space="preserve">
+  <data name="DiscardToolbarChangesButton.Content" xml:space="preserve">
     <value>ละทิ้ง</value>
   </data>
   <data name="Unpin" xml:space="preserve">
@@ -937,5 +937,8 @@
   </data>
   <data name="TabContextCloseForce.Text" xml:space="preserve">
     <value>บังคับปิด</value>
+  </data>
+  <data name="DiscardDownload" xml:space="preserve">
+    <value>ทิ้ง</value>
   </data>
 </root>

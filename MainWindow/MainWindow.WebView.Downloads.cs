@@ -74,7 +74,7 @@ public sealed partial class MainWindow
                     },
 
                     PrimaryButtonText = LocalizerExtensions.GetLocalizedString("Keep"),
-                    CloseButtonText = LocalizerExtensions.GetLocalizedString("DiscardButton"),
+                    CloseButtonText = LocalizerExtensions.GetLocalizedString("DiscardDownload"),
 
                     DefaultButton = ContentDialogButton.Primary,
 

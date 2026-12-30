@@ -556,8 +556,8 @@
   <data name="SaveButton.Content" xml:space="preserve">
     <value>保存</value>
   </data>
-  <data name="DiscardButton.Content" xml:space="preserve">
-    <value>破棄</value>
+  <data name="DiscardToolbarChangesButton.Content" xml:space="preserve">
+    <value>変更を破棄</value>
   </data>
   <data name="Unpin" xml:space="preserve">
     <value>固定を解除</value>
@@ -692,7 +692,7 @@
     <value>バージョン {0}</value>
   </data>
   <data name="FontType_Math.Header" xml:space="preserve">
-    <value>数学</value>
+    <value>数式用</value>
   </data>
   <data name="HelloText.Text" xml:space="preserve">
     <value>やっほー！</value>
@@ -731,7 +731,7 @@
     <value>{0, plural, other {あと # 時間}}</value>
   </data>
   <data name="RiskyDownloadTitle" xml:space="preserve">
-    <value>リスクのある可能性があるダウンロード</value>
+    <value>危険性のあるダウンロード</value>
   </data>
   <data name="RiskyDownloadDescription" xml:space="preserve">
     <value>WebView2 はファイルの種類を理由に {0}（{1}）に警告を表示しました。提供元を信頼でき、このダウンロードを予期していた場合にのみ、ファイルを保持してください。</value>
@@ -806,7 +806,7 @@
     <value>検索候補</value>
   </data>
   <data name="NotificationRequestMessage" xml:space="preserve">
-    <value>{0} は通知の送信を希望しています</value>
+    <value>{0} が通知の送信を希望しています</value>
   </data>
   <data name="NotificationRequestTitle" xml:space="preserve">
     <value>通知を許可しますか？</value>
@@ -878,7 +878,7 @@
     <value>変更内容が保存されない可能性があります。</value>
   </data>
   <data name="Leave" xml:space="preserve">
-    <value>移動</value>
+    <value>離れる</value>
   </data>
   <data name="MF_ItemsFormat" xml:space="preserve">
     <value>{0} 項目</value>
@@ -927,5 +927,8 @@
   </data>
   <data name="TabContextCloseForce.Text" xml:space="preserve">
     <value>強制終了</value>
+  </data>
+  <data name="DiscardDownload" xml:space="preserve">
+    <value>破棄</value>
   </data>
 </root>

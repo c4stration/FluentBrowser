@@ -566,8 +566,8 @@
   <data name="SaveButton.Content" xml:space="preserve">
     <value>שמור</value>
   </data>
-  <data name="DiscardButton.Content" xml:space="preserve">
-    <value>בטל</value>
+  <data name="DiscardToolbarChangesButton.Content" xml:space="preserve">
+    <value>בטל שינויים</value>
   </data>
   <data name="Unpin" xml:space="preserve">
     <value>ביטול ההצמדה</value>
@@ -940,5 +940,8 @@
   </data>
   <data name="TabContextCloseForce.Text" xml:space="preserve">
     <value>סגירה כפויה</value>
+  </data>
+  <data name="DiscardDownload" xml:space="preserve">
+    <value>דחה</value>
   </data>
 </root>
