@@ -1140,7 +1140,7 @@
                                                                             <FontIcon
                                                                                 Name="FilePlaceholder"
                                                                                 Glyph="&#xE7C3;"
-                                                                                Visibility="{Binding Icon, Converter={StaticResource ValueToVisibilityConverter}, ConverterParameter=Invert}" />
+                                                                                Visibility="{Binding Icon, Converter={StaticResource ValueToVisibilityConverter}, ConverterParameter=invert}" />
 
                                                                             <StackPanel
                                                                                 Grid.Column="1"
