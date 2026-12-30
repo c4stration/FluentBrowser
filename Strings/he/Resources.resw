@@ -917,4 +917,25 @@
   <data name="EditFolderTitle" xml:space="preserve">
     <value>עריכת תיקייה</value>
   </data>
+  <data name="AddWebsiteTitle" xml:space="preserve">
+    <value>הוספת אתר</value>
+  </data>
+  <data name="EnterURLPlaceholderText" xml:space="preserve">
+    <value>הקלד כתובת אתר...</value>
+  </data>
+  <data name="InvalidURL" xml:space="preserve">
+    <value>כתובת URL לא חוקית!</value>
+  </data>
+  <data name="InvalidURLDescription" xml:space="preserve">
+    <value>נא להזין כתובת URL תקינה.</value>
+  </data>
+  <data name="MinWidth.Text" xml:space="preserve">
+    <value>רוחב מינימלי</value>
+  </data>
+  <data name="MaxWidth.Text" xml:space="preserve">
+    <value>רוחב מרבי</value>
+  </data>
+  <data name="MaxWidthDescription.Text" xml:space="preserve">
+    <value>הגדר ל־‎-1 כדי להסיר את מגבלת הרוחב המרבי</value>
+  </data>
 </root>

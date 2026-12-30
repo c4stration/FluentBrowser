@@ -900,4 +900,25 @@
   <data name="EditFolderTitle" xml:space="preserve">
     <value>編輯資料夾</value>
   </data>
+  <data name="AddWebsiteTitle" xml:space="preserve">
+    <value>新增網站</value>
+  </data>
+  <data name="EnterURLPlaceholderText" xml:space="preserve">
+    <value>輸入網站地址...</value>
+  </data>
+  <data name="InvalidURL" xml:space="preserve">
+    <value>URL 無效！</value>
+  </data>
+  <data name="InvalidURLDescription" xml:space="preserve">
+    <value>請輸入有效的 URL。</value>
+  </data>
+  <data name="MinWidth.Text" xml:space="preserve">
+    <value>最小寬度</value>
+  </data>
+  <data name="MaxWidth.Text" xml:space="preserve">
+    <value>最大寬度</value>
+  </data>
+  <data name="MaxWidthDescription.Text" xml:space="preserve">
+    <value>設為 -1 以取消最大寬度限制</value>
+  </data>
 </root>

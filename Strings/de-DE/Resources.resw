@@ -915,4 +915,25 @@
   <data name="EditFolderTitle" xml:space="preserve">
     <value>Ordner bearbeiten</value>
   </data>
+  <data name="AddWebsiteTitle" xml:space="preserve">
+    <value>Website hinzufügen</value>
+  </data>
+  <data name="EnterURLPlaceholderText" xml:space="preserve">
+    <value>Websiteadresse eingeben...</value>
+  </data>
+  <data name="InvalidURL" xml:space="preserve">
+    <value>Ungültige URL!</value>
+  </data>
+  <data name="InvalidURLDescription" xml:space="preserve">
+    <value>Bitte geben Sie eine gültige URL ein.</value>
+  </data>
+  <data name="MinWidth.Text" xml:space="preserve">
+    <value>Mindestbreite</value>
+  </data>
+  <data name="MaxWidth.Text" xml:space="preserve">
+    <value>Höchstbreite</value>
+  </data>
+  <data name="MaxWidthDescription.Text" xml:space="preserve">
+    <value>Auf -1 setzen, um die Höchstbreite aufzuheben</value>
+  </data>
 </root>

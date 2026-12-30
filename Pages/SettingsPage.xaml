@@ -309,38 +309,71 @@
                         Margin="0,29,0,8"
                         l:Uids.Uid="TabsSection"
                         Style="{ThemeResource BodyStrongTextBlockStyle}" />
-                    <controls:SettingsCard l:Uids.Uid="TabWidth">
-                        <controls:SettingsCard.HeaderIcon>
+                    <my:SettingsControl x:Name="TabWidth" l:Uids.Uid="TabWidth">
+                        <my:SettingsControl.HeaderIcon>
                             <FontIcon Glyph="&#xE799;" />
-                        </controls:SettingsCard.HeaderIcon>
+                        </my:SettingsControl.HeaderIcon>
                         <ComboBox x:Name="TabWidthComboBox" SelectionChanged="TabWidthComboBox_SelectionChanged">
                             <ComboBoxItem l:Uids.Uid="EqualTabWidth" />
                             <ComboBoxItem l:Uids.Uid="TitleTabWidth" />
                             <ComboBoxItem l:Uids.Uid="CompactTabWidth" />
                         </ComboBox>
-                    </controls:SettingsCard>
+
+                        <my:SettingsControl.Items>
+                            <controls:SettingsCard MinHeight="0" BorderThickness="0">
+                                <controls:SettingsCard.Header>
+                                    <TextBlock Margin="41,0,0,0" l:Uids.Uid="MinWidth" />
+                                </controls:SettingsCard.Header>
+                                <NumberBox
+                                    x:Name="TitleTabMinWidthBox"
+                                    ValueChanged="TitleTabWidthBox_ValueChanged"
+                                    Margin="0,0,28,0"
+                                    Minimum="0"
+                                    PlaceholderText="100"
+                                    SpinButtonPlacementMode="Inline" />
+                            </controls:SettingsCard>
+                            <controls:SettingsCard
+                                MinHeight="0"
+                                BorderThickness="0,1,0,0"
+                                CornerRadius="0">
+                                <controls:SettingsCard.Header>
+                                    <TextBlock Margin="41,0,0,0" l:Uids.Uid="MaxWidth" />
+                                </controls:SettingsCard.Header>
+                                <controls:SettingsCard.Description>
+                                    <TextBlock Margin="41,0,0,0" l:Uids.Uid="MaxWidthDescription" />
+                                </controls:SettingsCard.Description>
+                                <NumberBox
+                                    x:Name="TitleTabMaxWidthBox"
+                                    ValueChanged="TitleTabWidthBox_ValueChanged"
+                                    Margin="0,0,28,0"
+                                    Minimum="-1"
+                                    PlaceholderText="240"
+                                    SpinButtonPlacementMode="Inline" />
+                            </controls:SettingsCard>
+                        </my:SettingsControl.Items>
+                    </my:SettingsControl>
                     <controls:SettingsCard l:Uids.Uid="NewTabPosition">
                         <ComboBox x:Name="NewTabPositionComboBox" SelectionChanged="NewTabPositionComboBox_SelectionChanged">
                             <ComboBoxItem l:Uids.Uid="AfterLastTab" />
                             <ComboBoxItem l:Uids.Uid="AfterCurrentTab" />
                         </ComboBox>
                     </controls:SettingsCard>
-                    <controls:SettingsExpander l:Uids.Uid="StartupBehavior">
-                        <controls:SettingsExpander.HeaderIcon>
+                    <my:SettingsControl x:Name="StartupBehavior" l:Uids.Uid="StartupBehavior">
+                        <my:SettingsControl.HeaderIcon>
                             <FontIcon Glyph="&#xE7E8;" />
-                        </controls:SettingsExpander.HeaderIcon>
+                        </my:SettingsControl.HeaderIcon>
                         <ComboBox x:Name="StartupBehaviorComboBox" SelectionChanged="StartupBehaviorComboBox_SelectionChanged">
                             <ComboBoxItem l:Uids.Uid="ContinueSession" />
                             <ComboBoxItem l:Uids.Uid="OpenNewTab" />
                             <ComboBoxItem l:Uids.Uid="CustomSites" />
                         </ComboBox>
-                        <controls:SettingsExpander.Items>
+                        <my:SettingsControl.Items>
                             <controls:SettingsCard
                                 x:Name="CustomSitesCard"
                                 HorizontalContentAlignment="Stretch"
-                                ContentAlignment="Vertical"
-                                IsEnabled="False">
-                                <StackPanel Spacing="16">
+                                BorderThickness="0"
+                                ContentAlignment="Vertical">
+                                <StackPanel Margin="0,-16,0,0" Spacing="16">
                                     <ListView
                                         x:Name="CustomSitesListView"
                                         MaxHeight="320"
@@ -355,10 +388,8 @@
                                                     <controls:SettingsCard
                                                         BorderThickness="0"
                                                         Description="{Binding Description}"
-                                                        Header="{Binding Header}">
-                                                        <controls:SettingsCard.HeaderIcon>
-                                                            <FontIcon Glyph="&#xE774;" />
-                                                        </controls:SettingsCard.HeaderIcon>
+                                                        Header="{Binding Header}"
+                                                        HeaderIcon="{Binding Icon}">
                                                         <StackPanel Orientation="Horizontal" Spacing="8">
                                                             <Button
                                                                 Click="RemoveCustomSiteButton_Click"
@@ -383,8 +414,8 @@
                                         Style="{ThemeResource AccentButtonStyle}" />
                                 </StackPanel>
                             </controls:SettingsCard>
-                        </controls:SettingsExpander.Items>
-                    </controls:SettingsExpander>
+                        </my:SettingsControl.Items>
+                    </my:SettingsControl>
                     <TextBlock
                         Margin="0,29,0,8"
                         l:Uids.Uid="AddressBarSection"

@@ -900,4 +900,25 @@
   <data name="EditFolderTitle" xml:space="preserve">
     <value>폴더 편집</value>
   </data>
+  <data name="AddWebsiteTitle" xml:space="preserve">
+    <value>웹사이트 추가</value>
+  </data>
+  <data name="EnterURLPlaceholderText" xml:space="preserve">
+    <value>웹사이트 주소 입력...</value>
+  </data>
+  <data name="InvalidURL" xml:space="preserve">
+    <value>잘못된 URL입니다!</value>
+  </data>
+  <data name="InvalidURLDescription" xml:space="preserve">
+    <value>올바른 URL을 입력하세요.</value>
+  </data>
+  <data name="MinWidth.Text" xml:space="preserve">
+    <value>최소 너비</value>
+  </data>
+  <data name="MaxWidth.Text" xml:space="preserve">
+    <value>최대 너비</value>
+  </data>
+  <data name="MaxWidthDescription.Text" xml:space="preserve">
+    <value>-1로 설정하면 최대 너비 제한이 해제됩니다</value>
+  </data>
 </root>

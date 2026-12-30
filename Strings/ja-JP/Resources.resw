@@ -904,4 +904,25 @@
   <data name="EditFolderTitle" xml:space="preserve">
     <value>フォルダーを編集</value>
   </data>
+  <data name="AddWebsiteTitle" xml:space="preserve">
+    <value>ウェブサイトの追加</value>
+  </data>
+  <data name="EnterURLPlaceholderText" xml:space="preserve">
+    <value>ウェブサイトのアドレスを入力...</value>
+  </data>
+  <data name="InvalidURL" xml:space="preserve">
+    <value>無効な URL です！</value>
+  </data>
+  <data name="InvalidURLDescription" xml:space="preserve">
+    <value>有効な URL を入力してください。</value>
+  </data>
+  <data name="MinWidth.Text" xml:space="preserve">
+    <value>最小幅</value>
+  </data>
+  <data name="MaxWidth.Text" xml:space="preserve">
+    <value>最大幅</value>
+  </data>
+  <data name="MaxWidthDescription.Text" xml:space="preserve">
+    <value>-1 に設定すると、最大幅の制限が解除されます</value>
+  </data>
 </root>

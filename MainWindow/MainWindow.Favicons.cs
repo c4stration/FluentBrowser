@@ -345,6 +345,33 @@ public sealed partial class MainWindow
             $"{Convert.ToHexString(hash)}.png");
     }
 
+    public async Task<BitmapImage?> GetCachedPageFaviconAsync(Uri target)
+    {
+        if (string.IsNullOrEmpty(target.Host))
+            return null;
+
+        try
+        {
+            await EnsureFaviconIndexLoadedAsync();
+            string host = GetFaviconHost(target);
+            if (!_faviconUrisByHost.TryGetValue(host, out string? faviconUri))
+                return null;
+
+            if (TryGetCachedFavicon(faviconUri, out var cached) && cached is not null)
+                return cached;
+
+            BitmapImage? bitmap = await LoadFaviconFromDiskAsync(faviconUri);
+            if (bitmap is not null)
+                CacheFavicon(faviconUri, bitmap);
+            return bitmap;
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Failed to load cached favicon: {ex}");
+            return null;
+        }
+    }
+
     private async Task<BitmapImage?> GetFavoriteFavicon32Async(Uri target)
     {
         if (target.Scheme != Uri.UriSchemeHttp &&

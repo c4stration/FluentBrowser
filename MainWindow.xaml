@@ -266,9 +266,11 @@
                                 Tag="closeRight" />
                         </SplitMenuFlyoutItem>
                     </MenuFlyout>
-
+                    
                     <Style TargetType="TabViewItem">
                         <Setter Property="ContextFlyout" Value="{StaticResource TabContextMenu}" />
+                        <Setter Property="MinWidth" Value="100" />
+                        <Setter Property="MaxWidth" Value="1000" />
                     </Style>
                 </TabView.Resources>
 
@@ -278,7 +280,6 @@
                         MinWidth="100"
                         IsHitTestVisible="False" />
                 </TabView.TabStripFooter>
-
             </TabView>
 
             <TeachingTip

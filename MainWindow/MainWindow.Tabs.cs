@@ -869,6 +869,7 @@ public sealed partial class MainWindow
         bool autoSelect,
         bool forceAfterCurrent = false)
     {
+        ApplyTitleTabWidthLimits(tab);
         string position =
             ApplicationData.Current.LocalSettings.Values["NewTabPosition"] as string
             ?? "AfterCurrent";
@@ -900,6 +901,7 @@ public sealed partial class MainWindow
         bool autoSelect,
         int index)
     {
+        ApplyTitleTabWidthLimits(tab);
         index = Math.Clamp(index, 0, MainTabView.TabItems.Count);
 
         MainTabView.TabItems.Insert(index, tab);

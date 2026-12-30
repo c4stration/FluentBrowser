@@ -28,8 +28,31 @@ using WinUI3Localizer;
 
 namespace FluentBrowser.Pages;
 
-public sealed class CustomSiteItem
+public sealed class CustomSiteItem : System.ComponentModel.INotifyPropertyChanged
 {
+    private IconElement _icon = new FontIcon { Glyph = "\uE774" };
+
+    public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+
+    public IconElement Icon
+    {
+        get => _icon;
+        private set
+        {
+            _icon = value;
+            PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(Icon)));
+        }
+    }
+
+    public async Task LoadCachedIconAsync()
+    {
+        if (App.MainWindow is MainWindow window &&
+            Uri.TryCreate(Url, UriKind.Absolute, out Uri? uri) &&
+            await window.GetCachedPageFaviconAsync(uri) is { } bitmap)
+        {
+            Icon = new ImageIcon { Source = bitmap };
+        }
+    }
     public string Url { get; set; } = string.Empty;
     public string Header { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
@@ -548,6 +571,22 @@ public sealed partial class SettingsPage : Page, IDisposable
             "Compact" => 2,
             _ => 0
         };
+
+        TitleTabMinWidthBox.Value = _settings.Values["TitleTabMinWidth"] is double min ? min : 100;
+        TitleTabMaxWidthBox.Value = _settings.Values["TitleTabMaxWidth"] is double max ? max : 240;
+        TabWidth.IsExpander = TabWidthComboBox.SelectedIndex == 1;
+    }
+
+    private void TitleTabWidthBox_ValueChanged(NumberBox sender, NumberBoxValueChangedEventArgs args)
+    {
+        if (_loadingSettings || !double.IsFinite(args.NewValue))
+            return;
+
+        string key = ReferenceEquals(sender, TitleTabMinWidthBox) ? "TitleTabMinWidth" : "TitleTabMaxWidth";
+        _settings.Values[key] = args.NewValue;
+
+        if (App.MainWindow is MainWindow window)
+            window.ApplyTitleTabWidthLimits();
     }
 
     private void LoadAddressBarAlignment()
@@ -878,6 +917,8 @@ public sealed partial class SettingsPage : Page, IDisposable
             2 => "Compact",
             _ => "Equal"
         };
+
+        TabWidth.IsExpander = TabWidthComboBox.SelectedIndex == 1;
 
         _settings.Values["TabWidth"] = width;
 
@@ -2109,8 +2150,6 @@ public sealed partial class SettingsPage : Page, IDisposable
         object sender,
         SelectionChangedEventArgs e)
     {
-        UpdateCustomSitesCardEnabled();
-
         if (_loadingSettings ||
             StartupBehaviorComboBox.SelectedIndex < 0)
         {
@@ -2125,6 +2164,8 @@ public sealed partial class SettingsPage : Page, IDisposable
                 2 => "CustomSites",
                 _ => "ContinueSession"
             };
+
+        StartupBehavior.IsExpander = StartupBehaviorComboBox.SelectedIndex == 2;
 
         _settings.Values["StartupBehavior"] = behavior;
     }
@@ -2144,15 +2185,7 @@ public sealed partial class SettingsPage : Page, IDisposable
                 _ => 0
             };
 
-        UpdateCustomSitesCardEnabled();
-    }
-
-    private void UpdateCustomSitesCardEnabled()
-    {
-        bool isCustomSites =
-            StartupBehaviorComboBox.SelectedIndex == 2;
-
-        CustomSitesCard.IsEnabled = isCustomSites;
+        StartupBehavior.IsExpander = StartupBehaviorComboBox.SelectedIndex == 2;
     }
 
     private void LoadCustomSites()
@@ -2196,12 +2229,14 @@ public sealed partial class SettingsPage : Page, IDisposable
             description = uri.AbsoluteUri;
         }
 
-        return new CustomSiteItem
+        var item = new CustomSiteItem
         {
             Url = url,
             Header = header,
             Description = description
         };
+        _ = item.LoadCachedIconAsync();
+        return item;
     }
 
     private async void AddCustomSiteButton_Click(
@@ -2214,16 +2249,17 @@ public sealed partial class SettingsPage : Page, IDisposable
         {
             var urlBox = new TextBox
             {
-                PlaceholderText = "https://example.com",
+                PlaceholderText = LocalizerExtensions.GetLocalizedString("EnterURLPlaceholderText"),
+                Header = "URL",
                 Width = 360
             };
 
             var dialog = new ContentDialog
             {
-                Title = "Add site",
+                Title = LocalizerExtensions.GetLocalizedString("AddWebsiteTitle"),
                 Content = urlBox,
-                PrimaryButtonText = "Add",
-                CloseButtonText = "Cancel",
+                PrimaryButtonText = LocalizerExtensions.GetLocalizedString("Add.Content"),
+                CloseButtonText = LocalizerExtensions.GetLocalizedString("Cancel"),
                 DefaultButton = ContentDialogButton.Primary,
                 XamlRoot = XamlRoot,
 
@@ -2239,17 +2275,15 @@ public sealed partial class SettingsPage : Page, IDisposable
             if (string.IsNullOrWhiteSpace(input))
                 return;
 
-            if (!input.Contains("://", StringComparison.Ordinal))
+            if (!System.Text.RegularExpressions.Regex.IsMatch(input, @"^[A-Za-z][A-Za-z0-9+.-]*:"))
                 input = "https://" + input;
 
-            if (!Uri.TryCreate(input, UriKind.Absolute, out Uri? uri) ||
-                (uri.Scheme != Uri.UriSchemeHttp &&
-                 uri.Scheme != Uri.UriSchemeHttps))
+            if (!Uri.TryCreate(input, UriKind.Absolute, out Uri? uri))
             {
                 var errorDialog = new ContentDialog
                 {
-                    Title = "Invalid URL",
-                    Content = "Please enter a valid URL.",
+                    Title = LocalizerExtensions.GetLocalizedString("InvalidURL"),
+                    Content = LocalizerExtensions.GetLocalizedString("InvalidURLDescription"),
                     CloseButtonText = "OK",
                     XamlRoot = XamlRoot,
 

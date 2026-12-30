@@ -915,4 +915,25 @@
   <data name="EditFolderTitle" xml:space="preserve">
     <value>تعديل المجلد</value>
   </data>
+  <data name="AddWebsiteTitle" xml:space="preserve">
+    <value>إضافة موقع ويب</value>
+  </data>
+  <data name="EnterURLPlaceholderText" xml:space="preserve">
+    <value>أدخل عنوان موقع ويب...</value>
+  </data>
+  <data name="InvalidURL" xml:space="preserve">
+    <value>عنوان URL غير صالح!</value>
+  </data>
+  <data name="InvalidURLDescription" xml:space="preserve">
+    <value>يُرجى إدخال عنوان URL صالح.</value>
+  </data>
+  <data name="MinWidth.Text" xml:space="preserve">
+    <value>الحد الأدنى للعرض</value>
+  </data>
+  <data name="MaxWidth.Text" xml:space="preserve">
+    <value>الحد الأقصى للعرض</value>
+  </data>
+  <data name="MaxWidthDescription.Text" xml:space="preserve">
+    <value>عيّن القيمة إلى -1 لإزالة الحد الأقصى للعرض</value>
+  </data>
 </root>

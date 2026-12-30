@@ -59,9 +59,7 @@ public sealed partial class MainWindow
                     !Uri.TryCreate(
                         url,
                         UriKind.Absolute,
-                        out Uri? uri) ||
-                    (uri.Scheme != Uri.UriSchemeHttp &&
-                     uri.Scheme != Uri.UriSchemeHttps))
+                        out Uri? uri))
                 {
                     continue;
                 }
@@ -211,9 +209,7 @@ public sealed partial class MainWindow
                     !Uri.TryCreate(
                         url,
                         UriKind.Absolute,
-                        out Uri? uri) ||
-                    (uri.Scheme != Uri.UriSchemeHttp &&
-                     uri.Scheme != Uri.UriSchemeHttps))
+                        out Uri? uri))
                 {
                     continue;
                 }

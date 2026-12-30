@@ -930,4 +930,25 @@
   <data name="EditFolderTitle" xml:space="preserve">
     <value>Edit folder</value>
   </data>
+  <data name="AddWebsiteTitle" xml:space="preserve">
+    <value>Add website</value>
+  </data>
+  <data name="EnterURLPlaceholderText" xml:space="preserve">
+    <value>Type in a website address...</value>
+  </data>
+  <data name="InvalidURL" xml:space="preserve">
+    <value>Invalid URL!</value>
+  </data>
+  <data name="InvalidURLDescription" xml:space="preserve">
+    <value>Please enter a valid URL.</value>
+  </data>
+  <data name="MinWidth.Text" xml:space="preserve">
+    <value>Minimum width</value>
+  </data>
+  <data name="MaxWidth.Text" xml:space="preserve">
+    <value>Maximum width</value>
+  </data>
+  <data name="MaxWidthDescription.Text" xml:space="preserve">
+    <value>Set to -1 to remove the maximum width limit</value>
+  </data>
 </root>

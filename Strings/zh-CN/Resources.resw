@@ -904,4 +904,25 @@
   <data name="EditFolderTitle" xml:space="preserve">
     <value>编辑文件夹</value>
   </data>
+  <data name="AddWebsiteTitle" xml:space="preserve">
+    <value>添加网站</value>
+  </data>
+  <data name="EnterURLPlaceholderText" xml:space="preserve">
+    <value>输入网站地址...</value>
+  </data>
+  <data name="InvalidURL" xml:space="preserve">
+    <value>URL 无效！</value>
+  </data>
+  <data name="InvalidURLDescription" xml:space="preserve">
+    <value>请输入有效的 URL。</value>
+  </data>
+  <data name="MinWidth.Text" xml:space="preserve">
+    <value>最小宽度</value>
+  </data>
+  <data name="MaxWidth.Text" xml:space="preserve">
+    <value>最大宽度</value>
+  </data>
+  <data name="MaxWidthDescription.Text" xml:space="preserve">
+    <value>设置为 -1 以取消最大宽度限制</value>
+  </data>
 </root>

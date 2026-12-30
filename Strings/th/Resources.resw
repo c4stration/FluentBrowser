@@ -914,4 +914,25 @@
   <data name="EditFolderTitle" xml:space="preserve">
     <value>แก้ไขโฟลเดอร์</value>
   </data>
+  <data name="AddWebsiteTitle" xml:space="preserve">
+    <value>เพิ่มเว็บไซต์</value>
+  </data>
+  <data name="EnterURLPlaceholderText" xml:space="preserve">
+    <value>พิมพ์ที่อยู่เว็บไซต์...</value>
+  </data>
+  <data name="InvalidURL" xml:space="preserve">
+    <value>URL ไม่ถูกต้อง!</value>
+  </data>
+  <data name="InvalidURLDescription" xml:space="preserve">
+    <value>โปรดป้อน URL ที่ถูกต้อง</value>
+  </data>
+  <data name="MinWidth.Text" xml:space="preserve">
+    <value>ความกว้างขั้นต่ำ</value>
+  </data>
+  <data name="MaxWidth.Text" xml:space="preserve">
+    <value>ความกว้างสูงสุด</value>
+  </data>
+  <data name="MaxWidthDescription.Text" xml:space="preserve">
+    <value>ตั้งค่าเป็น -1 เพื่อลบขีดจำกัดความกว้างสูงสุด</value>
+  </data>
 </root>

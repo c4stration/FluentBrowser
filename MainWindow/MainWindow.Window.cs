@@ -1,4 +1,4 @@
-﻿using Microsoft.UI.Composition.SystemBackdrops;
+using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -6,6 +6,7 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
 
 using System;
+using System.Linq;
 using System.Runtime.InteropServices;
 using Windows.Graphics;
 
@@ -188,7 +189,31 @@ public sealed partial class MainWindow
             _ => TabViewWidthMode.Equal
         };
 
+        ApplyTitleTabWidthLimits();
         UpdateTabTitles();
+    }
+
+    public void ApplyTitleTabWidthLimits()
+    {
+        foreach (TabViewItem tab in MainTabView.TabItems.OfType<TabViewItem>())
+            ApplyTitleTabWidthLimits(tab);
+    }
+
+    private void ApplyTitleTabWidthLimits(TabViewItem tab)
+    {
+        bool titleMode = (_settings.Values["TabWidth"] as string) == "Title";
+        if (!titleMode)
+        {
+            tab.ClearValue(FrameworkElement.MinWidthProperty);
+            tab.ClearValue(FrameworkElement.MaxWidthProperty);
+            return;
+        }
+
+        double min = _settings.Values["TitleTabMinWidth"] is double savedMin ? Math.Max(0, savedMin) : 100;
+        double max = _settings.Values["TitleTabMaxWidth"] is double savedMax ? savedMax : 240;
+        tab.MinWidth = 0;
+        tab.MaxWidth = max < 0 ? double.PositiveInfinity : Math.Max(min, max);
+        tab.MinWidth = min;
     }
 
     private void InitializeWindowSizePersistence()

@@ -915,4 +915,25 @@
   <data name="EditFolderTitle" xml:space="preserve">
     <value>Редагувати папку</value>
   </data>
+  <data name="AddWebsiteTitle" xml:space="preserve">
+    <value>Додавання вебсайту</value>
+  </data>
+  <data name="EnterURLPlaceholderText" xml:space="preserve">
+    <value>Введіть адресу вебсайту...</value>
+  </data>
+  <data name="InvalidURL" xml:space="preserve">
+    <value>Недійсна URL-адреса!</value>
+  </data>
+  <data name="InvalidURLDescription" xml:space="preserve">
+    <value>Будь ласка, введіть дійсну URL-адресу.</value>
+  </data>
+  <data name="MinWidth.Text" xml:space="preserve">
+    <value>Мінімальна ширина</value>
+  </data>
+  <data name="MaxWidth.Text" xml:space="preserve">
+    <value>Максимальна ширина</value>
+  </data>
+  <data name="MaxWidthDescription.Text" xml:space="preserve">
+    <value>Установіть значення −1, щоб зняти обмеження максимальної ширини</value>
+  </data>
 </root>

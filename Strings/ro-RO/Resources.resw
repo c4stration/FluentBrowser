@@ -900,4 +900,25 @@
   <data name="EditFolderTitle" xml:space="preserve">
     <value>Editare folder</value>
   </data>
+  <data name="AddWebsiteTitle" xml:space="preserve">
+    <value>Adăugare site web</value>
+  </data>
+  <data name="EnterURLPlaceholderText" xml:space="preserve">
+    <value>Introduceți adresa unui site web...</value>
+  </data>
+  <data name="InvalidURL" xml:space="preserve">
+    <value>URL nevalid!</value>
+  </data>
+  <data name="InvalidURLDescription" xml:space="preserve">
+    <value>Introduceți o adresă URL validă.</value>
+  </data>
+  <data name="MinWidth.Text" xml:space="preserve">
+    <value>Lățime minimă</value>
+  </data>
+  <data name="MaxWidth.Text" xml:space="preserve">
+    <value>Lățime maximă</value>
+  </data>
+  <data name="MaxWidthDescription.Text" xml:space="preserve">
+    <value>Setați la -1 pentru a elimina limita lățimii maxime</value>
+  </data>
 </root>
