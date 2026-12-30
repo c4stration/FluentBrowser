@@ -145,7 +145,7 @@
     <value>検索または URL を入力</value>
   </data>
   <data name="TabContextRefresh.Text" xml:space="preserve">
-    <value>更新</value>
+    <value>再読み込み</value>
   </data>
   <data name="TabContextDuplicate.Text" xml:space="preserve">
     <value>タブを複製</value>
