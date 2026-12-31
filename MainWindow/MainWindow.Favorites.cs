@@ -144,13 +144,51 @@ public sealed partial class MainWindow
     {
         var nameTextBox = new TextBox
         {
-            Header = LocalizerExtensions.GetLocalizedString("Name")
+            Header = LocalizerExtensions.GetLocalizedString("Name"),
+            MinWidth = 312
+        };
+
+        var colorPicker = new Controls.ColorPickerButton
+        {
+            ColorPickerStyle = (Style)Application.Current.Resources["FixedColorPickerStyle"],
+            HorizontalAlignment = HorizontalAlignment.Right,
+            IsEnabled = false
+        };
+        colorPicker.Loaded += (_, _) =>
+        {
+            if (colorPicker.ColorPicker is { } picker)
+                ColorPickerLocalization.Enable(picker);
+        };
+
+        var customColor = new CheckBox
+        {
+            Content = LocalizerExtensions.GetLocalizedString("CustomColor"),
+            Margin = new Thickness(0, 0, 12, 0)
+        };
+        customColor.Checked += (_, _) =>
+        {
+            colorPicker.IsEnabled = true;
+            if (Application.Current.Resources["TextFillColorPrimaryBrush"] is SolidColorBrush brush)
+                colorPicker.SelectedColor = brush.Color;
+        };
+        customColor.Unchecked += (_, _) => colorPicker.IsEnabled = false;
+
+        var content = new CommunityToolkit.WinUI.Controls.WrapPanel
+        {
+            Orientation = Orientation.Vertical,
+            HorizontalSpacing = 24,
+            VerticalSpacing = 10,
+            Children =
+            {
+                nameTextBox,
+                new Grid { Children = { customColor, colorPicker } }
+            }
         };
 
         var dialog = new ContentDialog
         {
             Title = LocalizerExtensions.GetLocalizedString("CreateFavoriteFolder"),
-            Content = nameTextBox,
+            Content = content,
             PrimaryButtonText = LocalizerExtensions.GetLocalizedString("Add"),
             CloseButtonText = LocalizerExtensions.GetLocalizedString("Cancel"),
             DefaultButton = ContentDialogButton.Primary,
@@ -168,7 +206,11 @@ public sealed partial class MainWindow
         Favorites.Add(new FavoriteWebsite
         {
             Name = nameTextBox.Text.Trim(),
-            IsFolder = true
+            IsFolder = true,
+            DefaultColors = customColor.IsChecked != true,
+            FolderColor = customColor.IsChecked == true
+                ? new RGBColor(colorPicker.SelectedColor.R, colorPicker.SelectedColor.G, colorPicker.SelectedColor.B)
+                : RGBColor.Default
         });
         SaveFavorites();
     }

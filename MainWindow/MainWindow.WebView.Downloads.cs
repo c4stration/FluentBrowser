@@ -683,9 +683,24 @@ public sealed partial class MainWindow
 
         DownloadsButton.Visibility = Visibility.Visible;
 
-        ClearCompletedButton.IsEnabled =
-            Downloads.Any(item =>
-                item.State != CoreWebView2DownloadState.InProgress);
+        bool hasDownloads = Downloads.Count > 0;
+        bool anyInProgress = Downloads.Any(d =>
+            d.State == CoreWebView2DownloadState.InProgress);
+        bool anyCompleted = Downloads.Any(d =>
+            d.State == CoreWebView2DownloadState.Completed);
+
+        ClearCompletedButton.IsEnabled = Downloads.Any(d =>
+            d.State != CoreWebView2DownloadState.InProgress);
+
+        bool showCompleted = _downloadIconActivated &&
+            hasDownloads &&
+            !anyInProgress &&
+            anyCompleted;
+
+        DownloadsButton.Padding = new Thickness(
+            _downloadIconActivated && hasDownloads && (anyInProgress || anyCompleted)
+                ? 5
+                : 6);
 
         if (!_downloadIconActivated)
         {
@@ -695,47 +710,19 @@ public sealed partial class MainWindow
             return;
         }
 
-        bool hasDownloads = Downloads.Count > 0;
-
         DownloadIcon.Visibility =
-            hasDownloads
-                ? Visibility.Collapsed
-                : Visibility.Visible;
+            !hasDownloads || (!anyInProgress && !anyCompleted)
+                ? Visibility.Visible
+                : Visibility.Collapsed;
 
         NoDownloadsText.Visibility =
-            hasDownloads
-                ? Visibility.Collapsed
-                : Visibility.Visible;
+            hasDownloads ? Visibility.Collapsed : Visibility.Visible;
 
-        if (!hasDownloads)
-        {
-            DownloadingIcon.Visibility = Visibility.Collapsed;
-            DownloadComplete.Visibility = Visibility.Collapsed;
-            return;
-        }
+        DownloadingIcon.Visibility =
+            anyInProgress ? Visibility.Visible : Visibility.Collapsed;
 
-        bool anyInProgress = Downloads.Any(d =>
-            d.State == CoreWebView2DownloadState.InProgress);
-
-        bool anyCompleted = Downloads.Any(d =>
-            d.State == CoreWebView2DownloadState.Completed);
-
-        if (anyInProgress)
-        {
-            DownloadingIcon.Visibility = Visibility.Visible;
-            DownloadComplete.Visibility = Visibility.Collapsed;
-        }
-        else if (anyCompleted)
-        {
-            DownloadingIcon.Visibility = Visibility.Collapsed;
-            DownloadComplete.Visibility = Visibility.Visible;
-        }
-        else
-        {
-            DownloadIcon.Visibility = Visibility.Visible;
-            DownloadingIcon.Visibility = Visibility.Collapsed;
-            DownloadComplete.Visibility = Visibility.Collapsed;
-        }
+        DownloadComplete.Visibility =
+            showCompleted ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void UpdateDownloadProgressRing()

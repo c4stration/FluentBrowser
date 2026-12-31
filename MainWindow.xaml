@@ -6,9 +6,9 @@
     xmlns:a="using:Microsoft.UI.Xaml.Controls.AnimatedVisuals"
     xmlns:controls="using:CommunityToolkit.WinUI.Controls"
     xmlns:l="using:WinUI3Localizer"
-    xmlns:m="using:FluentBrowser"
-    xmlns:shared="using:FluentBrowser.Shared"
-    xmlns:my="using:FluentBrowser.Controls">
+    xmlns:fb="using:FluentBrowser"
+    xmlns:my="using:FluentBrowser.Controls"
+    xmlns:s="using:FluentBrowser.Shared">
 
     <Window.SystemBackdrop>
         <MicaBackdrop />
@@ -264,14 +264,14 @@
                                 x:Name="TabContextCloseRightMenuItem"
                                 Click="TabContextMenu_Click"
                                 Tag="closeRight" />
-                            
+
                             <MenuFlyoutItem
                                 l:Uids.Uid="TabContextCloseForce"
                                 Click="TabContextMenu_Click"
                                 Tag="closeForce" />
                         </SplitMenuFlyoutItem>
                     </MenuFlyout>
-                    
+
                     <Style TargetType="TabViewItem">
                         <Setter Property="ContextFlyout" Value="{StaticResource TabContextMenu}" />
                         <Setter Property="MinWidth" Value="100" />
@@ -1400,7 +1400,7 @@
                     </my:ScrollableListView.ItemContainerStyle>
 
                     <my:ScrollableListView.ItemTemplate>
-                        <DataTemplate x:DataType="m:FavoriteWebsite">
+                        <DataTemplate x:DataType="fb:FavoriteWebsite">
                             <Grid
                                 AllowDrop="True"
                                 Background="Transparent"
@@ -1462,7 +1462,10 @@
                                     IsEnabled="{Binding Tag, ElementName=FavoritesListView}"
                                     Style="{StaticResource AppBarDropDownButtonStyle}">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <FontIcon FontSize="12" shared:FolderIconColors.UseDefault="{Binding DefaultColors}" Glyph="&#xE8B7;" />
+                                        <FontIcon
+                                            s:FolderIconColors.UseDefault="{Binding DefaultColors}"
+                                            FontSize="12"
+                                            Glyph="&#xE8B7;" />
 
                                         <TextBlock Style="{ThemeResource CaptionTextBlockStyle}" Text="{Binding Name}" />
                                     </StackPanel>
