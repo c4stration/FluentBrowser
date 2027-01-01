@@ -326,11 +326,11 @@
                                 </controls:SettingsCard.Header>
                                 <NumberBox
                                     x:Name="TitleTabMinWidthBox"
-                                    ValueChanged="TitleTabWidthBox_ValueChanged"
                                     Margin="0,0,28,0"
                                     Minimum="0"
                                     PlaceholderText="100"
-                                    SpinButtonPlacementMode="Inline" />
+                                    SpinButtonPlacementMode="Inline"
+                                    ValueChanged="TitleTabWidthBox_ValueChanged" />
                             </controls:SettingsCard>
                             <controls:SettingsCard
                                 MinHeight="0"
@@ -344,11 +344,11 @@
                                 </controls:SettingsCard.Description>
                                 <NumberBox
                                     x:Name="TitleTabMaxWidthBox"
-                                    ValueChanged="TitleTabWidthBox_ValueChanged"
                                     Margin="0,0,28,0"
                                     Minimum="-1"
                                     PlaceholderText="240"
-                                    SpinButtonPlacementMode="Inline" />
+                                    SpinButtonPlacementMode="Inline"
+                                    ValueChanged="TitleTabWidthBox_ValueChanged" />
                             </controls:SettingsCard>
                         </my:SettingsControl.Items>
                     </my:SettingsControl>
@@ -747,6 +747,13 @@
                                             HorizontalContentAlignment="Left"
                                             Content="MessageFormat"
                                             NavigateUri="https://github.com/Rheopyrin/Rh.Messageformat"
+                                            Style="{ThemeResource TextBlockButtonStyle}" />
+
+                                        <HyperlinkButton
+                                            HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Left"
+                                            Content="PDFiumSharp"
+                                            NavigateUri="https://github.com/Zubastic/PDFiumSharp"
                                             Style="{ThemeResource TextBlockButtonStyle}" />
                                     </my:ColumnMajorWrapPanel>
                                 </StackPanel>
