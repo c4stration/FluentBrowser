@@ -33,7 +33,7 @@ public sealed partial class MainWindow
             return;
 
         if (tab.WebView is WebView2 webView &&
-            ReferenceEquals(tab.Content, webView) &&
+            (ReferenceEquals(tab.Content, webView) || tab.Content is FluentBrowser.Pages.PdfViewer) &&
             webView.CoreWebView2 is { CanGoBack: true } core)
         {
             core.GoBack();
@@ -74,7 +74,7 @@ public sealed partial class MainWindow
             return;
 
         if (tab.WebView is WebView2 webView &&
-            ReferenceEquals(tab.Content, webView) &&
+            (ReferenceEquals(tab.Content, webView) || tab.Content is FluentBrowser.Pages.PdfViewer) &&
             webView.CoreWebView2 is { CanGoForward: true } core)
         {
             core.GoForward();
@@ -509,6 +509,7 @@ public sealed partial class MainWindow
             Debug.WriteLine(
                 $"Tab {tab.ExtensionTabId} navigation starting: {args.Uri}");
 
+            ResetPdfViewer(tab, webView);
             RecordNavigationStarting(tab, args);
             tab.LastKnownUrl = args.Uri;
             tab.IsInitializing = false;
@@ -568,6 +569,8 @@ public sealed partial class MainWindow
 
                 if (!IsTrackedNavigation(webView, args.NavigationId))
                     return;
+
+                CompletePdfNavigation(tab, webView, args.IsSuccess);
 
                 bool isPotentialDownload =
                     !args.IsSuccess &&

@@ -166,7 +166,8 @@ public sealed partial class MainWindow
 
         await Task.Delay(200);
 
-        LoadingProgressBar.Value = 0;
+        if (LoadingProgressBar.Opacity == 0)
+            LoadingProgressBar.Value = 0;
     }
 
     private sealed class LoadProgressTracker

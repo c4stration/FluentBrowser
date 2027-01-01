@@ -941,4 +941,7 @@
   <data name="DiscardDownload" xml:space="preserve">
     <value>ทิ้ง</value>
   </data>
+  <data name="NumberOfTotal" xml:space="preserve">
+    <value>จาก {0}</value>
+  </data>
 </root>

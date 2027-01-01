@@ -942,4 +942,7 @@
   <data name="DiscardDownload" xml:space="preserve">
     <value>Відхилити</value>
   </data>
+  <data name="NumberOfTotal" xml:space="preserve">
+    <value>із {0}</value>
+  </data>
 </root>

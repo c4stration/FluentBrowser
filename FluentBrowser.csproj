@@ -52,6 +52,8 @@
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.2705" />
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.5.4-experimental" />
+    <PackageReference Include="PDFiumSharpV2" Version="1.1.4" />
+    <PackageReference Include="PDFium.WindowsV2" Version="1.1.4" />
     <PackageReference Include="Rh.MessageFormat" Version="2.0.1" />
     <ProjectReference Include="..\..\WinUI3Localizer\WinUI3Localizer\WinUI3Localizer.csproj" />
     <PackageReference Include="Microsoft.ML" Version="6.0.0" />
@@ -98,6 +100,7 @@
     <None Remove="Controls\AutoCompleteTextBox.xaml" />
     <None Remove="Controls\ScrollableItemsControl.xaml" />
     <None Remove="Controls\ShortcutControl\ShortcutDialogContentControl.xaml" />
+    <None Remove="Pages\PdfViewer.xaml" />
   </ItemGroup>
   <ItemGroup>
     <Page Update="Pages\CantOpenPage.xaml">
@@ -117,6 +120,9 @@
     <None Update="Controls\ShortcutControl\ShortcutControl.xaml">
       <Generator>MSBuild:Compile</Generator>
     </None>
+    <Page Update="Pages\PdfViewer.xaml">
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
     <Page Update="Pages\CustomControlsPlayground.xaml">
       <Generator>MSBuild:Compile</Generator>
     </Page>

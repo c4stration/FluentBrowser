@@ -20,6 +20,17 @@ public sealed partial class MainWindow
 
     private void PresentTabContent(FrameworkElement? content)
     {
+        ChromeSeparator.Visibility = content is Pages.PdfViewer
+            ? Visibility.Collapsed
+            : Visibility.Visible;
+
+        // WebViews stay parented for fast tab switches. Only the presented one may be visible.
+        foreach (var child in _tabContentHost.Children)
+        {
+            if (child is WebView2 hostedWebView && !ReferenceEquals(hostedWebView, content))
+                hostedWebView.Visibility = Visibility.Collapsed;
+        }
+
         if (ReferenceEquals(_presentedTabContent, content))
             return;
 

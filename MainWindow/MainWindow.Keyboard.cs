@@ -79,40 +79,27 @@ public sealed partial class MainWindow
 
         AddXamlAccelerator(VirtualKey.Add, VirtualKeyModifiers.Control, () =>
         {
-            if (SelectedWebView is WebView2 webView)
-                _ = SetZoomFactorAsync(
-                    webView,
-                    Math.Min(GetZoomFactor(webView) + 0.25, 3.0));
+            _ = AdjustSelectedZoomAsync(25, 300);
         });
 
         AddXamlAccelerator((VirtualKey)187, VirtualKeyModifiers.Control, () =>
         {
-            if (SelectedWebView is WebView2 webView)
-                _ = SetZoomFactorAsync(
-                    webView,
-                    Math.Min(GetZoomFactor(webView) + 0.25, 3.0));
+            _ = AdjustSelectedZoomAsync(25, 300);
         });
 
         AddXamlAccelerator(VirtualKey.Subtract, VirtualKeyModifiers.Control, () =>
         {
-            if (SelectedWebView is WebView2 webView)
-                _ = SetZoomFactorAsync(
-                    webView,
-                    Math.Max(GetZoomFactor(webView) - 0.25, 0.25));
+            _ = AdjustSelectedZoomAsync(-25, 25);
         });
 
         AddXamlAccelerator((VirtualKey)189, VirtualKeyModifiers.Control, () =>
         {
-            if (SelectedWebView is WebView2 webView)
-                _ = SetZoomFactorAsync(
-                    webView,
-                    Math.Max(GetZoomFactor(webView) - 0.25, 0.25));
+            _ = AdjustSelectedZoomAsync(-25, 25);
         });
 
         AddXamlAccelerator(VirtualKey.Number0, VirtualKeyModifiers.Control, () =>
         {
-            if (SelectedWebView is WebView2 webView)
-                _ = SetZoomFactorAsync(webView, 1.0);
+            _ = SetZoomLevelAsync(100);
         });
 
         AddXamlAccelerator(VirtualKey.Left, VirtualKeyModifiers.Menu, () =>
@@ -498,22 +485,19 @@ public sealed partial class MainWindow
         {
             if (key is VirtualKey.Add or (VirtualKey)187)
             {
-                if (SelectedWebView is WebView2 wv)
-                    _ = SetZoomFactorAsync(wv, Math.Min(GetZoomFactor(wv) + 0.25, 3.0));
+                _ = AdjustSelectedZoomAsync(25, 300);
                 return true;
             }
 
             if (key is VirtualKey.Subtract or (VirtualKey)189)
             {
-                if (SelectedWebView is WebView2 wv)
-                    _ = SetZoomFactorAsync(wv, Math.Max(GetZoomFactor(wv) - 0.25, 0.25));
+                _ = AdjustSelectedZoomAsync(-25, 25);
                 return true;
             }
 
             if (key == VirtualKey.Number0)
             {
-                if (SelectedWebView is WebView2 wv)
-                    _ = SetZoomFactorAsync(wv, 1.0);
+                _ = SetZoomLevelAsync(100);
                 return true;
             }
 

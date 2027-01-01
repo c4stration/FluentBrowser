@@ -1,5 +1,6 @@
 ﻿using CommunityToolkit.WinUI;
 using FluentBrowser.Shared;
+using FluentBrowser.Pages;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
@@ -32,10 +33,26 @@ public sealed partial class MainWindow
     private bool _isFindOnPageBoxFocused;
 
     private static bool IsCustomPageDisplayed(BrowserTab tab) =>
+        tab.Content is not PdfViewer && (
         tab.ErrorPage is not null ||
         tab.Content is not WebView2 ||
         !ReferenceEquals(tab.Content, tab.WebView) ||
-        IsInternalPageDisplayed(tab);
+        IsInternalPageDisplayed(tab));
+
+    private void UpdatePdfFindState(BrowserTab tab, PdfViewer viewer)
+    {
+        tab.Find.MatchCount = viewer.MatchCount;
+        tab.Find.ActiveIndex = viewer.ActiveMatchIndex;
+        UpdateFindUIForTab(tab, tab.Find);
+    }
+
+    private void NavigatePdfFind(BrowserTab tab, bool previous)
+    {
+        if (tab.Content is not PdfViewer viewer) return;
+        if (previous) viewer.FindPrevious();
+        else viewer.FindNext();
+        UpdatePdfFindState(tab, viewer);
+    }
 
     private void SuppressFindForCustomPage(BrowserTab tab)
     {
@@ -207,6 +224,8 @@ public sealed partial class MainWindow
             HideFindPanel(animate: false);
 
         ApplyFindStateToUI(state);
+        if (tab.Content is PdfViewer viewer)
+            viewer.IsFindOpen = state.IsPanelVisible;
     }
 
     private void ApplyFindStateToUI(TabFindState? state)
@@ -269,6 +288,8 @@ public sealed partial class MainWindow
         }
 
         tab.Find.IsPanelVisible = true;
+        if (tab.Content is PdfViewer viewer)
+            viewer.IsFindOpen = true;
         EnsureFindEventsHooked(tab);
         ApplyFindStateToUI(tab.Find);
         OpenFindPanel();
@@ -301,6 +322,8 @@ public sealed partial class MainWindow
 
         if (tab is not null)
             tab.Find.IsPanelVisible = false;
+        if (tab?.Content is PdfViewer viewer)
+            viewer.IsFindOpen = false;
 
         HideFindPanel();
         _ = StopFindAsync(tab, preserveStatus: true);
@@ -410,6 +433,9 @@ public sealed partial class MainWindow
     {
         tab ??= SelectedTab;
 
+        if (tab?.Content is PdfViewer viewer)
+            viewer.StopFind();
+
         if (tab?.WebView?.CoreWebView2 is { } core)
         {
             try
@@ -441,6 +467,13 @@ public sealed partial class MainWindow
     private async Task StartOrUpdateFindAsync(BrowserTab? tab = null)
     {
         tab ??= SelectedTab;
+
+        if (tab?.Content is PdfViewer viewer)
+        {
+            viewer.FindText(tab.Find.Term, tab.Find.IsCaseSensitive, tab.Find.IsMatchWord);
+            UpdatePdfFindState(tab, viewer);
+            return;
+        }
 
         if (tab is null ||
             IsCustomPageDisplayed(tab) ||
@@ -524,8 +557,15 @@ public sealed partial class MainWindow
         if (_suppressFindTextChange || SelectedTab is not BrowserTab tab)
             return;
 
-        tab.Find.Term = args.QueryText ?? sender.Text ?? string.Empty;
-        await StartOrUpdateFindAsync(tab);
+        string term = args.QueryText ?? sender.Text ?? string.Empty;
+        if (!string.Equals(tab.Find.Term, term, StringComparison.Ordinal))
+        {
+            tab.Find.Term = term;
+            await StartOrUpdateFindAsync(tab);
+        }
+
+        if (!string.IsNullOrEmpty(term))
+            FindNextButton_Click(sender, null!);
     }
 
     private void FindOnPageBox_GotFocus(object sender, RoutedEventArgs e)
@@ -542,24 +582,12 @@ public sealed partial class MainWindow
 
     private void FindOnPageBox_KeyDown(object sender, KeyRoutedEventArgs e)
     {
-        if (e.Key != VirtualKey.Enter || SelectedTab is not BrowserTab tab)
-            return;
-
-        bool shift =
-            (GetKeyState(VirtualKey.Shift) & 0x8000) != 0;
-
-        if (tab.WebView?.CoreWebView2 is { } core &&
-            !string.IsNullOrEmpty(tab.Find.Term))
+        if (e.Key == VirtualKey.Enter &&
+            (GetKeyState(VirtualKey.Shift) & 0x8000) != 0)
         {
-            if (shift)
-                core.Find.FindPrevious();
-            else
-                core.Find.FindNext();
-
-            RefreshFindStatusFromCore(tab);
+            FindPreviousButton_Click(sender, null!);
+            e.Handled = true;
         }
-
-        e.Handled = true;
     }
 
     private void FindOnPageBox_KeyDownHandled(
@@ -578,6 +606,11 @@ public sealed partial class MainWindow
         if (SelectedTab is not BrowserTab tab)
             return;
 
+        if (tab.Content is PdfViewer)
+        {
+            NavigatePdfFind(tab, previous: false);
+            return;
+        }
         if (tab.WebView?.CoreWebView2 is { } core &&
             !string.IsNullOrEmpty(tab.Find.Term))
         {
@@ -591,6 +624,11 @@ public sealed partial class MainWindow
         if (SelectedTab is not BrowserTab tab)
             return;
 
+        if (tab.Content is PdfViewer)
+        {
+            NavigatePdfFind(tab, previous: true);
+            return;
+        }
         if (tab.WebView?.CoreWebView2 is { } core &&
             !string.IsNullOrEmpty(tab.Find.Term))
         {

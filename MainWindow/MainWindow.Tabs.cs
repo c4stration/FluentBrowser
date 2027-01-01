@@ -19,7 +19,21 @@ public sealed partial class MainWindow
     private sealed class BrowserTab
     {
         public TabViewItem TabItem { get; }
-        public FrameworkElement Content { get; set; }
+        private FrameworkElement _content = null!;
+        public FrameworkElement Content
+        {
+            get => _content;
+            set
+            {
+                if (ReferenceEquals(_content, value))
+                    return;
+
+                var previous = _content;
+                _content = value;
+                if (previous is PdfViewer viewer)
+                    viewer.Dispose();
+            }
+        }
         public WebView2? WebView { get; set; }
         public Page? ErrorPage { get; set; }
 
@@ -29,6 +43,17 @@ public sealed partial class MainWindow
         public Image Favicon { get; }
         public bool IsClosed { get; set; }
         public bool IsClosePending { get; set; }
+        public CoreWebView2DevToolsProtocolEventReceiver? FrameNavigatedReceiver { get; set; }
+        public bool IsPdfDocument { get; set; }
+        public int PdfFrameVersion { get; set; }
+        public int PdfNavigationVersion { get; set; }
+        public bool PdfLoadStarted { get; set; }
+        public bool PdfNavigationPending { get; set; }
+        public bool PdfResponseIsPdf { get; set; }
+        public CoreWebView2WebResourceResponseView? PdfResponse { get; set; }
+#if DEBUG
+        public string DebugContentType { get; set; } = "...";
+#endif
         public TaskCompletionSource<bool>? PendingCloseNavigationCanceled { get; set; }
         public bool IsInitializing { get; set; } = true;
         public bool WasDiscarded { get; set; }
@@ -349,6 +374,9 @@ public sealed partial class MainWindow
 
         browserTab.IsClosed = true;
         browserTab.IsClosePending = false;
+        browserTab.PdfResponse = null;
+        if (browserTab.Content is PdfViewer pdfViewer)
+            pdfViewer.Dispose();
 
         if (ReferenceEquals(_addressBarFocusTab, browserTab))
             _addressBarFocusTab = null;
@@ -499,10 +527,9 @@ public sealed partial class MainWindow
                 SetTabMemoryTarget(resumeCore, low: false);
             }
 
-            webView.Visibility = tab.ErrorPage is not null ||
-                ReferenceEquals(tab.Content, tab.HistoryPage)
-                ? Visibility.Collapsed
-                : Visibility.Visible;
+            webView.Visibility = tab.ErrorPage is null && ReferenceEquals(tab.Content, webView)
+                ? Visibility.Visible
+                : Visibility.Collapsed;
         }
 
         PresentTabContent(tab.ErrorPage ?? tab.Content);
@@ -542,7 +569,7 @@ public sealed partial class MainWindow
                 UpdateLoadingUI(selectedWebView);
                 UpdateAudioButton();
                 UpdateNavigationButtons();
-                UpdateZoomControls(GetZoomPercentage(selectedWebView));
+                UpdateZoomControls(GetSelectedZoomPercentage());
 
                 _ = RefreshFingerprintingProtectionAsync(tab);
 

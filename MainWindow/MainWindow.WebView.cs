@@ -586,10 +586,33 @@ public sealed partial class MainWindow
             core.Settings.IsWebMessageEnabled = true;
             core.Settings.IsBuiltInErrorPageEnabled = false;
 
+            if (webView.Tag is BrowserTab pdfTab)
+                _ = InitializePdfDetectionAsync(core, pdfTab, webView);
+
+            core.WebResourceResponseReceived += (_, args) =>
+            {
+#if DEBUG
+                if (webView.Tag is BrowserTab debugTab && ReferenceEquals(SelectedTab, debugTab))
+                {
+                    var headers = args.Response.Headers;
+                    debugTab.DebugContentType = headers.Contains("Content-Type") ? headers.GetHeader("Content-Type") : "...";
+                    UpdatePdfDebugText(debugTab);
+                }
+#endif
+                if (webView.Tag is BrowserTab tab)
+                    ObservePdfResponse(tab, webView, args);
+            };
+
             ConfigureLoadProgressTracking(webView, core);
 
-            core.ContentLoading += async (_, _) =>
+            core.ContentLoading += async (_, args) =>
             {
+                if (webView.Tag is BrowserTab tab && ReferenceEquals(tab.WebView, webView) &&
+                    IsTrackedNavigation(webView, args.NavigationId))
+                {
+                    CompletePdfNavigation(tab, webView, !args.IsErrorPage);
+                }
+
                 await ApplyWebFontFamiliesAsync(core);
             };
 
@@ -648,6 +671,237 @@ public sealed partial class MainWindow
 
         if (initializeNavigation)
             _ = InitializeWebViewAsync(webView, url);
+    }
+
+#if DEBUG
+    private void UpdatePdfDebugText(BrowserTab tab)
+    {
+        if (ReferenceEquals(SelectedTab, tab))
+            DebugTextBlock.Text = $"IsPdfDocument: {tab.IsPdfDocument}\nContent-Type: {tab.DebugContentType}";
+    }
+#endif
+
+    private async Task InitializePdfDetectionAsync(CoreWebView2 core, BrowserTab tab, WebView2 webView)
+    {
+        try
+        {
+            tab.FrameNavigatedReceiver = core.GetDevToolsProtocolEventReceiver("Page.frameNavigated");
+            tab.FrameNavigatedReceiver.DevToolsProtocolEventReceived += (_, args) =>
+            {
+                if (tab.IsClosed || !ReferenceEquals(tab.WebView, webView))
+                    return;
+
+                using var document = JsonDocument.Parse(args.ParameterObjectAsJson);
+                var frame = document.RootElement.GetProperty("frame");
+                if (frame.TryGetProperty("parentId", out var parentId) && parentId.ValueKind != JsonValueKind.Null)
+                    return;
+
+                tab.PdfFrameVersion++;
+                UpdatePdfState(tab, webView, frame);
+            };
+
+            await core.CallDevToolsProtocolMethodAsync("Page.enable", "{}");
+            int version = tab.PdfFrameVersion;
+            string result = await core.CallDevToolsProtocolMethodAsync("Page.getFrameTree", "{}");
+            using var document = JsonDocument.Parse(result);
+            if (!tab.IsClosed && ReferenceEquals(tab.WebView, webView) && version == tab.PdfFrameVersion)
+                UpdatePdfState(tab, webView, document.RootElement.GetProperty("frameTree").GetProperty("frame"));
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"PDF detection initialization failed: {ex}");
+        }
+    }
+
+    private static bool IsPdfMimeType(string? mimeType) =>
+        string.Equals(mimeType?.Split(';')[0].Trim(), "application/pdf", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(mimeType?.Split(';')[0].Trim(), "text/pdf", StringComparison.OrdinalIgnoreCase);
+
+    private void UpdatePdfState(BrowserTab tab, WebView2 webView, JsonElement frame)
+    {
+        string? mimeType = frame.TryGetProperty("mimeType", out var value) &&
+            value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+        tab.IsPdfDocument = IsPdfMimeType(mimeType) || tab.PdfResponseIsPdf;
+#if DEBUG
+        UpdatePdfDebugText(tab);
+#endif
+        if (tab.IsPdfDocument)
+            _ = ShowPdfDocumentAsync(tab, webView);
+    }
+
+    private void ObservePdfResponse(BrowserTab tab, WebView2 webView, CoreWebView2WebResourceResponseReceivedEventArgs args)
+    {
+        if (tab.IsClosed || !ReferenceEquals(tab.WebView, webView) ||
+            !Uri.TryCreate(tab.LastKnownUrl, UriKind.Absolute, out var pageUri) ||
+            !Uri.TryCreate(args.Request.Uri, UriKind.Absolute, out var responseUri) ||
+            !pageUri.Equals(responseUri) || args.Response.StatusCode != 200)
+            return;
+
+        var headers = args.Response.Headers;
+        tab.PdfResponse = args.Response;
+        tab.PdfResponseIsPdf = headers.Contains("Content-Type") && IsPdfMimeType(headers.GetHeader("Content-Type"));
+        tab.IsPdfDocument |= tab.PdfResponseIsPdf;
+#if DEBUG
+        UpdatePdfDebugText(tab);
+#endif
+        _ = ShowPdfDocumentAsync(tab, webView);
+    }
+
+    private async Task ShowPdfDocumentAsync(BrowserTab tab, WebView2 webView)
+    {
+        if (!tab.IsPdfDocument || tab.PdfLoadStarted ||
+            (tab.PdfResponse is null && !(Uri.TryCreate(tab.LastKnownUrl, UriKind.Absolute, out var localUri) && localUri.IsFile)))
+            return;
+
+        tab.PdfLoadStarted = true;
+        int version = tab.PdfNavigationVersion;
+        bool viewerCreated = false;
+        try
+        {
+            if (!Uri.TryCreate(tab.LastKnownUrl, UriKind.Absolute, out var documentUri))
+                return;
+
+            byte[] bytes = [];
+            try
+            {
+                using var responseStream = tab.PdfResponse is { } response ? await response.GetContentAsync() : null;
+                if (responseStream is not null)
+                {
+                    responseStream.Seek(0);
+                    using Stream content = responseStream.AsStreamForRead();
+                    bytes = await Task.Run(async () =>
+                    {
+                        using var memory = new MemoryStream();
+                        await content.CopyToAsync(memory);
+                        return memory.ToArray();
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Could not read the WebView PDF response: {ex.Message}");
+            }
+
+            if (tab.IsClosed || version != tab.PdfNavigationVersion)
+                return;
+
+            if (!IsCompletePdf(bytes))
+            {
+                Debug.WriteLine($"WebView PDF response was incomplete or not a PDF ({bytes.Length} bytes).");
+                if (documentUri.IsFile)
+                    bytes = await File.ReadAllBytesAsync(documentUri.LocalPath);
+                else if (documentUri.Scheme is "http" or "https")
+                    bytes = await _httpClient.GetByteArrayAsync(documentUri);
+                else
+                    return;
+            }
+
+            if (!IsCompletePdf(bytes))
+            {
+                Debug.WriteLine($"PDF download was incomplete or not a PDF ({bytes.Length} bytes).");
+                return;
+            }
+            if (tab.IsClosed || version != tab.PdfNavigationVersion ||
+                !ReferenceEquals(tab.WebView, webView) || !tab.IsPdfDocument || bytes.Length == 0)
+                return;
+
+            var viewer = new PdfViewer(bytes);
+            viewer.FindRequested += (_, _) =>
+            {
+                if (!ReferenceEquals(SelectedTab, tab) || !ReferenceEquals(tab.Content, viewer)) return;
+                if (tab.Find.IsPanelVisible) CloseFindOnPage();
+                else ShowFindOnPage();
+            };
+            viewer.FindResultsChanged += (_, _) => UpdatePdfFindState(tab, viewer);
+            viewer.SaveRequested += async (_, _) => await SavePdfAsync(viewer, webView);
+            viewer.ZoomChanged += (_, _) =>
+            {
+                if (ReferenceEquals(SelectedTab, tab) && ReferenceEquals(tab.Content, viewer))
+                    UpdateZoomControls(viewer.ZoomPercentage);
+            };
+            viewer.RenderCompleted += (_, _) =>
+            {
+                if (!ReferenceEquals(tab.Content, viewer))
+                    return;
+
+                if (_loadProgressTrackers.TryGetValue(webView, out var tracker))
+                {
+                    tracker.CompleteNavigation(hasError: false);
+                    tracker.HideCompletedProgress();
+                }
+
+                if (ReferenceEquals(SelectedTab, tab))
+                    HideLoadingProgress();
+            };
+            viewer.RenderFailed += (_, _) =>
+            {
+                if (ReferenceEquals(tab.Content, viewer))
+                {
+                    tab.IsPdfDocument = false;
+                    RestoreWebViewAfterPdf(tab, webView);
+                }
+            };
+            tab.Content = viewer;
+            viewerCreated = true;
+            if (ReferenceEquals(SelectedTab, tab))
+            {
+                PresentTabContent(viewer);
+                UpdateZoomControls(viewer.ZoomPercentage);
+            }
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"Could not load PDF in the viewer: {ex}");
+        }
+        finally
+        {
+            if (!viewerCreated && !tab.IsClosed && version == tab.PdfNavigationVersion)
+            {
+                tab.IsPdfDocument = false;
+                RestoreWebViewAfterPdf(tab, webView);
+            }
+        }
+    }
+
+    private static bool IsCompletePdf(byte[] bytes)
+    {
+        ReadOnlySpan<byte> data = bytes;
+        return data[..Math.Min(data.Length, 1024)].IndexOf("%PDF-"u8) >= 0 &&
+            data[Math.Max(0, data.Length - 8192)..].IndexOf("%%EOF"u8) >= 0;
+    }
+    private void ResetPdfViewer(BrowserTab tab, WebView2 webView)
+    {
+        tab.PdfNavigationVersion++;
+        tab.IsPdfDocument = false;
+        tab.PdfLoadStarted = false;
+        tab.PdfResponse = null;
+        tab.PdfResponseIsPdf = false;
+#if DEBUG
+        tab.DebugContentType = "...";
+        UpdatePdfDebugText(tab);
+#endif
+        tab.PdfNavigationPending = true;
+        // Keep the current PDF visible until the new content starts loading.
+    }
+
+    private void CompletePdfNavigation(BrowserTab tab, WebView2 webView, bool success)
+    {
+        if (!tab.PdfNavigationPending)
+            return;
+
+        tab.PdfNavigationPending = false;
+        if (!success || !tab.IsPdfDocument)
+            RestoreWebViewAfterPdf(tab, webView);
+    }
+
+    private void RestoreWebViewAfterPdf(BrowserTab tab, WebView2 webView)
+    {
+        if (tab.PdfNavigationPending || tab.Content is not PdfViewer)
+            return;
+
+        tab.Content = webView;
+        if (ReferenceEquals(SelectedTab, tab))
+            PresentTabContent(webView);
     }
 
     private void InitializeKeyboardHandling()

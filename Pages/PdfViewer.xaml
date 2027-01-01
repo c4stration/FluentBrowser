@@ -1,0 +1,151 @@
+<Page
+    x:Class="FluentBrowser.Pages.PdfViewer"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Loaded="PdfViewer_Loaded">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Padding="12,0,12,4" Background="{ThemeResource LayerFillColorDefaultBrush}">
+            <StackPanel
+                HorizontalAlignment="Left"
+                Orientation="Horizontal"
+                Spacing="6">
+                <ToggleButton
+                    Padding="6"
+                    Checked="ShowPagesGrid"
+                    Unchecked="HidePagesGrid"
+                    CornerRadius="{StaticResource ControlCornerRadius}"
+                    Style="{StaticResource DateTimePickerFlyoutButtonStyle}">
+                    <ToggleButton.Content>
+                        <FontIcon FontSize="16" Glyph="&#xE8A4;" />
+                    </ToggleButton.Content>
+                </ToggleButton>
+            </StackPanel>
+
+            <StackPanel
+                HorizontalAlignment="Center"
+                Orientation="Horizontal"
+                Spacing="4">
+                <NumberBox
+                    x:Name="CurrentPageNumberBox"
+                    Height="26"
+                    Padding="8,2,8,0"
+                    HorizontalContentAlignment="Center"
+                    BorderBrush="{ThemeResource ControlElevationBorderBrush}"
+                    Minimum="1"
+                    ValueChanged="CurrentPageNumberBox_ValueChanged">
+
+                    <NumberBox.Resources>
+                        <x:Double x:Key="TextControlThemeMinHeight">0</x:Double>
+                        <x:Double x:Key="TextControlThemeMinWidth">0</x:Double>
+                    </NumberBox.Resources>
+                </NumberBox>
+
+                <TextBlock
+                    x:Name="NumberOfPagesText"
+                    Margin="0,-1,0,0"
+                    VerticalAlignment="Center"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+
+            <StackPanel
+                HorizontalAlignment="Right"
+                Orientation="Horizontal"
+                Spacing="6">
+                <ToggleButton
+                    x:Name="FindButton"
+                    Padding="6"
+                    Click="FindButton_Click"
+                    CornerRadius="{StaticResource ControlCornerRadius}"
+                    Style="{StaticResource DateTimePickerFlyoutButtonStyle}">
+                    <ToggleButton.Content>
+                        <FontIcon FontSize="16" Glyph="&#xE721;" />
+                    </ToggleButton.Content>
+                </ToggleButton>
+
+                <Rectangle
+                    Width="1"
+                    Height="24"
+                    Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
+
+                <Button
+                    x:Name="SaveButton"
+                    Padding="6"
+                    Click="SaveButton_Click"
+                    CornerRadius="{StaticResource ControlCornerRadius}"
+                    Style="{StaticResource AppBarButtonStyle}">
+                    <Button.Content>
+                        <FontIcon FontSize="16" Glyph="&#xE74E;" />
+                    </Button.Content>
+                </Button>
+            </StackPanel>
+
+            <Rectangle
+                Grid.Row="1"
+                Height="1"
+                Margin="-12,0,-12,-4"
+                VerticalAlignment="Bottom"
+                Fill="{ThemeResource TabViewBorderBrush}"
+                IsHitTestVisible="False" />
+        </Grid>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Grid
+                x:Name="PagesGrid"
+                MinWidth="200"
+                Visibility="Collapsed"
+                Margin="12"
+                Background="{ThemeResource LayerFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="{ThemeResource OverlayCornerRadius}">
+                <ItemsView
+                    x:Name="PagesItemsView"
+                    Padding="4"
+                    SelectionMode="Single"
+                    SelectionChanged="PagesItemsView_SelectionChanged">
+                    <ItemsView.Layout>
+                        <StackLayout Orientation="Vertical" Spacing="12" />
+                    </ItemsView.Layout>
+
+                    <ItemsView.ItemTemplate>
+                        <DataTemplate>
+                            <ItemContainer>
+                                <StackPanel Spacing="6">
+                                    <Image Source="{Binding Image}" Width="96" Stretch="Uniform" />
+                                    <TextBlock Style="{StaticResource CaptionTextBlockStyle}" Text="{Binding Number}" HorizontalAlignment="Center" />
+                                </StackPanel>
+                            </ItemContainer>
+                        </DataTemplate>
+                    </ItemsView.ItemTemplate>
+                </ItemsView>
+            </Grid>
+
+            <ScrollViewer
+                x:Name="DocumentScroller"
+                Grid.Column="1"
+                Background="Transparent"
+                HorizontalScrollBarVisibility="Auto"
+                MaxZoomFactor="5"
+                MinZoomFactor="0.25"
+                VerticalScrollBarVisibility="Auto"
+                ZoomMode="Enabled">
+                <StackPanel
+                    x:Name="PagesPanel"
+                    Margin="24"
+                    HorizontalAlignment="Center"
+                    Spacing="12" />
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</Page>

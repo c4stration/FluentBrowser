@@ -942,4 +942,7 @@
   <data name="DiscardDownload" xml:space="preserve">
     <value>Verwerfen</value>
   </data>
+  <data name="NumberOfTotal" xml:space="preserve">
+    <value>von {0}</value>
+  </data>
 </root>

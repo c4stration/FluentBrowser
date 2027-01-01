@@ -5,8 +5,8 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:a="using:Microsoft.UI.Xaml.Controls.AnimatedVisuals"
     xmlns:controls="using:CommunityToolkit.WinUI.Controls"
-    xmlns:l="using:WinUI3Localizer"
     xmlns:fb="using:FluentBrowser"
+    xmlns:l="using:WinUI3Localizer"
     xmlns:my="using:FluentBrowser.Controls"
     xmlns:s="using:FluentBrowser.Shared">
 
@@ -834,7 +834,6 @@
                             <my:ScrollableListView.ItemsPanel>
                                 <ItemsPanelTemplate>
                                     <StackPanel
-                                        Padding="5,0"
                                         HorizontalAlignment="Right"
                                         Orientation="Horizontal"
                                         Spacing="8" />
@@ -887,6 +886,10 @@
                                             <MenuFlyoutItem Click="trainML" Text="Train ML Model" />
 
                                             <MenuFlyoutItem Click="ForceGarbageCollectionButton_Click" Text="Force garbage collection" />
+
+                                            <MenuFlyoutSeparator />
+
+                                            <ToggleMenuFlyoutItem x:Name="ShowDebugTextBlockItem" Text="Show debug TextBlock" />
                                         </MenuFlyout>
                                     </Button.Flyout>
                                 </Button>
@@ -1527,6 +1530,7 @@
 
             <!--  smart, right?  -->
             <Rectangle
+                x:Name="ChromeSeparator"
                 Grid.Row="1"
                 Height="1"
                 VerticalAlignment="Bottom"
@@ -1557,6 +1561,17 @@
 
         <!--  CURRENT TAB CONTENT  -->
         <ContentPresenter x:Name="CurrentTabContent" Grid.Row="1" />
+
+        <!--  debug thingies  -->
+        <TextBlock
+            x:Name="DebugTextBlock"
+            Grid.Row="1"
+            HorizontalAlignment="Left"
+            VerticalAlignment="Bottom"
+            Visibility="Collapsed"
+            Foreground="Red"
+            FontFamily="JetBrains Mono"
+            Margin="8,0,0,8"/>
 
         <StackPanel
             x:Name="FindPanel"

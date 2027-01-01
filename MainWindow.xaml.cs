@@ -54,6 +54,12 @@ public sealed partial class MainWindow : Window
         RegisterKeyboardAccelerators();
         InitializeKeyboardHandling();
 
+#if !DEBUG
+        this.UnloadObject(DebugTextBlock);
+        ShowDebugTextBlockItem.IsEnabled = false;
+        ShowDebugTextBlockItem.Click += ShowDebugTextBlock_Click;
+#endif
+
         var themeRoot =
             Content as FrameworkElement
             ?? throw new InvalidOperationException(
@@ -122,6 +128,18 @@ public sealed partial class MainWindow : Window
 
         InitializeStartup();
     }
+
+#if !DEBUG
+    private void ShowDebugTextBlock_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is ToggleMenuFlyoutItem item)
+        {
+            DebugTextBlock.Visibility = item.IsChecked
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+        }
+    }
+#endif
 
     public nint GetWindowHandle()
     {

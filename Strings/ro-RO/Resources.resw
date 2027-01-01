@@ -927,4 +927,7 @@
   <data name="DiscardDownload" xml:space="preserve">
     <value>Renunță</value>
   </data>
+  <data name="NumberOfTotal" xml:space="preserve">
+    <value>din {0}</value>
+  </data>
 </root>

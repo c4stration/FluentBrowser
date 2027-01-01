@@ -11,6 +11,7 @@ using System.Threading.Tasks;
 using Windows.System;
 
 using FluentBrowser.Shared;
+using FluentBrowser.Pages;
 
 namespace FluentBrowser;
 
@@ -36,9 +37,8 @@ public sealed partial class MainWindow
              MidpointRounding.AwayFromZero);
 
     private double GetSelectedZoomPercentage() =>
-        SelectedWebView is WebView2 webView
-            ? GetZoomPercentage(webView)
-            : 100;
+        SelectedTab?.Content is PdfViewer viewer ? viewer.ZoomPercentage :
+        SelectedWebView is WebView2 webView ? GetZoomPercentage(webView) : 100;
 
     private double NormalizeZoomPercentage(double percentage) =>
         Math.Clamp(
@@ -62,6 +62,13 @@ public sealed partial class MainWindow
 
     private async Task SetZoomLevelAsync(double percentage)
     {
+        if (SelectedTab?.Content is PdfViewer viewer)
+        {
+            viewer.SetZoomPercentage(NormalizeZoomPercentage(percentage));
+            UpdateZoomControls(viewer.ZoomPercentage);
+            return;
+        }
+
         if (SelectedWebView is not WebView2 webView)
         {
             UpdateZoomControls(100);
@@ -77,7 +84,7 @@ public sealed partial class MainWindow
     {
         percentage = NormalizeZoomPercentage(percentage);
 
-        if (ReferenceEquals(SelectedWebView, webView))
+        if (IsDisplayedWebView(webView))
             UpdateZoomControls(percentage);
 
         await SetZoomFactorAsync(webView, percentage / 100.0);
@@ -206,10 +213,12 @@ public sealed partial class MainWindow
 
     private async Task AdjustSelectedZoomAsync(double delta, double limit)
     {
-        if (SelectedWebView is not WebView2 webView)
+        double current = GetSelectedZoomPercentage();
+        if (SelectedTab?.Content is PdfViewer && delta > 0)
+            limit = MaximumZoomPercentage;
+        if (delta > 0 && current >= limit || delta < 0 && current <= limit)
             return;
-
-        double percentage = GetZoomPercentage(webView) + delta;
+        double percentage = current + delta;
 
         percentage = delta > 0
             ? Math.Min(percentage, limit)
@@ -250,6 +259,15 @@ public sealed partial class MainWindow
 
     private Task ChangeZoomLevelAsync(bool zoomIn)
     {
+        if (SelectedTab?.Content is PdfViewer viewer)
+        {
+            double current = viewer.ZoomPercentage;
+            double next = zoomIn
+                ? s_zoomLevels.FirstOrDefault(level => level > current, s_zoomLevels[^1])
+                : s_zoomLevels.LastOrDefault(level => level < current, s_zoomLevels[0]);
+            return SetZoomLevelAsync(next);
+        }
+
         return SelectedWebView is WebView2 webView
             ? ChangeZoomLevelAsync(webView, zoomIn)
             : Task.CompletedTask;
@@ -323,7 +341,7 @@ public sealed partial class MainWindow
                 webView,
                 GetZoomFactor(webView));
 
-            if (ReferenceEquals(SelectedWebView, webView))
+            if (IsDisplayedWebView(webView))
                 UpdateZoomControls(GetZoomPercentage(webView));
         };
 

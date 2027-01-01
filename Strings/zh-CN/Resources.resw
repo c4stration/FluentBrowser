@@ -931,4 +931,7 @@
   <data name="DiscardDownload" xml:space="preserve">
     <value>舍弃</value>
   </data>
+  <data name="NumberOfTotal" xml:space="preserve">
+    <value>/ {0}</value>
+  </data>
 </root>

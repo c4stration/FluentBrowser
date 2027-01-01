@@ -11,6 +11,7 @@ using System.IO.Pipes;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.UI.Xaml;
 
 namespace FluentBrowser;
 
@@ -188,6 +189,10 @@ public sealed partial class MainWindow
 
         switch (parts[0])
         {
+            case "OPEN_PDF_VIEWER":
+                AddNewTab(CreateNewTab(new Uri(@"C:\Users\nooby\OneDrive\Documents\sample-local-pdf.pdf").AbsoluteUri), true); // :flushed:
+                return "OK";
+
             case "OPEN_SETTINGS_TABS":
                 {
                     if (parts.Length != 2 ||
