@@ -1167,11 +1167,6 @@ public sealed partial class PdfViewer : IDisposable
 
     private void OnSelectionContextRequested(int index, ContextRequestedEventArgs args)
     {
-        var (start, end) = OrderedSelection();
-
-        if (index < start.Page || index > end.Page)
-            return;
-
         var layer = _selectionPages[index].Layer;
         var menu = new MenuFlyout();
 
