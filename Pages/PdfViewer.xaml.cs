@@ -45,14 +45,14 @@ public sealed partial class PdfViewer : IDisposable
         new(Windows.UI.Color.FromArgb(110, 0, 120, 215));
 
     private byte[]? _documentBytes;
-    private string _documentTitle = string.Empty;
-    private string _documentAuthor = string.Empty;
-    private string _documentCreator = string.Empty;
-    private string _documentProducer = string.Empty;
-    private string _documentSubject = string.Empty;
-    private string _documentKeywords = string.Empty;
-    private string _documentCreationDate = string.Empty;
-    private string _documentModDate = string.Empty;
+    private string? _documentTitle;
+    private string? _documentAuthor;
+    private string? _documentCreator;
+    private string? _documentProducer;
+    private string? _documentSubject;
+    private string? _documentKeywords;
+    private string? _documentCreationDate;
+    private string? _documentModDate;
 
     private bool _disposed;
     private int _pageCount;
