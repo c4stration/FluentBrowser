@@ -302,6 +302,7 @@ public sealed partial class PdfViewer : IDisposable
 
         var selectionLayer = new SelectionGrid
         {
+            FlowDirection = FlowDirection.LeftToRight,
             Width = width,
             Height = height,
             Background = new SolidColorBrush(Colors.Transparent),

@@ -4,7 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Loaded="PdfViewer_Loaded">
 
-    <Grid>
+    <Grid x:Name="RootGrid">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -18,17 +18,18 @@
                 <ToggleButton
                     Padding="6"
                     Checked="ShowPagesGrid"
-                    Unchecked="HidePagesGrid"
                     CornerRadius="{StaticResource ControlCornerRadius}"
-                    Style="{StaticResource DateTimePickerFlyoutButtonStyle}">
+                    Style="{StaticResource DateTimePickerFlyoutButtonStyle}"
+                    Unchecked="HidePagesGrid">
                     <ToggleButton.Content>
-                        <FontIcon FontSize="16" Glyph="&#xE8A4;" />
+                        <FontIcon FontSize="16" Glyph="{Binding FlowDirection, ElementName=RootGrid, Converter={StaticResource ConditionalConverter}, ConverterParameter='&#xEA41;:&#xE8A4;'}" />
                     </ToggleButton.Content>
                 </ToggleButton>
             </StackPanel>
 
             <StackPanel
                 HorizontalAlignment="Center"
+                FlowDirection="LeftToRight"
                 Orientation="Horizontal"
                 Spacing="4">
                 <NumberBox
@@ -103,17 +104,17 @@
             <Grid
                 x:Name="PagesGrid"
                 MinWidth="200"
-                Visibility="Collapsed"
                 Margin="12"
                 Background="{ThemeResource LayerFillColorDefaultBrush}"
                 BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
                 BorderThickness="1"
-                CornerRadius="{ThemeResource OverlayCornerRadius}">
+                CornerRadius="{ThemeResource OverlayCornerRadius}"
+                Visibility="Collapsed">
                 <ItemsView
                     x:Name="PagesItemsView"
                     Padding="4"
-                    SelectionMode="Single"
-                    SelectionChanged="PagesItemsView_SelectionChanged">
+                    SelectionChanged="PagesItemsView_SelectionChanged"
+                    SelectionMode="Single">
                     <ItemsView.Layout>
                         <StackLayout Orientation="Vertical" Spacing="12" />
                     </ItemsView.Layout>
@@ -121,9 +122,21 @@
                     <ItemsView.ItemTemplate>
                         <DataTemplate>
                             <ItemContainer>
-                                <StackPanel Spacing="6">
-                                    <Image Source="{Binding Image}" Width="96" Stretch="Uniform" />
-                                    <TextBlock Style="{StaticResource CaptionTextBlockStyle}" Text="{Binding Number}" HorizontalAlignment="Center" />
+                                <StackPanel Margin="0,6,0,4" Spacing="6">
+                                    <Grid
+                                        Width="128"
+                                        BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="{StaticResource ControlCornerRadius}">
+                                        <Image
+                                            Width="128"
+                                            Source="{Binding Image}"
+                                            Stretch="Uniform" />
+                                    </Grid>
+                                    <TextBlock
+                                        HorizontalAlignment="Center"
+                                        Style="{StaticResource CaptionTextBlockStyle}"
+                                        Text="{Binding Number}" />
                                 </StackPanel>
                             </ItemContainer>
                         </DataTemplate>
