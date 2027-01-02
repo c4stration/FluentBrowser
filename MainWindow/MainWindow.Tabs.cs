@@ -573,7 +573,7 @@ public sealed partial class MainWindow
 
                 _ = RefreshFingerprintingProtectionAsync(tab);
 
-                if (tab.ErrorPage is null &&
+                if (tab.ErrorPage is null && ReferenceEquals(tab.Content, selectedWebView) &&
                     selectedWebView.CoreWebView2 is { } core)
                 {
                     _ = UpdateThemeColorFromPageAsync(

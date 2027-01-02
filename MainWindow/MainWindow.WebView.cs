@@ -805,7 +805,7 @@ public sealed partial class MainWindow
                 !ReferenceEquals(tab.WebView, webView) || !tab.IsPdfDocument || bytes.Length == 0)
                 return;
 
-            var viewer = new PdfViewer(bytes);
+            var viewer = new PdfViewer(bytes, System.IO.Path.GetFileName(Uri.UnescapeDataString(documentUri.AbsolutePath)));
             viewer.FindRequested += (_, _) =>
             {
                 if (!ReferenceEquals(SelectedTab, tab) || !ReferenceEquals(tab.Content, viewer)) return;

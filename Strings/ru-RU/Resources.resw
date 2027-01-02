@@ -944,4 +944,49 @@
   <data name="NumberOfTotal" xml:space="preserve">
     <value>из {0}</value>
   </data>
+  <data name="RotateCW" xml:space="preserve">
+    <value>Повернуть по часовой стрелке</value>
+  </data>
+  <data name="RotateCCW" xml:space="preserve">
+    <value>Повернуть против часовой стрелки</value>
+  </data>
+  <data name="Rotate" xml:space="preserve">
+    <value>Повернуть</value>
+  </data>
+  <data name="SelectAllOnPage" xml:space="preserve">
+    <value>Выделить всё на этой странице</value>
+  </data>
+  <data name="DocProperties" xml:space="preserve">
+    <value>Свойства документа</value>
+  </data>
+  <data name="Title" xml:space="preserve">
+    <value>Название</value>
+  </data>
+  <data name="FileName" xml:space="preserve">
+    <value>Имя файла</value>
+  </data>
+  <data name="FileSize" xml:space="preserve">
+    <value>Размер файла</value>
+  </data>
+  <data name="DocAuthor" xml:space="preserve">
+    <value>Автор</value>
+  </data>
+  <data name="Subject" xml:space="preserve">
+    <value>Тема</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>Ключевые слова</value>
+  </data>
+  <data name="CreationDate" xml:space="preserve">
+    <value>Дата создания</value>
+  </data>
+  <data name="ModDate" xml:space="preserve">
+    <value>Дата изменения</value>
+  </data>
+  <data name="DocCreator" xml:space="preserve">
+    <value>Программа исходного документа</value>
+  </data>
+  <data name="DocProducer" xml:space="preserve">
+    <value>Программа генерации PDF</value>
+  </data>
 </root>

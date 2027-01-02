@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Globalization;
@@ -44,15 +45,43 @@ public sealed partial class PdfViewer : IDisposable
         new(Windows.UI.Color.FromArgb(110, 0, 120, 215));
 
     private byte[]? _documentBytes;
+    private string _documentTitle = string.Empty;
+    private string _documentAuthor = string.Empty;
+    private string _documentCreator = string.Empty;
+    private string _documentProducer = string.Empty;
+    private string _documentSubject = string.Empty;
+    private string _documentKeywords = string.Empty;
+    private string _documentCreationDate = string.Empty;
+    private string _documentModDate = string.Empty;
+
     private bool _disposed;
     private int _pageCount;
+    private int _rotation;
     private bool _loaded;
 
     private readonly List<ZoomPage> _zoomPages = [];
     private readonly ObservableCollection<PageThumbnail> _pageThumbnails = [];
     private bool _syncingThumbnail;
 
-    public sealed record PageThumbnail(int Number, BitmapImage Image);
+    public sealed class PageThumbnail(int number, BitmapImage image, double width, double height) : INotifyPropertyChanged
+    {
+        public int Number { get; } = number;
+        public BitmapImage Image { get; } = image;
+        public int Angle { get; private set; }
+        private bool Swapped => Angle % 180 != 0;
+        public double FrameHeight => 128 * (Swapped ? width / height : height / width);
+        public double ImageWidth => Swapped ? FrameHeight : 128;
+        public double ImageHeight => Swapped ? 128 : FrameHeight;
+        public double ImageLeft => (128 - ImageWidth) / 2;
+        public double ImageTop => (FrameHeight - ImageHeight) / 2;
+        public event PropertyChangedEventHandler? PropertyChanged;
+
+        public void SetRotation(int angle)
+        {
+            Angle = angle;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
+        }
+    }
     private bool _pagesReady;
     private bool _refreshingImages;
     private double _zoomPercentage = 100;
@@ -142,9 +171,12 @@ public sealed partial class PdfViewer : IDisposable
         Localizer.Get().LanguageChanged += OnLanguageChanged;
     }
 
-    public PdfViewer(byte[] documentBytes) : this()
+    public string DocumentFileName { get; private set; } = string.Empty;
+
+    public PdfViewer(byte[] documentBytes, string fileName = "") : this()
     {
         _documentBytes = documentBytes ?? throw new ArgumentNullException(nameof(documentBytes));
+        DocumentFileName = fileName;
     }
 
     #region loading
@@ -158,7 +190,19 @@ public sealed partial class PdfViewer : IDisposable
 
         try
         {
-            using var document = new PdfDocument(_documentBytes);
+            using var document = new PdfDocument(_documentBytes, 0, _documentBytes.Length, null);
+
+            _documentTitle = PDFium.FPDF_GetMetaText(document.Handle, "Title");
+            _documentAuthor = PDFium.FPDF_GetMetaText(document.Handle, "Author");
+            _documentCreator = PDFium.FPDF_GetMetaText(document.Handle, "Creator");
+            _documentProducer = PDFium.FPDF_GetMetaText(document.Handle, "Producer");
+            _documentSubject = PDFium.FPDF_GetMetaText(document.Handle, "Subject");
+            _documentKeywords = PDFium.FPDF_GetMetaText(document.Handle, "Keywords");
+            _documentCreationDate = PDFium.FPDF_GetMetaText(document.Handle, "CreationDate");
+            _documentModDate = PDFium.FPDF_GetMetaText(document.Handle, "ModDate");
+
+            Debug.WriteLine(_documentCreationDate);
+            Debug.WriteLine(_documentModDate);
 
             _pageCount = document.Pages.Count;
             UpdatePageCount();
@@ -323,17 +367,22 @@ public sealed partial class PdfViewer : IDisposable
 
         pageContainer.Children.Add(image);
         pageContainer.Children.Add(selectionLayer);
+        var rotationHost = new SelectionCanvas { Width = width, Height = height, HorizontalAlignment = HorizontalAlignment.Center };
+        rotationHost.Children.Add(pageContainer);
         var border = new Border
         {
             UseLayoutRounding = false,
             BorderThickness = new Thickness(1 / (XamlRoot.RasterizationScale * DocumentScroller.ZoomFactor)), // is there a more efficient way to get the reciprocal of a number or just simply make the stroke of something stay static? this is called a lot anyway
             HorizontalAlignment = HorizontalAlignment.Center,
-            Child = pageContainer
+            Child = rotationHost
         };
         border.SetThemeResourceBinding(Border.BorderBrushProperty, "ControlStrokeColorDefaultBrush");
 
         _zoomPages.Add(new ZoomPage(pageContainer, image, border, width, height));
-        _pageThumbnails.Add(new PageThumbnail(_zoomPages.Count, imageSource));
+        ApplyPageRotation(_zoomPages[^1], rotationHost);
+        var thumbnail = new PageThumbnail(_zoomPages.Count, imageSource, width, height);
+        thumbnail.SetRotation(_rotation * 90);
+        _pageThumbnails.Add(thumbnail);
         if (_pageThumbnails.Count == 1)
             ShowPageNumber(0);
         AddSelectionPage(selectionLayer, selectionCanvas, pageText);
@@ -436,15 +485,15 @@ public sealed partial class PdfViewer : IDisposable
                 if (Math.Abs(page.RenderScale - scale) < 0.001)
                     continue;
 
-                var transform = page.View.TransformToVisual(DocumentScroller);
+                var transform = page.Border.TransformToVisual(DocumentScroller);
                 var origin = transform.TransformPoint(new Point(0, 0));
-                var end = transform.TransformPoint(new Point(page.Width, page.Height));
+                var end = transform.TransformPoint(new Point(page.Border.ActualWidth, page.Border.ActualHeight));
 
                 if (origin.Y > DocumentScroller.ViewportHeight ||
                     end.Y < 0 || origin.X > DocumentScroller.ViewportWidth || end.X < 0)
                     continue;
 
-                using var document = new PdfDocument(_documentBytes);
+                using var document = new PdfDocument(_documentBytes, 0, _documentBytes.Length, null);
                 using var pdfPage = document.Pages[i];
 
                 var image = await RenderPageAsync(
@@ -925,13 +974,30 @@ public sealed partial class PdfViewer : IDisposable
 
         for (int i = 0; i < _selectionPages.Count; i++)
         {
-            var page = _selectionPages[i];
-            var local = DocumentScroller.TransformToVisual(page.Layer).TransformPoint(_dragPoint);
+            // Find the page by its on-screen bounds. The text layer's own
+            // axes turn with the page, so its Y can't be used for this.
+            var frame = _zoomPages[i].Border;
+            var bounds = frame.TransformToVisual(DocumentScroller)
+                .TransformBounds(new Rect(0, 0, frame.ActualWidth, frame.ActualHeight));
+            bool below = _dragPoint.Y > bounds.Bottom;
 
-            if (local.Y > page.Layer.Height && i < _selectionPages.Count - 1)
+            if (below && i < _selectionPages.Count - 1)
                 continue;
 
-            _focus = (i, local.Y < 0 ? 0 : page.Text.CaretIndexAt(local.X, local.Y));
+            var page = _selectionPages[i];
+            int caret;
+
+            if (_dragPoint.Y < bounds.Top) // in the gap above this page
+                caret = 0;
+            else if (below) // past the last page
+                caret = page.Text.Count;
+            else
+            {
+                var local = DocumentScroller.TransformToVisual(page.Layer).TransformPoint(_dragPoint);
+                caret = page.Text.CaretIndexAt(local.X, local.Y);
+            }
+
+            _focus = (i, caret);
             break;
         }
 
@@ -1055,6 +1121,42 @@ public sealed partial class PdfViewer : IDisposable
         RedrawSelection();
     }
 
+    private void SelectPageText(int index)
+    {
+        CancelPendingWord();
+        _anchor = (index, 0);
+        _focus = (index, _selectionPages[index].Text.Count);
+        RedrawSelection();
+    }
+
+    private void RotatePages(int turns)
+    {
+        _rotation = (_rotation + turns + 4) % 4;
+        foreach (var thumbnail in _pageThumbnails)
+            thumbnail.SetRotation(_rotation * 90);
+        for (int i = 0; i < _zoomPages.Count; i++)
+            ApplyPageRotation(_zoomPages[i], (SelectionCanvas)_zoomPages[i].Border.Child);
+
+        ScrollToPage(_currentPage);
+    }
+
+    private void ApplyPageRotation(ZoomPage page, SelectionCanvas host)
+    {
+        bool swapped = _rotation % 2 != 0;
+        host.Width = swapped ? page.Height : page.Width;
+        host.Height = swapped ? page.Width : page.Height;
+
+        // Center the unrotated page in the host; it then rotates around that center.
+        SelectionCanvas.SetLeft(page.View, (host.Width - page.Width) / 2);
+        SelectionCanvas.SetTop(page.View, (host.Height - page.Height) / 2);
+        page.View.RenderTransform = new RotateTransform
+        {
+            Angle = _rotation * 90,
+            CenterX = page.Width / 2,
+            CenterY = page.Height / 2
+        };
+    }
+
     private void ClearSelection()
     {
         CancelPendingWord();
@@ -1067,20 +1169,56 @@ public sealed partial class PdfViewer : IDisposable
     {
         var (start, end) = OrderedSelection();
 
-        if (!HasSelection || index < start.Page || index > end.Page)
+        if (index < start.Page || index > end.Page)
             return;
 
         var layer = _selectionPages[index].Layer;
         var menu = new MenuFlyout();
 
-        var copyItem = Helpers.CreateContextMenuItem(
-            LocalizerExtensions.GetLocalizedString("Copy"),
-            "\uE8C8",
-            (_, _) => CopySelectionToClipboard(),
-            "Ctrl+C");
+        if (HasSelection)
+        {
+            var copyItem = Helpers.CreateContextMenuItem(
+                LocalizerExtensions.GetLocalizedString("Copy"),
+                "\uE8C8",
+                (_, _) => CopySelectionToClipboard(),
+                "Ctrl+C");
+            menu.Items.Add(copyItem);
 
-        copyItem.FlowDirection = App.CurrentFlowDirection;
-        menu.Items.Add(copyItem);
+            menu.Items.Add(new MenuFlyoutSeparator());
+        }
+
+        var selectAllItem = Helpers.CreateContextMenuItem(
+            LocalizerExtensions.GetLocalizedString("SelectAll"),
+            null,
+            (_, _) => SelectAllText(),
+            "Ctrl+A");
+        menu.Items.Add(selectAllItem);
+
+        var selectAllOnPageItem = Helpers.CreateContextMenuItem(
+            LocalizerExtensions.GetLocalizedString("SelectAllOnPage"),
+            null,
+            (_, _) => SelectPageText(index));
+        menu.Items.Add(selectAllOnPageItem);
+
+        menu.Items.Add(new MenuFlyoutSeparator());
+
+        var rotateItem = Helpers.CreateContextMenuItem<MenuFlyoutSubItem>(
+            LocalizerExtensions.GetLocalizedString("Rotate"),
+            (string)Application.Current.Resources["RotateRight"]);
+        menu.Items.Add(rotateItem);
+
+        var rotateCwItem = Helpers.CreateContextMenuItem(
+                LocalizerExtensions.GetLocalizedString("RotateCW"),
+                (string)Application.Current.Resources["RotateRight"],
+                (_, _) => RotatePages(1));
+        rotateItem.Items.Add(rotateCwItem);
+
+        var rotateCcwItem = Helpers.CreateContextMenuItem(
+                LocalizerExtensions.GetLocalizedString("RotateCCW"),
+                (string)Application.Current.Resources["RotateLeft"],
+                (_, _) => RotatePages(-1));
+        rotateItem.Items.Add(rotateCcwItem);
+
         args.Handled = true;
 
         if (args.TryGetPosition(layer, out var position))

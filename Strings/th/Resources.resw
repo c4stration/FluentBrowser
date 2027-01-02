@@ -944,4 +944,49 @@
   <data name="NumberOfTotal" xml:space="preserve">
     <value>จาก {0}</value>
   </data>
+  <data name="RotateCW" xml:space="preserve">
+    <value>หมุนตามเข็มนาฬิกา</value>
+  </data>
+  <data name="RotateCCW" xml:space="preserve">
+    <value>หมุนทวนเข็มนาฬิกา</value>
+  </data>
+  <data name="Rotate" xml:space="preserve">
+    <value>หมุน</value>
+  </data>
+  <data name="SelectAllOnPage" xml:space="preserve">
+    <value>เลือกทั้งหมดในหน้านี้</value>
+  </data>
+  <data name="DocProperties" xml:space="preserve">
+    <value>คุณสมบัติของเอกสาร</value>
+  </data>
+  <data name="Title" xml:space="preserve">
+    <value>ชื่อเรื่อง</value>
+  </data>
+  <data name="FileName" xml:space="preserve">
+    <value>ชื่อไฟล์</value>
+  </data>
+  <data name="FileSize" xml:space="preserve">
+    <value>ขนาดไฟล์</value>
+  </data>
+  <data name="DocAuthor" xml:space="preserve">
+    <value>ผู้เขียน</value>
+  </data>
+  <data name="Subject" xml:space="preserve">
+    <value>หัวข้อ</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>คำสำคัญ</value>
+  </data>
+  <data name="CreationDate" xml:space="preserve">
+    <value>วันที่สร้าง</value>
+  </data>
+  <data name="ModDate" xml:space="preserve">
+    <value>วันที่แก้ไข</value>
+  </data>
+  <data name="DocCreator" xml:space="preserve">
+    <value>โปรแกรมที่สร้างเอกสารต้นฉบับ</value>
+  </data>
+  <data name="DocProducer" xml:space="preserve">
+    <value>โปรแกรมที่สร้างไฟล์ PDF</value>
+  </data>
 </root>

@@ -930,4 +930,49 @@
   <data name="NumberOfTotal" xml:space="preserve">
     <value>/ {0}</value>
   </data>
+  <data name="RotateCW" xml:space="preserve">
+    <value>順時針旋轉</value>
+  </data>
+  <data name="RotateCCW" xml:space="preserve">
+    <value>逆時針旋轉</value>
+  </data>
+  <data name="Rotate" xml:space="preserve">
+    <value>旋轉</value>
+  </data>
+  <data name="SelectAllOnPage" xml:space="preserve">
+    <value>全選此頁面內容</value>
+  </data>
+  <data name="DocProperties" xml:space="preserve">
+    <value>文件屬性</value>
+  </data>
+  <data name="Title" xml:space="preserve">
+    <value>標題</value>
+  </data>
+  <data name="FileName" xml:space="preserve">
+    <value>檔案名稱</value>
+  </data>
+  <data name="FileSize" xml:space="preserve">
+    <value>檔案大小</value>
+  </data>
+  <data name="DocAuthor" xml:space="preserve">
+    <value>作者</value>
+  </data>
+  <data name="Subject" xml:space="preserve">
+    <value>主旨</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>關鍵字</value>
+  </data>
+  <data name="CreationDate" xml:space="preserve">
+    <value>建立日期</value>
+  </data>
+  <data name="ModDate" xml:space="preserve">
+    <value>修改日期</value>
+  </data>
+  <data name="DocCreator" xml:space="preserve">
+    <value>原始文件的應用程式</value>
+  </data>
+  <data name="DocProducer" xml:space="preserve">
+    <value>產生 PDF 的應用程式</value>
+  </data>
 </root>

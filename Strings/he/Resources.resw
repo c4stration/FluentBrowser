@@ -947,4 +947,49 @@
   <data name="NumberOfTotal" xml:space="preserve">
     <value>/ {0}</value>
   </data>
+  <data name="RotateCW" xml:space="preserve">
+    <value>סובב עם כיוון השעון</value>
+  </data>
+  <data name="RotateCCW" xml:space="preserve">
+    <value>סובב נגד כיוון השעון</value>
+  </data>
+  <data name="Rotate" xml:space="preserve">
+    <value>סיבוב</value>
+  </data>
+  <data name="SelectAllOnPage" xml:space="preserve">
+    <value>בחר הכל בעמוד זה</value>
+  </data>
+  <data name="DocProperties" xml:space="preserve">
+    <value>מאפייני המסמך</value>
+  </data>
+  <data name="Title" xml:space="preserve">
+    <value>כותרת</value>
+  </data>
+  <data name="FileName" xml:space="preserve">
+    <value>שם הקובץ</value>
+  </data>
+  <data name="FileSize" xml:space="preserve">
+    <value>גודל הקובץ</value>
+  </data>
+  <data name="DocAuthor" xml:space="preserve">
+    <value>מחבר</value>
+  </data>
+  <data name="Subject" xml:space="preserve">
+    <value>נושא</value>
+  </data>
+  <data name="Keywords" xml:space="preserve">
+    <value>מילות מפתח</value>
+  </data>
+  <data name="CreationDate" xml:space="preserve">
+    <value>תאריך יצירה</value>
+  </data>
+  <data name="ModDate" xml:space="preserve">
+    <value>תאריך שינוי</value>
+  </data>
+  <data name="DocCreator" xml:space="preserve">
+    <value>יישום מסמך המקור</value>
+  </data>
+  <data name="DocProducer" xml:space="preserve">
+    <value>היישום שיצר את קובץ ה-PDF</value>
+  </data>
 </root>

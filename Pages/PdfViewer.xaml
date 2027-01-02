@@ -84,6 +84,22 @@
                         <FontIcon FontSize="16" Glyph="&#xE74E;" />
                     </Button.Content>
                 </Button>
+
+                <Rectangle
+                    Width="1"
+                    Height="24"
+                    Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
+
+                <Button
+                    x:Name="InfoButton"
+                    Padding="6"
+                    Click="InfoButton_Click"
+                    CornerRadius="{StaticResource ControlCornerRadius}"
+                    Style="{StaticResource AppBarButtonStyle}">
+                    <Button.Content>
+                        <FontIcon FontSize="16" Glyph="&#xE946;" />
+                    </Button.Content>
+                </Button>
             </StackPanel>
 
             <Rectangle
@@ -116,27 +132,38 @@
                     SelectionChanged="PagesItemsView_SelectionChanged"
                     SelectionMode="Single">
                     <ItemsView.Layout>
-                        <StackLayout Orientation="Vertical" Spacing="12" />
+                        <StackLayout Orientation="Vertical" Spacing="6" />
                     </ItemsView.Layout>
 
                     <ItemsView.ItemTemplate>
                         <DataTemplate>
                             <ItemContainer>
                                 <StackPanel Margin="0,6,0,4" Spacing="6">
-                                    <Grid
-                                        Width="128"
-                                        BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
-                                        BorderThickness="1"
-                                        CornerRadius="{StaticResource ControlCornerRadius}">
-                                        <Image
-                                            Width="128"
-                                            Source="{Binding Image}"
-                                            Stretch="Uniform" />
+                                    <Grid Width="128" Height="{Binding FrameHeight}">
+                                        <Canvas>
+                                            <Image
+                                                Canvas.Left="{Binding ImageLeft}"
+                                                Canvas.Top="{Binding ImageTop}"
+                                                Width="{Binding ImageWidth}"
+                                                Height="{Binding ImageHeight}"
+                                                RenderTransformOrigin="0.5,0.5"
+                                                Source="{Binding Image}"
+                                                Stretch="Uniform">
+                                                <Image.RenderTransform>
+                                                    <RotateTransform Angle="{Binding Angle}" />
+                                                </Image.RenderTransform>
+                                            </Image>
+                                        </Canvas>
+                                        <Border
+                                            BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="{StaticResource ControlCornerRadius}" />
                                     </Grid>
                                     <TextBlock
                                         HorizontalAlignment="Center"
                                         Style="{StaticResource CaptionTextBlockStyle}"
-                                        Text="{Binding Number}" />
+                                        Text="{Binding Number}"
+                                        Typography.NumeralAlignment="Tabular" />
                                 </StackPanel>
                             </ItemContainer>
                         </DataTemplate>
